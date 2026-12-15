@@ -1,0 +1,21 @@
+config_version=5
+[application]
+config/name="Manu | Half-court practice"
+run/main_scene="res://scenes/prototype/court.tscn"
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=800
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+[rendering]
+renderer/rendering_method="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.055,0.092,0.145,1)
+[input]
+right={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":68)]}
+left={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":65)]}
+reset={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":82)]}
+sprint={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":4194325)]}
+shoot={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":32)]}
+back={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":83)]}
+forward={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":87)]}
+pause={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":4194305)]}

@@ -1,0 +1,1 @@
+Can a player move, gather and release a shot deliberately with Manu? Try for two minutes. Keep if repeatable from three spots. Retune if stopping or timing feels unpredictable. Reconsider the meter if it distracts from the player. Awaiting human playtest.
