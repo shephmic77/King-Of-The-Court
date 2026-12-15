@@ -20,7 +20,7 @@ Run the automated sprint, shot and reset sequence with the following command.
 
 Q crosses to the other hand. E wraps behind the back. C hesitates and bursts in your movement direction. Queue one move during another. Space gathers immediately out of a dribble. Hold and release in green. Begin while moving away for a fadeaway, sideways for a leaning jumper or toward the hoop for a pull-up, floater or driving layup as distance decreases. Start inside 4.65 units with forward momentum for the layup.
 
-F or Y/Triangle requests an assisted finish. Drive inside 4.65 units. A clean sprint through the center lane can produce a modest one-handed finish between 0.94 and 2.08 units from the rim. The speed threshold is 6.65 and the lane is 0.68 units either side of center. Standing and slower attempts use layups. Timed shots still use the meter.
+F or Y/Triangle requests an assisted layup within 4.65 units, even at full sprint. Press G within 2.08 units for an intentional keyboard dunk.
 
 Try a crossover immediately before finishing from 1.55–4.65 units for the Eurostep. A recent hesitation cues the wrong-foot takeoff. Approach across the baseline for a reverse, from a diagonal for a high arc or inside hand, slowly for a scoop. The angle and pace also select off-balance, long-stride and reaching finishes. Inside 1.23 units the chimp steps out from below the cylinder before releasing. You can still miss with poor timing.
 
@@ -30,7 +30,7 @@ Additional checks use the same --script command with tests/gameplay/finishes.gd,
 
 Move with the left stick. RT/R2 sprints. Hold LT/L2 to post and release it to square up. Hold the left stick button to keep facing the rim as you shuffle.
 
-Tap X/Square to fake. Hold and release in green to shoot. Hold RT/R2 and shoot on a drive for a dunk when in range. Pressing up to 280 ms before reaching takeoff range queues the dunk if you keep driving. Farther away the same input starts a jumper. Y/Triangle requests the assisted finish.
+Tap X/Square to fake. Hold and release in green to shoot. RT/R2 plus Shoot assists a layup in range. Sprint never selects a dunk.
 
 Flick the right stick sideways to cross, diagonally down to wrap behind the back, up to hesitate or down to step back. Hold straight down for 150 ms to start a shot instead, then center the stick in green. Recenter between moves. A/Cross, B/Circle, LB/L1 and RB/R1 remain shortcuts for crossovers, wraps, hesitations and step-backs respectively. View/Create resets. Menu/Options pauses and shows stick tips.
 
@@ -66,15 +66,15 @@ Run tests/gameplay/handles.gd with the Godot --script option to check the four c
 
 ## Chaining and finishing
 
-Flick RS and return to center, then flick again during the move. One follow-up can wait for the receiving hand. Hold RS down to gather directly out of a dribble and release in green. For the automatic one-handed dunk, sprint straight up the middle with RT/R2, hold RS down as you approach the free throw line and keep driving. Recent signature moves favor their linked layups.
+Flick RS and return to center, then flick again during the move. One follow-up can wait for the receiving hand. Hold RS down to gather directly out of a dribble and release in green. For a left-handed dunk, press the right stick in and hold it left. Recent signature moves favor their linked layups.
 
 Run tests/gameplay/routes.gd and tests/gameplay/plants.gd headlessly to check controller routes and planted-foot drift at 60 and 120 Hz.
 
 ## Choose a finish with the right stick
 
-Within 5.45 units of the hoop, flick and recenter in under 150 ms to dribble. Hold a direction for 150 ms to select an assisted finish. Hold RT/R2 during selection to dunk. Straight down retains the existing timed shot and contextual finish controls.
+Within 5.45 units of the hoop, flick and recenter in under 150 ms to dribble. Hold a direction for 150 ms to select an assisted finish. To dunk, press and hold the right stick button (R3) while choosing a direction. Sprint is optional. Straight down retains the existing timed shot and contextual finish controls.
 
-| RS hold | Layup | With RT/R2 |
+| RS hold | Layup | With R3 held |
 | --- | --- | --- |
 | ↑ | Long stride | Two hands |
 | ← | Scoop | Left hand |

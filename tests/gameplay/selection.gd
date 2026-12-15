@@ -25,10 +25,20 @@ func reset_at(pos):
 
 func select_move(row,slam):
 	var v = row[0].normalized()
-	axis(JOY_AXIS_TRIGGER_RIGHT,float(slam))
+	# Sprint through every layup and test intentional dunks without sprint.
+	axis(JOY_AXIS_TRIGGER_RIGHT,float(not slam))
+	var press = InputEventJoypadButton.new()
+	press.button_index = JOY_BUTTON_RIGHT_STICK
+	press.pressed = slam
+	Input.parse_input_event(press)
+	Input.flush_buffered_events()
 	axis(JOY_AXIS_RIGHT_X,v.x)
 	axis(JOY_AXIS_RIGHT_Y,v.y)
 	tick(roundi(.17/dt))
+	var release = press.duplicate()
+	release.pressed = false
+	Input.parse_input_event(release)
+	Input.flush_buffered_events()
 	axis(JOY_AXIS_RIGHT_X,0.)
 	axis(JOY_AXIS_RIGHT_Y,0.)
 	axis(JOY_AXIS_TRIGGER_RIGHT,0.)

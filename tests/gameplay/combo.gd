@@ -4,7 +4,7 @@ func _initialize():
 	var game = load("res://scenes/prototype/court.tscn").instantiate()
 	root.add_child(game)
 	var ok = await play(game)
-	print("Combo and dunk passed = ",ok)
+	print("Combo and sprint layup passed = ",ok)
 	quit(0 if ok==true else 1)
 
 func tap(action):
@@ -37,10 +37,12 @@ func play(g):
 	for i in 40:
 		await physics_frame
 	await tap("dunk")
+	if g.dunk>=0 or g.style!="Driving layup":
+		return false
 	for i in 15:
 		await physics_frame
 	Input.action_release("forward")
 	Input.action_release("sprint")
-	for i in 60:
+	for i in 105:
 		await physics_frame
 	return g.makes==1 and g.attempts==1 and g.dunk<0

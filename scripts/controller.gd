@@ -2,7 +2,7 @@ extends Node
 
 signal scheme_changed(pad: bool)
 const BUTTONS = {
-	"shoot": JOY_BUTTON_X, "dunk": JOY_BUTTON_Y,
+	"force_dunk": JOY_BUTTON_RIGHT_STICK, "shoot": JOY_BUTTON_X, "dunk": JOY_BUTTON_Y,
 	"cross": JOY_BUTTON_A, "wrap": JOY_BUTTON_B,
 	"hesitate": JOY_BUTTON_LEFT_SHOULDER, "stepback": JOY_BUTTON_RIGHT_SHOULDER,
 	"face_up": JOY_BUTTON_LEFT_STICK, "pause": JOY_BUTTON_START, "reset": JOY_BUTTON_BACK

@@ -12,3 +12,4 @@ Improved foot planting, toe clearance, hand tracking, wrap space, pickups and du
 Expanded right-stick combos and left-handed finishes. Updated skinned uniform, shoulder fur, outlines, court markings, moving leaves, net response, turn and braking animation, camera follow and shot meter. Enabled live physics interpolation.
 Linked dribbles at hand reception, carried momentum through gathers, routed wraps and pickups clear of the body, retuned planted feet and lateral strides, expanded the court and widened framing.
 Expanded the floor and paint, added seven directional layup selections and five dunk styles, and changed bank layups to high arcs. Added approach steps and clearance tests.
+The chimp defaults to layups at every speed. Dunks require R3 plus direction or G on keyboard.

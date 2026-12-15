@@ -43,14 +43,10 @@ func handle_input(kind):
 func finish_shot(expected):
 	axis(JOY_AXIS_RIGHT_Y,1.)
 	tick(roundi(.18/dt))
-	if expected=="Dunk":
-		tick(roundi(.27/dt))
-		check(g.dunk>=0,"dunk gate")
-	else:
-		check(g.state==g.State.GATHER and g.finish.kind==expected,expected+" got "+g.finish.kind+" / "+g.style)
-		for i in roundi(.8/dt):
-			if g.charge>=g.ideal-.5*dt: break
-			tick(1)
+	check(g.dunk<0 and g.state==g.State.GATHER and g.finish.kind==expected,expected+" got "+g.finish.kind+" / "+g.style)
+	for i in roundi(.8/dt):
+		if g.charge>=g.ideal-.5*dt: break
+		tick(1)
 	axis(JOY_AXIS_RIGHT_Y,0.)
 	var before = g.makes
 	tick(roundi(1.65/dt))
@@ -92,7 +88,7 @@ func _initialize():
 			["Inside hand",1.5,-1.96,0.,-1.,false],
 			["Left extension",0.,-1.11,0.,-1.,false],
 			["Long stride",.86,-.78,0.,-1.,true],
-			["Dunk",0.,-.66,0.,-1.,true]
+			["Long stride",0.,-.66,0.,-1.,true]
 		]:
 			enter(Vector3(play[1],0,play[2]))
 			axis(JOY_AXIS_LEFT_X,play[3])

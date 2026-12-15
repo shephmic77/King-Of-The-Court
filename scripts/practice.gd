@@ -52,7 +52,6 @@ var marker := ColorRect.new()
 @export_group("Ball handling")
 @export var cut_speed := 6.3
 @export var dunk_range := 2.08
-@export var dunk_speed := 6.65
 var finish = preload("res://scripts/finishing.gd").new()
 var automatic := false
 const MOVE_NAMES = {"cross":"Crossover","wrap":"Behind the back","hesitate":"Hesitation","stepback":"Step back","inout":"In and out","scissor":"Scissor cross","stutter":"Stutter drive","double":"Double crossover"}
@@ -82,7 +81,7 @@ var takeoff := Vector3.ZERO
 var landing := Vector3.ZERO
 var camera_home := Vector3.ZERO
 var ground: MeshInstance3D
-const MOVE_KEYS = {"cross":KEY_Q,"wrap":KEY_E,"hesitate":KEY_C,"dunk":KEY_F,"face_up":KEY_Z,"stepback":KEY_V,"post":KEY_P,"inout":KEY_X,"scissor":KEY_B}
+const MOVE_KEYS = {"cross":KEY_Q,"wrap":KEY_E,"hesitate":KEY_C,"dunk":KEY_F,"power_finish":KEY_G,"face_up":KEY_Z,"stepback":KEY_V,"post":KEY_P,"inout":KEY_X,"scissor":KEY_B}
 var clock := 0.
 var style := "Set shot"
 var drift := Vector3.ZERO
@@ -128,7 +127,7 @@ func prompts(pad):
 			sony = "playstation" in device or "dualsense" in device or "dualshock" in device or "ps4" in device or "ps5" in device
 		info.text = "LS Move    R2 Sprint    L2 Post    RS Dribble    Hold RS down or Square Shoot    R2 + Square Finish    Options Pause" if sony else "LS Move    RT Sprint    LT Post    RS Dribble    Hold RS down or X Shoot    RT + X Finish    Menu Pause"
 	else:
-		info.text = "WASD Move    Shift Sprint    Z Face up    Q Cross    E Wrap    C Hesi    V Step back    F Finish    Space Shoot    P Post    R Reset    Esc Pause"
+		info.text = "WASD Move    Shift Sprint    Z Face up    Q Cross    E Wrap    C Hesi    V Step back    F Layup    G Dunk    Space Shoot    P Post    R Reset    Esc Pause"
 
 	if posting:
 		if pad:
@@ -337,15 +336,15 @@ func display():
 	if not paused and controls.using_pad and state==State.DRIBBLE and not posting:
 		if distance()<=driving_range+.8:
 			previous_hint = true
-			if Input.is_action_pressed("sprint"):
+			if Input.is_action_pressed("force_dunk"):
 				info.text = "Hold RS to dunk     ↑ Two hands     ← Left     → Right     ↖ ↗ Windmill     ↙ ↘ Clutch     •     Flick to dribble"
 			else:
-				info.text = "Hold RS   ↑ Stride    ← Scoop    → Inside    ↖ ↗ Euro    ↙ Reverse    ↘ Delay     •     RT / R2 + hold RS to dunk"
+				info.text = "Hold RS   ↑ Stride    ← Scoop    → Inside    ↖ ↗ Euro    ↙ Reverse    ↘ Delay     •     Click + hold RS to dunk"
 		elif previous_hint:
 			previous_hint = false
 			prompts(true)
 	if paused and controls.using_pad:
-		info.text = "RS flick to dribble   /   Hold for layup   /   RT + hold   ↑ Two hands   ← → One hand   ↖ ↗ Windmill   ↙ ↘ Clutch"
+		info.text = "RS flick to dribble   /   Hold for layup   /   Hold R3 + direction   ↑ Two hands   ← → One hand   ↖ ↗ Windmill   ↙ ↘ Clutch"
 	if paused:
 		text = "Paused   /   Menu or Options to resume" if controls.using_pad else "Paused   /   Esc to resume"
 	hud.text = "RUN IT BACK    /    20      •      %d / %d FG      •      %s" % [makes,attempts,text]
@@ -541,10 +540,13 @@ func handle(dir,dt):
 	if posting:
 		post_play(dir,dt)
 		return
+	if Input.is_action_just_pressed("power_finish") and distance()<=dunk_range:
+		start_dunk()
+		return
 	if flick=="finish":
 		var axis = controls.finish_axis
 		var diagonal = absf(axis.x)>.41 and absf(axis.y)>.41
-		if Input.is_action_pressed("sprint"):
+		if Input.is_action_pressed("force_dunk"):
 			var style_name = "Two hands"
 			if diagonal:
 				style_name = "Windmill" if axis.y<0 else "Clutch dunk"
@@ -591,18 +593,10 @@ func handle(dir,dt):
 	if shoot and linked and distance()<=driving_range:
 		start_layup(COUNTERS[recent_move],turbo_finish())
 		return
-	var fast_lane = not linked and recent_cut<=0 and recent_hesi<=0 and drive>=dunk_speed and absf(player.position.x)<.68 and player.position.z>RIM.z+.94
-	var attack = shoot and turbo_finish()
-	if attack and fast_lane and distance()>dunk_range and distance()<=dunk_range+drive*.28:
-		request = .31
-		shoot = false
-	if request>0 or attack:
-		if fast_lane and distance()<=dunk_range:
-			start_dunk()
-			return
-		if distance()<=driving_range and not (fast_lane and request>0):
-			start_layup(pick_finish(drive),true)
-			return
+	# Sprint may assist timing, but only a deliberate dunk input changes the finish.
+	if (request>0 or (shoot and turbo_finish())) and distance()<=driving_range:
+		start_layup(pick_finish(drive),true)
+		return
 	request = maxf(0,request-dt)
 	if shoot:
 		trick = ""

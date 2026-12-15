@@ -48,9 +48,7 @@ func run():
 		g.request = .3
 		var before = g.makes
 		g.handle(Vector3.ZERO,1./60)
-		if (g.dunk>=0)!=(speed>=g.dunk_speed):
-			failures+=1
-		if speed<g.dunk_speed and g.style!="Driving layup":
+		if g.dunk>=0 or g.style!="Driving layup":
 			failures+=1
 		for i in 112:
 			g._physics_process(1./60)
