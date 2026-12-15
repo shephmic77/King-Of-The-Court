@@ -111,6 +111,12 @@ This is currently a strong candidate for the first prototype character because i
 
 #### 5. Snow leopard — Vince Carter inspiration
 
+[Snow leopard #15 model sheet](../source_assets/concept_art/snow_leopard.png)
+
+The aerial scoring guard stands slightly taller than the chimp. Keep the gray rosettes, cream muzzle, amber eyes, single dark shooting sleeve and long, thick tail readable from the gameplay camera. Pair the charcoal uniform with cream trim and high-tops.
+
+The signature finish is a one-handed tomahawk. Start low, lengthen the last stride, gather with both hands and lift the ball behind the shoulder. Let the tail counterbalance the torso through takeoff and sweep back as the knees absorb the landing. The reverse dunk is a secondary option.
+
 Primary identity:
 
 - Explosive athleticism.
@@ -315,6 +321,12 @@ Potential development paths:
 
 #### 13. Gorilla — Ben Wallace inspiration
 
+[Gorilla #36 model sheet](../source_assets/concept_art/gorilla.png)
+
+The defensive center has a broad silverback silhouette, high crest, heavy brow and long forearms. Keep the white headband, matching elbow bands and dark #36 uniform. Use the gorilla’s own turnaround for the number and build when comparison panels differ.
+
+Start from a low, wide stance. Push off the outside foot to slide, then plant and reach vertically to contest. For a rebound, box out first, secure the ball at full extension with both hands and bring it tight to the chest before turning for an outlet.
+
 Primary identity:
 
 - Physical defense.
@@ -438,7 +450,7 @@ The original profiles above describe the intended strengths, silhouettes and pos
 | Lemur | Small, light | Contact finishes | Relocation three |
 | Raccoon | Smallest | Release height | Low crossover |
 | Chimpanzee | Medium, long arms | Power post defense | Eurostep |
-| Snow leopard | Athletic, medium tall | Crowded landings | Reverse dunk |
+| Snow leopard | Athletic, medium tall | Crowded landings | One-handed tomahawk |
 | Dalmatian | Lean, medium tall | Self creation | Curl into jumper |
 | Mantis | Very tall, narrow | Contact balance | High pull-up |
 | Komodo dragon | Broad, medium tall | Deep range | Second jump |
