@@ -26,13 +26,17 @@ Additional checks use the same --script command with tests/gameplay/finishes.gd,
 
 ## Controller practice
 
-Connect a Godot-compatible controller. The on-court guide changes with the last input. Use the left stick to vary speed, RT/R2 to sprint and LT/L2 to stay square to the hoop. Tap X/Square for a pump fake or hold it and release in green to shoot. Y/Triangle attempts a dunk. A/Cross switches hands, B/Circle wraps behind the back, LB/L1 hesitates and RB/R1 steps back. Flick the right stick sideways for a crossover, down for a wrap or up for hesitation. Recenter between flicks. View/Create resets and Menu/Options pauses. Z and V add face-up movement and the step-back on keyboard.
+Move with the left stick. RT/R2 sprints. Hold LT/L2 to post and release it to square up. Hold the left stick button to keep facing the rim as you shuffle.
 
-Try holding LT while shuffling, then crossing over and stepping back into a jumper. A tap shorter than 0.2 seconds fakes the shot. Tune stick_deadzone on Practice. scripts/controller.gd adds gamepad bindings at runtime. Run tests/gameplay/controller.gd with the headless command above for synthetic controller tests.
+Tap X/Square to fake. Hold and release in green to shoot. Hold RT/R2 and shoot on a drive for a dunk when in range. Pressing up to 140 ms before reaching takeoff range queues the dunk if you keep driving. Farther away the same input starts a jumper. Y/Triangle remains a dedicated dunk shortcut.
+
+Flick the right stick sideways to cross, diagonally down to wrap behind the back, up to hesitate or down to step back. Hold straight down for 150 ms to start a shot instead, then center the stick in green. Recenter between moves. A/Cross, B/Circle, LB/L1 and RB/R1 remain shortcuts for crossovers, wraps, hesitations and step-backs respectively. View/Create resets. Menu/Options pauses and shows stick tips.
+
+Tune stick_deadzone on Practice. scripts/controller.gd adds bindings at runtime. Run tests/gameplay/controller.gd headlessly for synthetic input checks. Z and V are keyboard face-up and step-back.
 
 ## Post practice
 
-Press P or click the left stick while dribbling to toggle post play. Move toward the rim to back down and lean sideways to choose the turning shoulder. In this stance Q/A/Cross pivots, E/B/Circle drop-steps and C/LB/L1 shimmies. A pivot or drop step returns you to facing up. Hold Shoot during the move to queue a finish and release in green when the meter appears. Tap Dunk during a drop step near the basket to finish at the rim.
+Hold LT/L2 or toggle P on keyboard while dribbling. Move toward the rim to back down and lean sideways to choose the turning shoulder. In this stance Q/A/Cross pivots, E/B/Circle drop-steps and C/LB/L1 shimmies. A pivot or drop step returns you to facing up. Hold Shoot during the move to queue a finish and release in green when the meter appears. Tap Dunk during a drop step near the basket to finish at the rim.
 
 Shoot from the post for a jump hook inside 3.7 units or a turnaround farther away. Pull away while starting the shot to fade. Tap Shoot to fake, then hold Shoot again within 0.95 seconds in hook range to go up and under. Tune backdown_speed and hook_range on Practice. Run tests/gameplay/post.gd headlessly or with rendering to refresh the post screenshot.
 Practice exports camera_angle (32.5 degrees), deep_multiplier and moving_multiplier. Lower multipliers narrow the release window. Distance, speed and shot type are sampled at gather. Run tests/gameplay/difficulty.gd headlessly to compare identical release schedules.

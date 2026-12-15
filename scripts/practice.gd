@@ -100,15 +100,15 @@ func prompts(pad):
 		if ids.size():
 			var device = Input.get_joy_name(ids[0]).to_lower()
 			sony = "playstation" in device or "dualsense" in device or "dualshock" in device or "ps4" in device or "ps5" in device
-		info.text = "LS Move    R2 Sprint    L2 Face up    Cross Dribble    Circle Wrap    L1 Hesi    R1 Step back    Triangle Dunk    Square Shoot    L3 Post    Options Pause" if sony else "LS Move    RT Sprint    LT Face up    A Cross    B Wrap    LB Hesi    RB Step back    Y Dunk    X Shoot    LS click Post    View Reset    Menu Pause"
+		info.text = "LS Move    R2 Sprint    L2 Post    RS Dribble    Hold RS down or Square Shoot    R2 + Square Dunk    Options Pause" if sony else "LS Move    RT Sprint    LT Post    RS Dribble    Hold RS down or X Shoot    RT + X Dunk    Menu Pause"
 	else:
 		info.text = "WASD Move    Shift Sprint    Z Face up    Q Cross    E Wrap    C Hesi    V Step back    F Dunk    Space Shoot    P Post    R Reset    Esc Pause"
 
 	if posting:
 		if pad:
-			info.text = "LS click Exit    A Pivot    B Drop step    LB Shimmy    X Hook / pull away to fade    Y Dunk"
+			info.text = "Release LT to face up    A Pivot    B Drop step    LB Shimmy    X Hook / pull away to fade    RT + X Dunk"
 			if sony:
-				info.text = "L3 Exit    Cross Pivot    Circle Drop step    L1 Shimmy    Square Hook / pull away to fade    Triangle Dunk"
+				info.text = "Release L2 to face up    Cross Pivot    Circle Drop step    L1 Shimmy    Square Hook / pull away to fade    R2 + Square Dunk"
 		else:
 			info.text = "P Exit post     WASD Back down     Q Pivot     E Drop step     C Shimmy     Space Hook / pull away to fade     F Dunk"
 
@@ -158,7 +158,15 @@ func _ready():
 	marker.position.y = -5
 	reset()
 
+var trigger_post := false
+var square_time := 0.
+var stick_release := false
+
 func reset():
+	controls.reset_stick()
+	trigger_post = false
+	square_time = 0.
+	stick_release = false
 	set_post(false)
 	post_shot = false
 	post_turn = 0
@@ -200,8 +208,17 @@ func _physics_process(dt):
 		return
 	if Input.is_action_just_pressed("pause"):
 		paused = not paused
-	flick = controls.flick()
+		prompts(controls.using_pad)
+		if not (state==State.GATHER and stick_release):
+			controls.reset_stick()
 	if not paused:
+		flick = controls.flick(dt)
+		square_time = maxf(0,square_time-dt)
+		if trigger_post and post_action.is_empty() and not Input.is_action_pressed("hold_post"):
+			trigger_post = false
+			if posting:
+				set_post(false)
+				square_time = .4
 		var axis = Input.get_vector("left","right","forward","back",stick_deadzone)
 		landing_time = maxf(0,landing_time-dt)
 		fake = maxf(0,fake-dt)
@@ -218,17 +235,18 @@ func _physics_process(dt):
 			move(dir,Input.is_action_pressed("sprint"),dt)
 		if state == State.GATHER:
 			charge += dt
-			if not Input.is_action_pressed("shoot") and charge<.2:
+			var held = controls.stick_shoot if stick_release else Input.is_action_pressed("shoot")
+			if not held and charge<.2:
 				state = State.DRIBBLE
 				fake = .24
 				origin = player.to_local(ball.position)
 				feedback = "Pump fake"
-				if post_shot:
+				if post_shot and (not controls.using_pad or Input.is_action_pressed("hold_post")):
 					set_post(true)
 					post_fake = .95
 					feedback = "Fake   /   Shoot again for up-and-under"
 				bounce = 0
-			elif not Input.is_action_pressed("shoot") or charge>=.88:
+			elif not held or charge>=.88:
 				release()
 		animate_player(dt)
 		if state >= State.FLIGHT:
@@ -248,6 +266,8 @@ func display():
 	var text = feedback
 	if state == State.GATHER:
 		text = style+"   /   Release in green"
+	if paused and controls.using_pad:
+		info.text = "RS sideways Cross    Up Hesi    Down Step back    Down diagonal Wrap    Hold down Shoot    LS click Face up    View / Create Reset"
 	if paused:
 		text = "Paused   /   Menu or Options to resume" if controls.using_pad else "Paused   /   Esc to resume"
 	hud.text = "MANU     /     %d of %d made      •      %s" % [makes,attempts,text]
@@ -256,7 +276,7 @@ func distance():
 	return Vector2(player.position.x,player.position.z-RIM.z).length()
 
 func move(direction: Vector3, sprint: bool, dt: float):
-	var facing = Input.is_action_pressed("face_up") and state==State.DRIBBLE
+	var facing = (Input.is_action_pressed("face_up") or (square_time>0 and not sprint)) and state==State.DRIBBLE
 	var speed = 3.8 if facing else (sprint_speed if sprint else run_speed)
 	if state == State.GATHER:
 		speed *= .32
@@ -320,8 +340,10 @@ func post_play(dir: Vector3,dt: float):
 		outward = Vector3.BACK
 	var right = Vector3(outward.z,0,-outward.x)
 	var aim = dir.dot(right)
-	var shoot = Input.is_action_just_pressed("shoot")
-	var slam = Input.is_action_just_pressed("dunk")
+	var shoot = shot_pressed()
+	var slam = Input.is_action_just_pressed("dunk") or (shoot and turbo_finish() and (distance()<=1.35 or post_action=="Drop step"))
+	if slam:
+		shoot = false
 	if post_action.is_empty():
 		if absf(aim)>.25:
 			post_side = signf(aim)
@@ -388,8 +410,22 @@ func post_play(dir: Vector3,dt: float):
 	if post_fake<=0:
 		feedback = "Backdown" if backing else "Post up"
 
+func shot_pressed():
+	if flick=="shoot" or Input.is_action_just_pressed("shoot"):
+		stick_release = flick=="shoot"
+		return true
+	return false
+
+func turbo_finish():
+	return controls.using_pad and Input.is_action_pressed("sprint")
+
 func handle(dir,dt):
-	if Input.is_action_just_pressed("post"):
+	if Input.is_action_just_pressed("hold_post"):
+		trigger_post = true
+		set_post(true)
+		post_side = hand
+	elif Input.is_action_just_pressed("post"):
+		trigger_post = false
 		set_post(not posting)
 		post_side = hand
 	if posting:
@@ -401,15 +437,20 @@ func handle(dir,dt):
 				begin(action)
 			else:
 				queued = action
+	var shoot = shot_pressed()
 	if Input.is_action_just_pressed("dunk"):
 		request = .35
 		feedback = "Drive closer for a dunk"
 	var drive = velocity.dot(Vector3(-player.position.x,0,RIM.z-player.position.z).normalized())
-	if request>0 and (distance()<=1.35 or (distance()<=dunk_range and drive>2.4)) and player.position.z>RIM.z-.1:
+	# Accept a finish up to 140 ms before takeoff while still driving.
+	if shoot and turbo_finish() and drive>2.4 and distance()>dunk_range and distance()<=dunk_range+drive*.14 and player.position.z>RIM.z:
+		request = .18
+		shoot = false
+	if (request>0 or (shoot and turbo_finish())) and (distance()<=1.35 or (distance()<=dunk_range and drive>2.4)) and player.position.z>RIM.z-.1:
 		start_dunk()
 		return
 	request = maxf(0,request-dt)
-	if Input.is_action_just_pressed("shoot"):
+	if shoot:
 		trick = ""
 		queued = ""
 		request = 0

@@ -57,7 +57,7 @@ func finish(style):
 	check(g.makes==before+1,style+" score")
 
 func run():
-	check(InputMap.action_get_events("post").any(func(e):return e is InputEventJoypadButton and e.button_index==JOY_BUTTON_LEFT_STICK),"L3")
+	check(InputMap.action_get_events("hold_post").any(func(e):return e is InputEventJoypadMotion and e.axis==JOY_AXIS_TRIGGER_LEFT),"LT")
 	check(InputMap.action_get_events("post").any(func(e):return e is InputEventKey and e.physical_keycode==KEY_P),"keyboard")
 	await start(0,0)
 	var d = g.distance()
