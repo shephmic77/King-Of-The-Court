@@ -8,6 +8,11 @@ func _initialize():
 	game = load("res://scenes/prototype/court.tscn").instantiate()
 	root.add_child(game)
 	game.set_physics_process(false)
+	# This pose capture drives the simulation directly. Ignore live device events.
+	for action in InputMap.get_actions():
+		if not action.begins_with("ui_"):
+			InputMap.action_erase_events(action)
+			Input.action_release(action)
 	rendering = DisplayServer.get_name()!="headless"
 	if await exercise()!=true:
 		failures += 1
@@ -70,4 +75,3 @@ func exercise():
 	game.reset()
 	check(game.dunk<0 and game.trick=="" and not game.eligible,"cancel")
 	return true
-

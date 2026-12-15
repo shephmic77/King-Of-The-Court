@@ -6,3 +6,4 @@ Added analog controller support, right-stick moves, face-up shuffling, step-back
 Added solo post-up stance, backdowns, pivots, shimmies, drop steps, jump hooks, turnaround shots and up-and-under finishes.
 Lowered practice camera and tightened release timing for deep, moving and off-balance shots.
 Reworked trigger and right-stick controls, added early drive finish buffer and updated controller prompts.
+Updated project title and HUD to Run It Back. Lowered the practice camera to 25.5 degrees.

@@ -1,6 +1,6 @@
 # BBRouge working agreement
 
-Build an original single-player basketball roguelike. Read design/PROJECT_VISION.md and development/HANDOFF.md first. BBRouge and Manu are working labels. Keep athletic animal anatomy, readable silhouettes and expressive motion in view. The user retains creative control.
+Build an original single-player basketball roguelike. Read design/PROJECT_VISION.md and development/HANDOFF.md first. Run It Back is the working title. Keep the BBRouge project folder and Manu prototype character. Keep athletic animal anatomy, readable silhouettes and expressive motion in view. The user retains creative control.
 
 Stay with one chimp, one ball, one hoop and a half-court until the user expands scope. Treat the roster, team play, progression, camera and art ideas as exploratory. Document assumptions and limitations. Prioritize responsiveness and playtesting.
 

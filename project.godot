@@ -1,6 +1,6 @@
 config_version=5
 [application]
-config/name="Manu | Half-court practice"
+config/name="Run It Back"
 run/main_scene="res://scenes/prototype/court.tscn"
 [display]
 window/size/viewport_width=1280
@@ -19,3 +19,4 @@ shoot={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":32)]}
 back={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":83)]}
 forward={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":87)]}
 pause={"deadzone":0.5,"events":[Object(InputEventKey,"physical_keycode":4194305)]}
+

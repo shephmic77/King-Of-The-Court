@@ -11,7 +11,7 @@ extends Node3D
 @export var window := .085
 @export_range(.2,1.) var deep_multiplier := .42
 @export_range(.2,1.) var moving_multiplier := .64
-@export_range(25.,50.) var camera_angle := 32.5
+@export_range(25.,50.) var camera_angle := 25.5
 var shot_factor := 1.
 @export var layup_range := 2.2
 @export var gravity := 17.0
@@ -270,7 +270,7 @@ func display():
 		info.text = "RS sideways Cross    Up Hesi    Down Step back    Down diagonal Wrap    Hold down Shoot    LS click Face up    View / Create Reset"
 	if paused:
 		text = "Paused   /   Menu or Options to resume" if controls.using_pad else "Paused   /   Esc to resume"
-	hud.text = "MANU     /     %d of %d made      •      %s" % [makes,attempts,text]
+	hud.text = "RUN IT BACK     /     MANU     /     %d of %d made      •      %s" % [makes,attempts,text]
 
 func distance():
 	return Vector2(player.position.x,player.position.z-RIM.z).length()
@@ -690,7 +690,7 @@ func animate_player(dt):
 		focus += art.camera.basis.y*clampf((ball.position.y-2.)*.36,0.,1.5)
 	var blend = 1. if dt==0 else 1.-exp(-5.*dt)
 	art.camera.position = art.camera.position.lerp(focus,blend)
-	art.camera.size = lerpf(art.camera.size,12.8 if state==State.FLIGHT and dunk<0 else 11.35,blend)
+	art.camera.size = lerpf(art.camera.size,12.8 if state==State.FLIGHT and dunk<0 else 10.65,blend)
 
 func timing_window():
 	return window*shot_factor
