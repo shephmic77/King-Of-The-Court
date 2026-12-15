@@ -4,3 +4,4 @@ First local solo prototype with a procedural chimp, half-court, sprint, dribble,
 Added chainable dribbles, moving jumpers, floaters, layups, two dunk styles, articulated limbs, tracking camera and regression tests.
 Added analog controller support, right-stick moves, face-up shuffling, step-backs, pump fakes and revised procedural movement.
 Added solo post-up stance, backdowns, pivots, shimmies, drop steps, jump hooks, turnaround shots and up-and-under finishes.
+Lowered practice camera and tightened release timing for deep, moving and off-balance shots.

@@ -30,11 +30,11 @@ func arc(center,radius,start,angle,count):
 		line(last,next)
 		last = next
 
-func build(rim):
+func build(rim,angle):
 	add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = 10.7
-	camera.position = Vector3(0,18,20)
+	camera.position = Vector3(0,2.15+20.*tan(deg_to_rad(angle)),20)
 	camera.look_at(Vector3(0,2.15,0))
 	var light = DirectionalLight3D.new()
 	add_child(light)

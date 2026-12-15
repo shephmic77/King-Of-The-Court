@@ -9,6 +9,10 @@ extends Node3D
 @export_group("Shooting")
 @export var ideal := .65
 @export var window := .085
+@export_range(.2,1.) var deep_multiplier := .42
+@export_range(.2,1.) var moving_multiplier := .64
+@export_range(25.,50.) var camera_angle := 32.5
+var shot_factor := 1.
 @export var layup_range := 2.2
 @export var gravity := 17.0
 
@@ -118,7 +122,7 @@ func _ready():
 	add_child(controls)
 	controls.scheme_changed.connect(prompts)
 	add_child(art)
-	ball = art.build(RIM)
+	ball = art.build(RIM,camera_angle)
 	add_child(player)
 	art.chimp(player)
 	shadow = art.shape(art,"442c28",Vector3.ZERO,Vector3(.42,.008,.42),true)
@@ -170,6 +174,7 @@ func reset():
 	dunk = -1
 	request = 0
 	clock = 0
+	shot_factor = 1.
 	style = "Set shot"
 	launched = false
 	drift = Vector3.ZERO
@@ -304,6 +309,7 @@ func gather_post(dir: Vector3,turning: bool):
 		style = "Jump hook"
 	else:
 		style = "Turnaround"
+	lock_difficulty()
 	velocity *= .22
 	state = State.GATHER
 	charge = 0
@@ -466,6 +472,27 @@ func choose_shot(dir: Vector3):
 		style = "Pull-up"
 		drift = velocity*.13
 
+	lock_difficulty()
+
+# Sample before gathering brakes the player. Keep the displayed target fixed until release.
+func lock_difficulty():
+	var range_cost = smoothstep(3.,10.,distance())
+	var movement = smoothstep(.35,sprint_speed,velocity.length())
+	var balance = 1.
+	match style:
+		"Close finish","Driving layup","Up and under":
+			balance = 1.4
+			movement *= .35
+		"Fadeaway":
+			balance = .74
+		"Leaning jumper":
+			balance = .81
+		"Turnaround","Floater":
+			balance = .9
+		"Jump hook":
+			balance = 1.1
+	shot_factor = maxf(.24,balance*lerpf(1.,deep_multiplier,range_cost)*lerpf(1.,moving_multiplier,movement))
+
 func shot_step(dt):
 	var toward = RIM-player.position
 	var yaw = atan2(toward.x,toward.z)
@@ -625,9 +652,7 @@ func animate_player(dt):
 	art.camera.size = lerpf(art.camera.size,12.8 if state==State.FLIGHT and dunk<0 else 11.35,blend)
 
 func timing_window():
-	if style=="Fadeaway":
-		return window*.8
-	return window*1.45 if style in ["Driving layup","Close finish"] or distance()<layup_range else window
+	return window*shot_factor
 
 func release_point():
 	match style:
@@ -645,10 +670,10 @@ func release():
 	age = 0
 	jump = .46
 	state = State.FLIGHT
-	var close = style in ["Driving layup","Close finish"] or distance()<layup_range
+	var close = style in ["Driving layup","Close finish","Up and under"] or distance()<layup_range
 	var error = charge-ideal
 	var tolerance = timing_window()
-	var miss = signf(error)*maxf(0,absf(error)-tolerance)*(2.2 if close else 4.2)
+	var miss = signf(error)*maxf(0,absf(error)-tolerance)*(2.2 if close else 4.2)/sqrt(minf(1.,shot_factor))
 	feedback = style+("   /   Clean" if miss==0 else ("   /   Early" if error<0 else "   /   Late"))
 	var direction = Vector3(-player.position.x,0,RIM.z-player.position.z).normalized()
 	ball.position = player.to_global(release_point()) if gathered else player.position+direction*minf(.46,distance()*.4)+Vector3.UP*1.92
@@ -665,7 +690,7 @@ func release():
 		duration = .83
 	# Compensate for horizontal carry at the apex. Early and late releases retain drift.
 	var carry = velocity if gathered else Vector3.ZERO
-	var relative = (target-ball.position)/duration+Vector3.UP*gravity*duration*.5-carry*(1.-minf(absf(error)*1.35,.7))
+	var relative = (target-ball.position)/duration+Vector3.UP*gravity*duration*.5-carry*(1.-clampf((absf(error)-tolerance)*1.65,0.,.7))
 	motion = relative+carry
 
 func collide(point: Vector3,radius: float,restitution: float):
