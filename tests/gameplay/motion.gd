@@ -20,7 +20,7 @@ func _initialize():
 				Input.action_press("forward")
 				Input.action_press("sprint")
 			elif action in ["finish","dunk"]:
-				g.player.position = Vector3(0,0,-2.6)
+				g.player.position = Vector3(0,0,-2.92)
 				g.player.rotation.y = PI
 				if action=="finish":
 					g.start_layup("Eurostep",true)

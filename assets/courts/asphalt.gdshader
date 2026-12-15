@@ -1,5 +1,7 @@
 shader_type spatial;
 render_mode specular_disabled;
+uniform float dunk_radius = 1.5;
+uniform bool dunk_ready = false;
 varying vec2 court;
 void vertex(){court=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;}
 float hash(vec2 p){
@@ -31,7 +33,7 @@ void fragment(){
 	lines=min(lines,abs(length(p+vec2(0.,-1.1))-1.93));
 	if(bound<0.){
 		lines=min(lines,abs(radius-7.85));
-		if(p.y>-4.25)lines=min(lines,abs(radius-1.2));
+		if(p.y>-4.25)lines=min(lines,abs(radius-dunk_radius));
 		if(abs(p.x)>3.2 && abs(p.x)<3.49 && p.y< .35 && p.y> -4.95)lines=min(lines,abs(fract(p.y+.5)-.5));
 	}
 	float stripe=1.-smoothstep(.032,.047+fwidth(p.y)*.42,lines);
@@ -39,7 +41,7 @@ void fragment(){
 	float apron=1.-smoothstep(.03,.06,abs(bound-.19));
 	color=mix(color,vec3(.68,.293,.092),apron*wear);
 	color=mix(color,vec3(.425,.197,.147),float(key<0.)*(.25+.75*wear));
-	color=mix(color,vec3(.53,.255,.16),float(radius<1.2 && key<0.)*.6);
+	color=mix(color,vec3(.53,.255,.16),float(radius<dunk_radius && p.y>=-4.25)*.6);
 	// Worn gold crown at the top of the arc.
 	vec2 mark=(p-vec2(0.,6.5))*vec2(.84,1.34);
 	mark.x=abs(mark.x+mark.y*.2);
@@ -60,6 +62,14 @@ void fragment(){
 	color*=mix(vec3(1.),vec3(.61,.66,.76),leaf);
 	color*=.73+.35*mottled+.09*grain;
 	color*=1.-.25*smoothstep(.0,1.3,bound);
+	if(p.y>=-4.25){
+		float halo = 1.-smoothstep(.0,.19,abs(radius-dunk_radius));
+		color=mix(color,vec3(.88,.45,.08),halo*.1);
+		if(dunk_ready){
+			color=mix(color,vec3(.95,.44,.04),.47*float(radius<dunk_radius));
+			EMISSION=vec3(1.,.54,.06)*halo*(.85+.15*sin(TIME*9.));
+		}
+	}
 	ALBEDO=color;
 	ROUGHNESS=1.;
 }

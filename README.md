@@ -20,7 +20,7 @@ Run the automated sprint, shot and reset sequence with the following command.
 
 Q crosses to the other hand. E wraps behind the back. C hesitates and bursts in your movement direction. Queue one move during another. Space gathers immediately out of a dribble. Hold and release in green. Begin while moving away for a fadeaway, sideways for a leaning jumper or toward the hoop for a pull-up, floater or driving layup as distance decreases. Start inside 5.45 units with forward momentum for the layup.
 
-F or Y/Triangle requests an assisted layup within 5.45 units, even at full sprint. Press G within 2.08 units for an intentional keyboard dunk.
+F or Y/Triangle requests an assisted layup within 5.45 units, even at full sprint. Press G inside the small semicircle for an intentional keyboard dunk.
 
 Try a crossover immediately before finishing from 1.55–5.45 units for the Eurostep. A recent hesitation cues the wrong-foot takeoff. Approach across the baseline for a reverse, from a diagonal for a high arc or inside hand, slowly for a scoop. The angle and pace also select off-balance, long-stride and reaching finishes. Inside 1.23 units the chimp steps out from below the cylinder before releasing. You can still miss with poor timing.
 
@@ -30,7 +30,7 @@ Additional checks use the same --script command with tests/gameplay/finishes.gd,
 
 Move with the left stick. RT/R2 sprints. Hold LT/L2 to post and release it to square up. Hold the left stick button to keep facing the rim as you shuffle.
 
-Tap X/Square to fake. Hold and release in green to shoot. RT/R2 plus Shoot assists a layup in range. Sprint never selects a dunk.
+Tap X/Square to fake. Hold and release in green to shoot. RT/R2 plus Shoot assists a layup in range. Sprint alone leaves the finish as a layup.
 
 Flick the right stick sideways to cross, diagonally down to wrap behind the back, up to hesitate or down to step back. Hold straight down for 150 ms to start a shot instead, then center the stick in green. Recenter between moves. A/Cross, B/Circle, LB/L1 and RB/R1 remain shortcuts for crossovers, wraps, hesitations and step-backs respectively. View/Create resets. Menu/Options pauses and shows stick tips.
 
@@ -66,15 +66,15 @@ Run tests/gameplay/handles.gd with the Godot --script option to check the four c
 
 ## Chaining and finishing
 
-Flick RS and return to center, then flick again during the move. One follow-up can wait for the receiving hand. Hold RS down to gather directly out of a dribble and release in green. For a left-handed dunk, press the right stick in and hold it left. Recent signature moves favor their linked layups.
+Flick RS and return to center, then flick again during the move. One follow-up can wait for the receiving hand. Hold RS down to gather directly out of a dribble and release in green. For a left-hand dunk, hold sprint and RS left inside the semicircle. Recent signature moves favor their linked layups.
 
 Run tests/gameplay/routes.gd and tests/gameplay/plants.gd headlessly to check controller routes and planted-foot drift at 60 and 120 Hz.
 
 ## Choose a finish with the right stick
 
-Within 6.25 units of the hoop, flick and recenter in under 150 ms to dribble. Hold a direction for 150 ms to select an assisted finish. To dunk within 5.45 units, press and hold the right stick button (R3) while choosing a direction. Sprint is optional. Straight down retains the existing timed shot and contextual finish controls.
+Within 6.25 units of the hoop, flick and recenter in under 150 ms to dribble. Hold a direction for 150 ms to select an assisted finish. Dunks require the highlighted semicircle in front of the rim, within 1.5 units. Hold sprint (RT/R2) or click and hold R3 with the direction. The game checks the player’s center when the hold registers. Outside the semicircle the same input selects a layup. Straight down retains the existing timed shot and contextual finish controls.
 
-| RS hold | Layup | With R3 held |
+| RS hold | Layup | Inside arc with sprint or R3 |
 | --- | --- | --- |
 | ↑ | Long stride | Two hands |
 | ← | Scoop | Left hand |
@@ -84,6 +84,6 @@ Within 6.25 units of the hoop, flick and recenter in under 150 ms to dribble. Ho
 | ↙ | Reverse | Clutch |
 | ↘ | Delayed scoop | Clutch |
 
-Inside 1.23 units the under-rim layup takes priority. Dunks use a setup step if the approach is too close or too wide. These selections assist release timing. For a manually timed shot, hold straight down and center in green. The high-arc layup replaces the bank shot.
+For layups inside 1.23 units, the under-rim step takes priority. Dunks use a setup step if the approach is too close or too wide. These selections assist release timing. For a manually timed shot, hold straight down and center in green. The high-arc layup replaces the bank shot.
 
 Run tests/gameplay/selection.gd headlessly to check the direction mapping, clean makes and ball clearance at 60 and 120 Hz. In graphical mode the same script renders development/screenshots/dunks.png.

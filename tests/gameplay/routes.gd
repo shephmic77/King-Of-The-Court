@@ -21,6 +21,8 @@ func tick(count):
 			var head = rig.skeleton.get_bone_global_pose(rig.ids["Head"]).origin
 			var pelvis = rig.skeleton.get_bone_global_pose(rig.ids["Pelvis"]).origin
 			var near = Geometry3D.get_closest_point_to_segment(ball,pelvis,head)
+			if near.distance_to(ball)<minf(closest,.36):
+				print("Torso clearance ",plays," ",g.trick," ",g.finish.kind," ",g.charge," ",ball," ",near)
 			closest = minf(closest,minf(near.distance_to(ball),chest.distance_to(ball)))
 			worst_step = maxf(worst_step,last.distance_to(g.ball.position)/dt)
 

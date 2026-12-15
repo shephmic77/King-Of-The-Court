@@ -5,7 +5,7 @@ from mathutils import Vector
 
 def build_head():
     palette = dict(fur="28222a",deep="17151b",lit="373039",mid="302a33",
-                   skin="a86b4d",glow="bb7d57",light="e7a879",shade="884328",
+                   skin="955c41",glow="af724e",light="e7a879",shade="884328",
                    socket="592e21",line="30191a",ear="ab6046",white="ffe2b4",
                    iris="82431d",black="150e10",spark="fff6e1")
     mats={}
@@ -117,14 +117,20 @@ def build_head():
             y=214-11*j
             curve("Temple lock",["mid","fur","lit"][j%3],[(x-19,y-14,1798-j*9,8),(x-2,y,1740-j*11,22),(x+6,y+12,1676-j*13,21),(x+18,y+5,1639-j*14,12),(x+28,y-3,1614-j*14,.9)],1.25)
         for j in range(5):
-            x=118+10*j
-            curve("Cheek tuft",["fur","mid"][j%2],[(x+8,245-13*j,1661,7),(x+5,238-13*j,1602,19),(x-3,238-12*j,1540,14),(x-14,232-9*j,1506+5*j+(j%3)*11,1)],1.35)
+            x=117+10*j
+            curve("Cheek tuft",["fur","mid"][j%2],[(x+8,245-13*j,1661,7),(x+5,238-13*j,1602,19),(x-3,238-12*j,1540,14),(x-14,232-9*j,1482+6*j+(j%3)*15,1)],1.35)
         for j in range(5):
             curve("Nape lock","mid",[(152-21*j,-1-17*j,1685,12),(164-20*j,-12-16*j,1613,30),(150-21*j,-9-16*j,1542,19),(167-24*j,-28-17*j,1490+4*j,1)])
+        for j in range(9):
+            x=14+12*j
+            y=289-.003*x*x
+            z=1493+.003*x*x
+            curve("Chin lock",["mid","deep","fur"][j%3],[(x,y,z+18,10),(x+3,y+3,z-2,11),(x+7,y-8,z-21-5*sin(2*j),1)],1.2)
+        curve("Expression crease","shade",[(16,311,1779,1),(43,312,1787,2),(77,295,1791,2),(103,277,1787,.5)])
     for j in range(-7,8):
         x=j*20
-        z=1841-.0026*x*x
-        stroke("Swept crown",["mid","fur","lit","fur"][j%4],[(x,206-abs(j)*6,z-33,9),(x-4,175,z+1,19),(x+6,112,z+24,23),(x+23,49,z+29,17),(x+39,2,z+39+(j%4)*6,1)],1.18)
+        z=1848-.0023*x*x+6*sin(j*2.7)
+        stroke("Swept crown",["mid","fur","lit","fur"][j%4],[(x,206-abs(j)*6,z-33,9),(x-4,175,z+1,19),(x+6,112,z+24,23),(x+23,49,z+29,17),(x+41,-46,z+57+(j%4)*7,1)],1.18)
     for j in range(-7,8):
         x=j*19
         loss=abs(j)*abs(j)*1.55

@@ -26,10 +26,12 @@ func rod(parent,color,a,b,width):
 	m.quaternion = Quaternion(Vector3.UP,(b-a).normalized())
 	return m
 
+var paint: ShaderMaterial
+
 func surroundings():
 	var mural = MeshInstance3D.new()
 	mural.mesh = QuadMesh.new()
-	mural.mesh.size = Vector2(32.4,8.2)
+	mural.mesh.size = Vector2(36.,10.1)
 	mural.material_override = StandardMaterial3D.new()
 	mural.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mural.material_override.albedo_texture = preload("res://assets/courts/gorge.png")
@@ -39,15 +41,20 @@ func surroundings():
 	mural.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mural)
 	mural.basis = camera.basis
-	mural.position = Vector3(0,-.06,-6.75)+camera.basis.y*4.1
-	var court = shape(self,"705365",Vector3(0,-.055,3.25),Vector3(32,.11,22))
+	mural.position = Vector3(0,-.06,-6.75)+camera.basis.y*5.05
+	var court = shape(self,"705365",Vector3(0,-.055,3.25),Vector3(44,.11,22))
 	court.material_override = ShaderMaterial.new()
+	paint = court.material_override
 	court.material_override.shader = preload("res://assets/courts/asphalt.gdshader")
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 20
 	for d in [-1,1]:
 		for i in 2:
 			var origin = Vector3(d*10.46,0,-4.65+3.45*i)
+			for rail in 2:
+				shape(self,"96502a",origin+Vector3(.265*d,.735+.19*rail,0),Vector3(.075,.16,2.9))
+			for brace in [-1,1]:
+				shape(self,"453029",origin+Vector3(.24*d,.57,brace*1.06),Vector3(.094,.85,.12))
 			for end in [-1,1]:
 				shape(self,"46312a",origin+Vector3(0,.2,end*1.05),Vector3(.42,.4,.17))
 				shape(self,"b87443",origin+Vector3(.14*end,.455,0),Vector3(.26,.11,2.9))
@@ -93,9 +100,9 @@ func atmosphere(dt,clock,player,pace):
 
 func build(rim,angle):
 	add_child(camera)
-	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	camera.size = 10.7
-	camera.position = Vector3(0,2.15+20.*tan(deg_to_rad(angle)),20)
+	camera.position = Vector3(0,2.15+18.*tan(deg_to_rad(angle)),18)
 	camera.look_at(Vector3(0,2.15,0))
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var light = DirectionalLight3D.new()
@@ -111,10 +118,15 @@ func build(rim,angle):
 	light.shadow_opacity = .62
 	light.directional_shadow_max_distance = 50
 	light.light_color = Color("ffe5c3")
-	light.rotation_degrees = Vector3(-49,132,0)
+	light.rotation_degrees = Vector3(-47,139,0)
 	light.light_energy = 1.04
-	env.environment.ambient_light_color = Color("fff3ef")
-	env.environment.ambient_light_energy = .63
+	env.environment.ambient_light_color = Color("e5e5ff")
+	env.environment.ambient_light_energy = .72
+	var edge_light = DirectionalLight3D.new()
+	add_child(edge_light)
+	edge_light.rotation_degrees = Vector3(-24,-34,0)
+	edge_light.light_color = Color("ffca83")
+	edge_light.light_energy = .42
 	surroundings()
 	for i in 14:
 		var leaf = shape(self,["ec932e","c04817","e1b338"][i%3],Vector3.ZERO,Vector3(.075,.012,.126))
@@ -133,7 +145,45 @@ func build(rim,angle):
 	shape(self,"873a2e",Vector3(0,.84,-6.22),Vector3(.46,1.68,.44))
 	rod(self,"823624",Vector3(0,2.59,-6.22),Vector3(0,3.31,-5.1),.24)
 	shape(self,"4b2823",Vector3(0,3.38,-5.09),Vector3(2.32,1.46,.13))
-	shape(self,"e5c6a3",Vector3(0,3.38,-5.01),Vector3(2.22,1.36,.04))
+	var panel = shape(self,"e5c6a3",Vector3(0,3.38,-5.01),Vector3(2.22,1.36,.04))
+	var enamel = ShaderMaterial.new()
+	enamel.shader = Shader.new()
+	enamel.shader.code = """
+shader_type spatial;
+render_mode specular_disabled;
+varying vec2 board_uv;
+void vertex(){board_uv=VERTEX.xy+.5;}
+float fleck(vec2 cell){
+	vec3 s=fract(cell.xyx*vec3(.1031,.11369,.13787));
+	s+=dot(s,s.yzx+19.19);
+	return fract((s.x+s.y)*s.z);
+}
+void fragment(){
+	vec2 p=abs(board_uv-.5);
+	float edge=max(p.x,p.y);
+	float scuff=fleck(floor(board_uv*vec2(153.,89.)));
+	float grime=smoothstep(.28,.54,edge+.052*scuff);
+	float streak=fleck(vec2(floor(board_uv.x*82.),0.));
+	vec3 coat=vec3(.79,.59,.42)*(1.-grime*(.12+.28*scuff)-.07*streak);
+	if(edge>.463 && edge<.481) coat*=.37;
+	if(scuff>.94 && grime>.55) coat*=.74;
+	ALBEDO=coat;
+}
+"""
+	panel.material_override = enamel
+	shape(self,"421e1e",Vector3(0,2.659,-5.035),Vector3(2.36,.093,.20))
+	for y in [.16,.27,1.39,1.5]:
+		shape(self,"b85a34",Vector3(0,y,-5.99),Vector3(.43,.023,.013))
+	for x in [-.155,.155]:
+		shape(self,"ac5040",Vector3(x,.84,-5.991),Vector3(.016,1.13,.012))
+	var stamp = Label3D.new()
+	stamp.text = "R\nI\nB"
+	stamp.font_size = 78
+	stamp.pixel_size = .00245
+	stamp.outline_size = 0
+	stamp.modulate = Color("ffcc8a")
+	stamp.position = Vector3(0,.84,-5.975)
+	add_child(stamp)
 	for d in [-1,1]:
 		for y in [2.81,3.95]:
 			shape(self,"58372b",Vector3(d*1.02,y,-4.978),Vector3.ONE*.058,true)
@@ -249,6 +299,9 @@ var anchor_phase := 0.
 var gather := -1.
 var stop_weight := 0.
 var two_hands := false
+var finger_flex := [0.,0.]
+var driving_weight := 0.
+var attack_pose := false
 var wrong_foot := false
 var shooting := false
 var sweep := 0.
@@ -269,6 +322,7 @@ func stance_fraction(speed,lateral):
 func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,follow,fade,drive):
 	var speed = local_motion.length()
 	var blend = 1.0 if dt==0 else 1-exp(-24*dt)
+	driving_weight = lerpf(driving_weight,1. if control and not shooting and not drive else 0.,blend)
 	var run = minf(speed/6.5,1.)
 	travel = travel.lerp(local_motion.normalized(),1.-exp(-20.*dt) if dt>0 else 1.)
 	var lateral = absf(local_motion.normalized().x)
@@ -279,9 +333,10 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 	torso.rotation.y = twist
 	knee = lerpf(knee,air if drive else 0.,blend)
 	torso.rotation.z = lerpf(torso.rotation.z,-lean_body*.28,blend)
-	torso.rotation.x = lerpf(torso.rotation.x,-.33*air if fade else .05+.2*run*travel.z+.21*dip-.11*air,blend)
-	torso.position.x = lean_body*.12
-	torso.position.y = lerpf(torso.position.y,-.165*dip+.043*pow(sin(stride),2)*run+.012*sin(stride*.42)*run,blend)
+	torso.rotation.x = lerpf(torso.rotation.x,-.33*air if fade else .05+.095*driving_weight+.22*run*travel.z+.21*dip-.11*air,blend)
+	torso.position.x = lean_body*.135
+	var low_stance = clampf(driving_weight*(1.-run)*(1.-absf(lean_body)),0.,1.)
+	torso.position.y = lerpf(torso.position.y,-.165*dip-.055*low_stance+.043*pow(sin(stride),2)*run+.012*sin(stride*.42)*run,blend)
 	for i in 2:
 		var d = i*2-1
 		var swing = sin(stride)*run*d
@@ -298,17 +353,19 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		foot += travel*sweep*step_length(speed,lateral)*smoothstep(0.,1.1,speed)
 		var lead = float(hand*d>0 if not wrong_foot else hand*d<0)
 		var tucked = Vector3(.21*d,.18+.13*lead,-.22+.41*lead)
+		if attack_pose:
+			tucked += Vector3(.045*d,.105*lead,.095*lead-.105*(1.-lead))
 		tucked += Vector3(.05*d,.29*lead,.21*lead-.18*(1.-lead))*knee
 		if fade:
 			tucked.z += .28
 		foot.x = d*clampf(d*foot.x+.067*lateral,.105,.51)
 		foot.z = clampf(foot.z,-.48,.57)
-		foot.z += .097*d*shot_blend
+		foot.z += .097*d*shot_blend-.082*low_stance*d*hand
 		if gather>=0.:
 			var beat = gather*TAU+(PI if wrong_foot else 0.)
 			foot.z = .075+.327*sin(beat)*d
-			foot.x = d*(.195+.082*absf(sin(beat)))
-			foot.y = .115+.199*maxf(0.,cos(beat)*d)*sin(PI*gather)
+			foot.x = d*(.215+.13*absf(sin(beat)))
+			foot.y = .115+.24*maxf(0.,cos(beat)*d)*sin(PI*gather)
 			foot = foot.lerp(Vector3(.285*d,.115,.075+.055*d),stop_weight)
 		if anchor_side!=0:
 			if d==anchor_side:
@@ -331,7 +388,16 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		legs[i][2].rotation.y = d*.09+side*.25
 		var shoulder = torso.transform*Vector3(.332*d,1.222,0)
 		var target = shoulder+Vector3(d*(.28+.22*dip),-.742+.19*run,.21-swing*(.51+.13*d))
+		# The free arm shields the drive, then opens for balance in the air.
+		if control and not shooting:
+			target += Vector3(d*.09*absf(lean_body),.14*run+.16*dip,.19*run)
+		if attack_pose:
+			target = target.lerp(Vector3(.84*d,1.02,.07),knee)
 		var weight = clampf((1.+hand*d)*.5,0,1)
+		var contact = maxf(weight,reach)*smoothstep(.39,.91,ball_local.y) if control else 0.
+		var curl = lerpf(.08,-.24,weight) if control else .16
+		curl = lerpf(curl,.42 if shooting or two_hands else .31,contact)
+		finger_flex[i] = lerpf(finger_flex[i],lerpf(curl,-.32,follow*weight),blend)
 		if control:
 			var grip = ball_local+Vector3(.102*d,.184,-.035).lerp(Vector3(.21*d,-.027,-.035),reach)
 			if two_hands:
@@ -363,6 +429,11 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			if gap.length_squared()<.21*.21:
 				palm = ball_local+.21*(gap.normalized() if gap.length()>.001 else Vector3.UP)
 		palm = shoulder+(palm-shoulder).limit_length(1.055)
+		if control and palm.distance_to(ball_local)<.203:
+			# Re-seat an overextended palm on the near hemisphere of the ball.
+			var radial = (palm-ball_local).normalized()
+			var inside = (shoulder-ball_local).normalized()
+			palm = ball_local+.208*(radial+inside*.48).normalized()
 		bend(arms[i],shoulder,palm,Vector3(.42*d,-.7,-.48),.51)
 	if skinned:
 		skinned.drive(self)

@@ -9,6 +9,7 @@ const PICKS = [
 	[Vector2(-1,1),"Reverse","Clutch dunk"],
 	[Vector2(1,1),"Delayed scoop","Clutch dunk"]
 ]
+var click = false
 var total = 0
 var lowest = INF
 var board = INF
@@ -25,11 +26,11 @@ func reset_at(pos):
 
 func select_move(row,slam):
 	var v = row[0].normalized()
-	# Sprint through every layup and test intentional dunks without sprint.
-	axis(JOY_AXIS_TRIGGER_RIGHT,float(not slam))
+	# Run both dunk modifiers through the same geometry at both tick rates.
+	axis(JOY_AXIS_TRIGGER_RIGHT,float(slam and not click))
 	var press = InputEventJoypadButton.new()
 	press.button_index = JOY_BUTTON_RIGHT_STICK
-	press.pressed = slam
+	press.pressed = slam and click
 	Input.parse_input_event(press)
 	Input.flush_buffered_events()
 	axis(JOY_AXIS_RIGHT_X,v.x)
@@ -53,7 +54,7 @@ func play(pos,row,slam,chain=false):
 	var made = g.makes
 	select_move(row,slam)
 	axis(JOY_AXIS_LEFT_Y,0.)
-	var expected = row[2] if slam else ("Under rim" if near_start<1.23 else row[1])
+	var expected = row[2] if slam and near_start<=1.5 and pos.z>=-4.25 else ("Under rim" if near_start<1.23 else row[1])
 	var actual = g.dunk_kind if g.dunk>=0 else g.finish.kind
 	var hit = false
 	var clearance = INF
@@ -88,7 +89,7 @@ func _initialize():
 	if live:
 		sheet = Image.create(1200,1500,false,Image.FORMAT_RGB8)
 		for r in 5:
-			reset_at(Vector3(0,0,-2.35))
+			reset_at(Vector3(0,0,-2.86))
 			select_move(PICKS[[1,2,0,3,5][r]],true)
 			for col in 4:
 				tick([10,6,6,7][col])
@@ -98,6 +99,12 @@ func _initialize():
 		for rate in [60,120]:
 			dt=1./rate
 			for row in PICKS:
+				click = true
+				play(Vector3(.63,0,-3.15),row,true)
+				click = false
+				play(Vector3(0,0,-2.74),row,true)
+				play(Vector3(0,0,-2.76),row,true)
+				play(Vector3(0,0,-4.33),row,true)
 				play(Vector3(0,0,1.95),row,false)
 				play(Vector3(0,0,.6),row,false,true)
 				play(Vector3(0,0,.6),row,true,true)

@@ -59,16 +59,17 @@ func exercise():
 	for i in 32:
 		game._physics_process(1./60)
 	check(game.hand==1 and game.trick=="","hesitation")
-	for x in [0.,1.6,-1.6]:
+	for x in [0.,.6,-.6]:
 		game.reset()
-		game.player.position = Vector3(x,0,-2.25)
+		game.player.position = Vector3(x,0,-2.96)
 		game.player.rotation.y = PI
 		game.animate_player(0)
 		var n = game.makes
 		game.start_dunk()
+		check(game.dunk>=0,"dunk started inside semicircle")
 		for i in 65:
 			game._physics_process(1./60)
-			if x==1.6 and i in [6,20,29,36]:
+			if x==.6 and i in [6,20,29,36]:
 				await snap(4+[6,20,29,36].find(i))
 		check(game.makes==n+1 and game.dunk<0 and game.player.position.y==0,"dunk "+str(x))
 	game.start_dunk()

@@ -18,7 +18,7 @@ func run():
 			game._physics_process(1./60)
 		if active:
 			var model=game.art.skinned
-			if model.skeleton.get_bone_count()!=15:
+			if model.skeleton.get_bone_count()!=23:
 				return false
 			var meshes=model.find_children("*","MeshInstance3D",true,false)
 			var triangles=0
@@ -27,7 +27,7 @@ func run():
 					push_error(m.name)
 					return false
 				triangles+=m.mesh.get_faces().size()/3
-			print("15 bones, ",meshes.size()," skinned meshes, ",triangles," triangles")
+			print("23 bones, ",meshes.size()," skinned meshes, ",triangles," triangles")
 			for key in model.ids:
 				var pose=model.skeleton.get_bone_global_pose(model.ids[key])
 				if not pose.is_finite() or absf(pose.basis.determinant()-1.)>.005:

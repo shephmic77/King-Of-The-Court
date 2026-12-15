@@ -128,7 +128,7 @@ for face in [-1,1]:
             vs=[]
             for z in [z1,z2]:
                 for j in range(6):
-                    x=(x0+x1+(x2-x1)*j/5)*(-face)
+                    x=(x0+x1+(x2-x1)*j/5+.135*z)*(-face)
                     y=-.016-z*.099+face*(.175+z*.186-x*x*1.48)
                     vs.append((x,y,z+1.12))
             make('Varsity 20',vs,[(k,k+1,k+7,k+6) for k in range(5)],trim,'Chest',0)
@@ -163,22 +163,37 @@ for d,s in [(-1,'R'),(1,'L')]:
         y=-.088+.031*j
         z=1.251-.023*j
         tube('Shoulder tuft',[(d*x,y,z+.05),(d*(x+.049),y,z),(d*(x+.076),y,z-.064)],[.016,.029,.001],dark if j%2 else fur,arm,7)
+    # Layered forearm guard hairs catch the backlight on the silhouette.
+    for j in range(7):
+        z=.717+.024*j
+        x=.59-(z-.717)*.48
+        y=-.069-.016*sin(j*1.67)
+        tube('Wrist lock',[(d*(x+.015),y,z+.035),(d*(x+.068),y,z),(d*(x+.097),y-.009,z-.068-.012*cos(j))],[.016,.024,.001],dark if j%3==0 else fur,arm,7)
     loft('Palm '+s,side([(.452,.672,-.084,.044,.073),(.488,.674,-.085,.055,.091),(.528,.665,-.079,.054,.084),(.578,.648,-.065,.046,.06),(.612,.631,-.052,.039,.052)]),palm,arm)
     for j in range(4):
         y=-.151+.044*j
         h=.108-.013*abs(j-1)-.014*(j==3)
         pts=[(d*.671,y,.501),(d*.679,y,.46),(d*.673,y-.006,.441),(d*.653,y-.009,.456-h*.69),(d*.634,y-.003,.46-h),(d*.629,y,.455-h)]
-        tube('Finger '+s+str(j),pts,[.015,.022,.019,.017,.016,.009],skin,hand,10)
+        digit='Digit'+str(j)+'_'+s
+        bone(digit,(d*.675,y,.457),(d*.634,y-.003,.46-h),hand)
+        tube('Finger '+s+str(j),pts,[.015,.022,.019,.017,.016,.009],skin,lambda z:blend(hand,digit,(.477-z)/.044),10)
     tube('Opposable thumb '+s,[(d*.64,-.13,.554),(d*.608,-.153,.506),(d*.598,-.17,.487),(d*.592,-.166,.454)],[.029,.027,.021,.015],skin,hand,10)
+    # Double braid and narrow piping along the outside of the shorts.
+    tube('Shorts piping',[(d*.245,-.114,.515),(d*.247,-.106,.564),(d*.233,-.109,.65),(d*.199,-.128,.79)],.008,trim,leg)
+    tube('Shorts braid',[(d*.255,-.094,.517),(d*.259,-.086,.564),(d*.247,-.084,.65),(d*.21,-.078,.79)],.012,black,leg)
     loft('Gold hem '+s,side([(.523,.147,-.037,.124,.138),(.533,.147,-.037,.123,.138)]),amber,leg,28,cap=False,sub=0)
     loft('Sock '+s,side([(.095,.175,0,.054,.061),(.146,.175,0,.059,.067),(.2,.172,.009,.056,.063),(.208,.172,.009,.055,.061)]),trim,shin,20)
     tube('Heel pull',[(d*.175,.076,.106),(d*.175,.093,.177),(d*.175,.072,.206),(d*.175,.049,.165)],.012,amber,shoe)
     tube('Shoe flash',[(d*.275,-.119,.073),(d*.273,-.045,.082),(d*.253,.048,.132)],[.003,.014,.007],trim,shoe)
     loft('Outsole '+s,side([(.01,.175,-.081,.094,.164),(.012,.175,-.081,.1,.172),(.04,.175,-.081,.103,.176),(.053,.175,-.08,.101,.172)]),trim,shoe,28)
     loft('High top '+s,side([(.041,.175,-.08,.101,.172),(.067,.175,-.082,.1,.17),(.091,.175,-.082,.09,.161),(.11,.175,-.041,.083,.129),(.15,.175,-.004,.071,.087),(.184,.175,0,.073,.081),(.19,.175,0,.067,.075)]),black,shoe,28)
+    for j in range(3):
+        z=.148+.015*j
+        tube('Ankle ridge',[(d*.104,.012,z),(d*.175,.09,z),(d*.246,.012,z)],.009,grey,shoe)
     for j in range(4):
         y=-.17+.024*j;z=.098+.014*j
-        tube('Lace',[(d*.128,y,z),(d*.175,y-.005,z+.01),(d*.221,y+.01,z+.008)],.006,trim,shoe)
+        for k in (-1,1):
+            tube('Lace',[(d*.128,y-.009*k,z-.001*k),(d*.175,y-.005,z+.011),(d*.221,y+.009*k,z+.008*k)],.0048,trim,shoe)
     for k in [-1,1]:
         tube('Shoe panel',[(d*.175+k*.086,-.128,.062),(d*.175+k*.098,-.066,.072),(d*.175+k*.078,.026,.126)],[.006,.018,.008],grey,shoe)
 # Save the editable control edges for an orthographic topology inspection.

@@ -1,0 +1,28 @@
+extends RefCounted
+
+# Solve the camera's framing in its local up/right plane. Each subject has
+# a different depth in perspective, especially on the deep corners.
+var span := .24
+var center := Vector2.ZERO
+
+func track(camera,home,player,velocity,ball,loose,dt):
+	var inv = camera.basis.inverse()
+	var feet = inv*(Vector3(player.x,0,player.z)-home)
+	var glass = inv*(Vector3(0,4.18,-5.1)-home)
+	var leather = inv*(ball-home)
+	var top = maxf(glass.y,leather.y+.48)
+	var bottom = minf(feet.y-.48,leather.y-.34)
+	var weight = 1. if dt==0 else 1.-exp(-6.7*dt)
+	var anchor = Vector2(player.x*.55+clampf(velocity.x*.048,-.35,.35),(top+bottom)*.5-.72-.1*maxf(0.,player.z-3.))
+	if loose:
+		anchor.x = lerpf(anchor.x,ball.x*.55,.29)
+	center = center.lerp(anchor,weight)
+	var required = .155+.021*smoothstep(0.,8.,absf(player.x))
+	for p in [feet,glass,leather]:
+		var margin = 1.32 if p==glass else 1.02
+		required = maxf(required,(absf(p.x-center.x)+margin)/(-p.z*1.48))
+		required = maxf(required,(absf(p.y-center.y)+(.54 if p==feet else .4))/(-p.z*.86))
+	span = lerpf(span,required,1. if dt==0 else 1.-exp(-dt*(9. if required>span else 3.4)))
+	span = maxf(span,required*.95)
+	camera.fov = rad_to_deg(2.*atan(span))
+	camera.position = home+camera.basis.x*center.x+camera.basis.y*center.y

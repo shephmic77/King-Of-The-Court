@@ -75,54 +75,54 @@ func authored_path(t):
 	var lateral = 0.
 	match kind:
 		"Cradle":
-			lateral = -.29*first+.74*second
+			lateral = -.4*first+.97*second
 		"Stride stop":
 			progress = .68*first+.29*second+.03*clampf((t-plant)/.3,0,1)
-			lateral = .36*first-.18*second
+			lateral = .48*first-.24*second
 		"Delayed scoop":
-			lateral = .48*smoothstep(.13,.66,t)
+			lateral = .62*smoothstep(.13,.66,t)
 		"Split Euro":
-			lateral = .67*first-1.17*second-.17*smoothstep(plant,.69,t)
+			lateral = .98*first-1.66*second-.24*smoothstep(plant,.69,t)
 		"Eurostep":
-			lateral = -.81*first+1.27*second+.22*clampf((t-plant)/.3,0,1)
+			lateral = -1.12*first+1.86*second+.31*clampf((t-plant)/.3,0,1)
 		"Reverse":
 			var target = Vector3(-side*.98,0,-3.72)
 			if start.distance_to(target)>3.5:
 				target = start.move_toward(target,3.5)
 			return start.lerp(target,.87*smoothstep(0.,plant,t)+.13*clampf((t-plant)/.29,0.,1.))
 		"Off balance":
-			lateral = .56*side*progress
+			lateral = .72*side*progress
 		"Inside hand":
-			lateral = -.35*side*second
+			lateral = -.47*side*second
 		"High arc":
 			return start+forward*minf(length,maxf(0.,(start.z+2.22)/maxf(.1,-forward.z)))*progress
 	return start+forward*length*progress+left*lateral
 
 func pose(t):
 	clock = t
-	reach = smoothstep(plant-.06,.65,t)
+	reach = smoothstep(plant-.035,.65,t)
 	match kind:
 		"Cradle": turn = -.72*sin(PI*clampf(t/.54,0.,1.))+.25*reach
 		"Stride stop": turn = .55*smoothstep(0.,.21,t)-.74*smoothstep(.25,.56,t)
 		"Delayed scoop":
 			reach = smoothstep(.46,.65,t)
 			turn = -.52*sin(PI*clampf(t/.71,0.,1.))
-		"Split Euro": turn = .66*smoothstep(0.,.18,t)-1.08*smoothstep(.18,.44,t)
-		"Eurostep": turn = -.71*smoothstep(0.,.17,t)+1.16*smoothstep(.17,.42,t)
+		"Split Euro": turn = .88*smoothstep(0.,.18,t)-1.45*smoothstep(.18,.44,t)
+		"Eurostep": turn = -.92*smoothstep(0.,.17,t)+1.55*smoothstep(.17,.42,t)
 		"Reverse": turn = side*1.62*smoothstep(.15,.61,t)
-		"Scoop": turn = -.45*sin(PI*t/.82)
+		"Scoop": turn = -.6*sin(PI*t/.82)
 		"Off balance": turn = .61*side*reach
-		_: turn = -.26*sin(PI*clampf(t/.63,0.,1.))
+		_: turn = -.37*sin(PI*clampf(t/.63,0.,1.))
 
 func pocket(t):
-	var carry = Vector3(.37,1.04,.64)
+	var carry = Vector3(.44,.91,.69)
 	match kind:
 		"Cradle": carry = Vector3(.56,.87,.46).lerp(Vector3(.21,1.35,.55),smoothstep(.18,.39,t))
-		"Stride stop": carry = Vector3(-.46,.82,.54).lerp(Vector3(.28,1.19,.55),smoothstep(.24,.45,t))
+		"Stride stop": carry = Vector3(-.54,.79,.65).lerp(Vector3(.34,1.23,.69),smoothstep(.24,.45,t))
 		"Delayed scoop": carry = Vector3(.54,1.06,.52).lerp(Vector3(.76,.61,.39),smoothstep(.19,.43,t))
-		"Split Euro": carry = Vector3(.61,1.26,.48).lerp(Vector3(-.51,.88,.58),smoothstep(.15,.37,t))
-		"Eurostep": carry = Vector3(-.63,.96,.51).lerp(Vector3(.63,1.27,.48),smoothstep(.17,.38,t))
-		"Scoop": carry = Vector3(.67,.53,.45)
+		"Split Euro": carry = Vector3(.71,1.37,.52).lerp(Vector3(-.65,.72,.61),smoothstep(.15,.37,t))
+		"Eurostep": carry = Vector3(-.73,.79,.56).lerp(Vector3(.71,1.41,.5),smoothstep(.17,.38,t))
+		"Scoop": carry = Vector3(.81,.47,.53)
 		"Reverse": carry = Vector3(-.42,.86,.6)
 		"Inside hand": carry.x = -.53*hand
 	return carry

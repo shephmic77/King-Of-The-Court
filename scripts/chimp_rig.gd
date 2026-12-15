@@ -20,7 +20,7 @@ func _ready():
 	ink.shader.code = """
 shader_type spatial;
 render_mode unshaded,cull_front;
-void vertex(){ VERTEX+=NORMAL*.009; }
+void vertex(){ VERTEX+=NORMAL*.0068; }
 void fragment(){ ALBEDO=vec3(.017,.01,.018); }
 """
 	for m in model.find_children("*","MeshInstance3D",true,false):
@@ -32,9 +32,11 @@ void fragment(){ ALBEDO=vec3(.017,.01,.018); }
 				mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
 				mat.roughness = .83
 				mat.rim_enabled = true
-				mat.rim = .24
+				mat.rim = .18
 				mat.rim_tint = .62
-				mat.next_pass = ink
+				# Keep facial details crisp without double outlines around lids and teeth.
+				if not source.resource_name.begins_with("Chimp") or source.resource_name.ends_with("fur"):
+					mat.next_pass = ink
 				m.set_surface_override_material(surface,mat)
 
 func place(key,pos,rotation):
@@ -134,4 +136,11 @@ func drive(art):
 		pole = pole.lerp(shot_pole,support)
 		goal = goal.lerp(palm.position-Vector3(.025*d,.111,.025),high)
 		var arm = solve("Arm"+suffix,"Forearm"+suffix,"Hand"+suffix,shoulder,goal,pole)
-		place("Hand"+suffix,arm.origin,arm.basis*Basis(Vector3.RIGHT,palm.rotation.x*.47))
+		var wrist = arm.basis*Basis(Vector3.RIGHT,palm.rotation.x*.47)
+		place("Hand"+suffix,arm.origin,wrist)
+		for j in 4:
+			var key = "Digit"+str(j)+suffix
+			var root = arm.origin+wrist*(rest[key].origin-rest["Hand"+suffix].origin)
+			var curl = -d*art.finger_flex[i]*(.81+.14*j)
+			var fan = (1.5-j)*.062*clampf(.65-art.finger_flex[i],0.,1.)
+			place(key,root,wrist*Basis(Vector3.BACK,curl)*Basis(Vector3.RIGHT,fan))

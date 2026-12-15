@@ -14,3 +14,4 @@ Linked dribbles at hand reception, carried momentum through gathers, routed wrap
 Expanded the floor and paint, added seven directional layup selections and five dunk styles, and changed bank layups to high arcs. Added approach steps and clearance tests.
 The chimp defaults to layups at every speed. Dunks require R3 plus direction or G on keyboard.
 Start driving layups at 5.45 units and directional RS layups at 6.25. Carry momentum through longer gathers.
+Added perspective tracking, a compact score and streak display, articulated fingers, court details, wider Eurosteps, stronger dribble poses and a restricted dunk semicircle. Added a deterministic 60 fps showcase with slow-motion gathers.
