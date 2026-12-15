@@ -47,7 +47,7 @@ func surroundings():
 	rng.seed = 20
 	for d in [-1,1]:
 		for i in 2:
-			var origin = Vector3(d*8.4,0,-4.65+3.45*i)
+			var origin = Vector3(d*8.86,0,-4.65+3.45*i)
 			for end in [-1,1]:
 				shape(self,"46312a",origin+Vector3(0,.2,end*1.05),Vector3(.42,.4,.17))
 				shape(self,"b87443",origin+Vector3(.14*end,.455,0),Vector3(.26,.11,2.9))
@@ -58,9 +58,9 @@ func surroundings():
 			rock.rotation.z = rng.randf_range(-.4,.4)
 		for i in 115:
 			var x = rng.randf_range(-8.,8.)
-			var z = d*rng.randf_range(5.56,6.7)
+			var z = d*rng.randf_range(5.56,6.7)+(.55 if d>0 else 0.)
 			if i%2:
-				x = d*rng.randf_range(6.9,8.9)
+				x = d*rng.randf_range(7.5,9.35)
 				z = rng.randf_range(-6.,8.)
 			var leaf = shape(self,["d67724","b84219","a89635","e4ae49"][i%4],Vector3(x,.013,z),Vector3(.045,.009,rng.randf_range(.07,.16)))
 			leaf.rotation.y = rng.randf_range(0,PI)
@@ -258,11 +258,19 @@ var lean_body := 0.
 var twist := 0.
 var knee := 0.
 
+# Keep stance travel within the leg chain's reach at running speed.
+func step_length(speed,lateral):
+	return lerpf(lerpf(.51,.69,smoothstep(.1,5.5,speed)),.333,lateral)
+
+func stance_fraction(speed,lateral):
+	return lerpf(lerpf(.44,.241,smoothstep(1.8,7.6,speed)),lerpf(.266,.155,smoothstep(3.,7.6,speed)),lateral)
+
 func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,follow,fade,drive):
 	var speed = local_motion.length()
 	var blend = 1.0 if dt==0 else 1-exp(-24*dt)
 	var run = minf(speed/6.5,1.)
 	travel = travel.lerp(local_motion.normalized(),1.-exp(-20.*dt) if dt>0 else 1.)
+	var lateral = absf(local_motion.normalized().x)
 	var side = travel.x*run
 	shot_blend = lerpf(shot_blend,float(shooting),blend)
 	lean_body = lerpf(lean_body,lean+.34*side,blend)
@@ -278,24 +286,28 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		var swing = sin(stride)*run*d
 		# Feet sweep back during stance and recover above the court.
 		var cycle = fposmod(stride/TAU+.5*i,1.)
-		var flight = smoothstep(0.,1.,clampf((cycle-.42)/.58,0,1))
-		var sweep = .5-cycle/.42 if cycle<.42 else flight-.5
-		var lift = sin(PI*flight)
+		var stance = stance_fraction(speed,lateral)
+		var flight = smoothstep(0.,1.,clampf((cycle-stance)/(1.-stance),0,1))
+		var sweep = .5-cycle/stance if cycle<stance else flight-.5
+		# The toe leaves as stance ends. A low flight phase lets the rear leg
+		# recover without dragging its sole back across the floor.
+		var swing_time = clampf((cycle-stance)/(1.-stance),0.,1.)
+		var lift = .24*sin(PI*swing_time)+.76*pow(sin(PI*swing_time),3)
 		var foot = Vector3(d*(.19+.07*dip+.045*absf(side)),.115+.235*lift*run,.075)
-		foot += travel*sweep*minf(1.31,.52+speed*.108)*smoothstep(0.,1.1,speed)
+		foot += travel*sweep*step_length(speed,lateral)*smoothstep(0.,1.1,speed)
 		var lead = float(hand*d>0 if not wrong_foot else hand*d<0)
 		var tucked = Vector3(.21*d,.18+.13*lead,-.22+.41*lead)
 		tucked += Vector3(.05*d,.29*lead,.21*lead-.18*(1.-lead))*knee
 		if fade:
 			tucked.z += .28
-		foot.x = d*clampf(d*foot.x,.125,.41)
+		foot.x = d*clampf(d*foot.x+.067*lateral,.105,.51)
 		foot.z = clampf(foot.z,-.48,.57)
 		foot.z += .097*d*shot_blend
 		if gather>=0.:
 			var beat = gather*TAU+(PI if wrong_foot else 0.)
-			foot.z = .075+.43*sin(beat)*d
+			foot.z = .075+.327*sin(beat)*d
 			foot.x = d*(.195+.082*absf(sin(beat)))
-			foot.y = .115+.235*maxf(0.,cos(beat)*d)*sin(PI*gather)
+			foot.y = .115+.199*maxf(0.,cos(beat)*d)*sin(PI*gather)
 			foot = foot.lerp(Vector3(.285*d,.115,.075+.055*d),stop_weight)
 		if anchor_side!=0:
 			if d==anchor_side:
@@ -308,9 +320,9 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		if dt>0. and foot_history[i]!=Vector3.ZERO:
 			var previous = foot_history[i]
 			var delta = foot-previous
-			var step = delta.limit_length(8.6*dt)
+			var step = delta.limit_length((11.8 if gather<0. else 8.6)*dt)
 			foot = previous+step
-			if air<.01 and foot.y<.14:
+			if air<.01 and foot.y<.116:
 				foot.y = .115
 		foot_history[i] = foot
 		bend(legs[i],torso.transform*Vector3(d*.154,.766,0),foot,Vector3(.28*d,0,1),.369)
@@ -337,7 +349,10 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		var tracking = 0.
 		if control:
 			tracking = maxf(weight,reach)*smoothstep(.42,.84,ball_local.y)
-		var palm = arms[i][2].position.lerp(target,lerpf(blend,1.,tracking))
+		var prev = arms[i][2].position
+		var palm = prev.lerp(target,lerpf(blend,1.,tracking))
+		if dt>0.:
+			palm = prev+(palm-prev).limit_length(13.*dt)
 		if control:
 			var gap = palm-ball_local
 			if gap.length_squared()<.21*.21:

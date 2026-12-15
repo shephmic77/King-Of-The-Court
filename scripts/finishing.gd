@@ -12,12 +12,14 @@ var plant := .41
 var hand := 1.
 var exit_pos := Vector3.ZERO
 var airborne := false
+var entry_velocity := Vector3.ZERO
 var turn := 0.
 var reach := 0.
 
 func plan(name_: String, pos: Vector3, hoop: Vector3):
 	kind = name_
 	start = pos
+	entry_velocity = Vector3.ZERO
 	forward = Vector3(-pos.x,0,hoop.z-pos.z)
 	length = maxf(0.,forward.length()-1.26)
 	forward = forward.normalized() if forward.length()>.02 else Vector3.FORWARD
@@ -43,6 +45,11 @@ func plan(name_: String, pos: Vector3, hoop: Vector3):
 	airborne = false
 
 func path(t):
+	# Carry the last drive tangent into the first plant, then meet the authored path.
+	var u = clampf(t/.2,0.,1.)
+	return authored_path(t)+entry_velocity*t*(1.-u)*(1.-u)
+
+func authored_path(t):
 	if kind=="Under rim":
 		return start.lerp(exit_pos,smoothstep(.02,.4,t))
 	var first = smoothstep(0.,.206,t)

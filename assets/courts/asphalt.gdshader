@@ -25,7 +25,7 @@ void fragment(){
 	float mottled=.47*noise2(p*1.7)+.26*noise2(p*4.8)+.17*noise2(p*15.)+.1*grain;
 	float wear=smoothstep(.26,.39,mottled+.11*(grain-.5));
 	float key=rect(p+vec2(0.,3.15),vec2(2.3,2.5));
-	float bound=rect(p,vec2(7.6,5.65));
+	float bound=rect(p-vec2(0.,.275),vec2(8.1,5.925));
 	float radius=length(p+vec2(0.,4.25));
 	float lines=min(abs(bound),abs(key));
 	lines=min(lines,abs(length(p+vec2(0.,.65))-1.65));
@@ -41,7 +41,7 @@ void fragment(){
 	color=mix(color,vec3(.425,.197,.147),float(key<0.)*(.25+.75*wear));
 	color=mix(color,vec3(.53,.255,.16),float(radius<1.2 && key<0.)*.6);
 	// Worn gold crown at the top of the arc.
-	vec2 mark=(p-vec2(0.,4.42))*vec2(.84,1.34);
+	vec2 mark=(p-vec2(0.,4.85))*vec2(.84,1.34);
 	mark.x=abs(mark.x+mark.y*.2);
 	float logo=stroke(mark,vec2(0.,-.94),vec2(.5,-.09));
 	logo=min(logo,stroke(mark,vec2(.5,-.09),vec2(1.23,-.65)));

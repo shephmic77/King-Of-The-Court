@@ -23,7 +23,7 @@ func run():
 	check(InputMap.action_get_events("sprint")[0].physical_keycode==KEY_SHIFT,"shift key")
 	for i in 180:
 		game.move(Vector3.RIGHT,true,1./60)
-	check(game.player.position.x==float(Vector3(7.15,0,0).x),"boundary")
+	check(game.player.position.x==float(Vector3(7.65,0,0).x),"boundary")
 	for i in 30:
 		game.move(Vector3.LEFT,false,1./60)
 	check(game.velocity.x<0,"reverse")

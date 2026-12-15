@@ -77,16 +77,7 @@ func ankle_target(art,i,hip):
 	var pitch = shoe.rotation.x
 	var clearance = maxf(.109*cos(pitch)+.245*sin(pitch),.107*cos(pitch)+.253*sin(pitch))
 	target.y = maxf(.111+maxf(0.,target.y-.115),clearance+.002)
-	var contact = global_position.y<.001 and target.y<.115
-	if contact:
-		var drift = to_local(plants[i])-target
-		drift.y = 0.
-		# Release the plant on turns, resets and changes of stance.
-		if not planted[i] or drift.length()>.135:
-			plants[i] = to_global(target)
-		else:
-			target += drift*(1.-smoothstep(.065,.135,drift.length()))
-	planted[i] = contact
+	var contact = global_position.y<.001 and target.y<.113
 	# Taper the long ends of the proxy stride to the shorter rig.
 	var span = Vector2(target.x-hip.x,target.z-hip.z)
 	if span.length()>.28:
@@ -94,6 +85,16 @@ func ankle_target(art,i,hip):
 		span = span.normalized()*(.28+.11*(1.-exp(-extra/.11)))
 		target.x = hip.x+span.x
 		target.z = hip.z+span.y
+	# Cache the reachable position, not the longer proxy stride.
+	if contact:
+		target.y = .111
+		var fixed = to_local(plants[i])
+		var reach = Vector2(fixed.x-hip.x,fixed.z-hip.z).length()
+		if planted[i] and reach<.44 and absf(fixed.x)>.094 and fixed.x*target.x>0. and fixed.distance_to(target)<.22:
+			target = fixed
+		else:
+			plants[i] = to_global(target)
+	planted[i] = contact
 	return target
 
 var gaze := 0.

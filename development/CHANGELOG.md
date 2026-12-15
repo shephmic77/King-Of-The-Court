@@ -10,3 +10,4 @@ Updated project title and HUD to Run It Back. Lowered the practice camera to 25.
 Replaced the default chimp with a reversible skinned Blender model, added painted gorge scenery and weathered court, introduced directional layups and limited dunking, and added under-rim clearance tests.
 Improved foot planting, toe clearance, hand tracking, wrap space, pickups and dunk clearance. All 1,728 motion samples and 138 under-rim attempts passed. Updated combo input test to use distinct key events.
 Expanded right-stick combos and left-handed finishes. Updated skinned uniform, shoulder fur, outlines, court markings, moving leaves, net response, turn and braking animation, camera follow and shot meter. Enabled live physics interpolation.
+Linked dribbles at hand reception, carried momentum through gathers, routed wraps and pickups clear of the body, retuned planted feet and lateral strides, expanded the court and widened framing.

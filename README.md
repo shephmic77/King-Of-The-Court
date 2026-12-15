@@ -63,3 +63,9 @@ Return the stick to center between flicks. Repeat a side or up flick while the f
 Within 3.2 court units, hold RS straight down during the move or just after it, then center in green. Start the hold within about 0.45 seconds of the move ending to allow for the 150 ms shot threshold. Space also works. A single side flick sets up the standard Eurostep beyond 1.55 units and a single up flick sets up a wrong-foot finish. Inside 1.23 units the under-rim safety step takes priority. Hold sprint on a controller while starting the linked shot to assist its release.
 
 Run tests/gameplay/handles.gd with the Godot --script option to check the four chains at 60 and 120 simulation steps per second. With rendering enabled it produces development/screenshots/handles.png in the table order.
+
+## Chaining and finishing
+
+Flick RS and return to center, then flick again during the move. One follow-up can wait for the receiving hand. Hold RS down to gather directly out of a dribble and release in green. For the one-handed dunk, sprint straight up the middle with RT/R2, hold RS down as you approach the free throw line and keep driving. Recent signature moves favor their linked layups.
+
+Run tests/gameplay/routes.gd and tests/gameplay/plants.gd headlessly to check controller routes and planted-foot drift at 60 and 120 Hz.
