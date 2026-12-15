@@ -15,3 +15,11 @@ The second command replaces development/screenshots/practice.png. Check output f
 Run the automated sprint, shot and reset sequence with the following command.
 
     godot --headless --path . --script tests/gameplay/input.gd
+
+## Movement and finishing experiments
+
+Q crosses to the other hand. E wraps behind the back. C hesitates and bursts in your movement direction. Queue one move during another. Space gathers immediately out of a dribble. Hold and release in green. Begin while moving away for a fadeaway, sideways for a leaning jumper or toward the hoop for a pull-up, floater or driving layup as distance decreases. Start inside 3.2 units with forward momentum for the layup.
+
+F requests a dunk for 0.35 seconds. Drive from the front within 2.85 units for a one-handed finish, or stand within 1.35 for two hands. Shift helps build speed. The extra actions are registered in scripts/practice.gd using MOVE_KEYS. Practice exports cut speed, dunk and layup ranges, fade speed and jump gravity.
+
+Additional checks use the same --script command with tests/gameplay/finishes.gd, combo.gd and moves.gd. Run moves.gd with graphics to refresh the pose sheet.

@@ -2,6 +2,8 @@ extends Node3D
 const DARK = "201e2b"
 const WHITE = "fff4dc"
 const TEAL = "00c5ae"
+var camera = Camera3D.new()
+var torso = Node3D.new()
 var arms = []
 var legs = []
 
@@ -29,10 +31,9 @@ func arc(center,radius,start,angle,count):
 		last = next
 
 func build(rim):
-	var camera = Camera3D.new()
 	add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 13.4
+	camera.size = 10.7
 	camera.position = Vector3(0,18,20)
 	camera.look_at(Vector3(0,2.15,0))
 	var light = DirectionalLight3D.new()
@@ -80,7 +81,9 @@ func build(rim):
 		seam.rotation[i] = PI/2
 	return ball
 
-func chimp(p):
+func chimp(root):
+	root.add_child(torso)
+	var p = torso
 	var fur = "422a2a"
 	var skin = "e5a16b"
 	shape(p,TEAL,Vector3(0,.83,0),Vector3(.72,.91,.56),true)
@@ -96,15 +99,54 @@ func chimp(p):
 		shape(p,skin,Vector3(.14*d,1.55,.335),Vector3(.39,.38,.2),true)
 		shape(p,DARK,Vector3(.14*d,1.56,.433),Vector3(.102,.15,.07),true)
 		shape(p,WHITE,Vector3(.13*d,1.59,.46),Vector3.ONE*.036,true)
-		var leg = Node3D.new()
-		p.add_child(leg)
-		leg.position = Vector3(d*.17,.52,0)
-		legs.append(leg)
-		shape(leg,fur,Vector3(0,-.22,0),Vector3(.23,.48,.24),true)
-		shape(leg,WHITE,Vector3(0,-.4,.08),Vector3(.3,.23,.46),true)
-		var arm = Node3D.new()
-		p.add_child(arm)
-		arm.position = Vector3(.36*d,1.09,0)
-		arms.append(arm)
-		shape(arm,fur,Vector3(.1*d,-.34,0),Vector3(.3,.84,.31),true)
-		shape(arm,skin,Vector3(.16*d,-.72,0),Vector3.ONE*.29,true)
+		legs.append(limb(root,fur,WHITE,.24,Vector3(.32,.22,.49)))
+		arms.append(limb(root,fur,skin,.285,Vector3(.26,.28,.26)))
+		shape(p,WHITE,Vector3(.095*d,.88,-.275),Vector3(.075,.26,.035))
+		shape(p,WHITE,Vector3(.095*d,.88,.275),Vector3(.075,.26,.035))
+		shape(p,DARK,Vector3(.14*d,1.68,.41),Vector3(.23,.05,.06),true).rotation.z=d*.19
+
+func limb(root,fur,tip,width,size):
+	return [shape(root,fur,Vector3.ZERO,Vector3.ONE,true),
+		shape(root,fur,Vector3.ZERO,Vector3.ONE,true),
+		shape(root,tip,Vector3.ZERO,size,true),width]
+
+func segment(part,a,b,width):
+	var axis = b-a
+	part.position = (a+b)*.5
+	part.quaternion = Quaternion(Vector3.UP,axis.normalized())
+	part.scale = Vector3(width,axis.length()+.13,width)
+
+# Solve the bend in a plane defined by the limb and its preferred bend direction.
+func bend(parts,a,b,pole,length):
+	var axis = (b-a).normalized()
+	var out = pole-axis*pole.dot(axis)
+	var joint = (a+b)*.5+out.normalized()*sqrt(maxf(0,length*length-a.distance_squared_to(b)*.25))
+	segment(parts[0],a,joint,parts[3])
+	segment(parts[1],joint,b,parts[3]*.88)
+	parts[2].position = b
+
+func pose(dt,speed,stride,lean,dip,air,reach,hand,ball_local,control,follow,fade):
+	var blend = 1.0 if dt==0 else 1-exp(-24*dt)
+	var run = minf(speed/6.,1.)
+	torso.rotation.z = lerpf(torso.rotation.z,-lean*.26,blend)
+	torso.rotation.x = lerpf(torso.rotation.x,-.33*air if fade else .12*run+.24*dip-.11*air,blend)
+	torso.position.y = lerpf(torso.position.y,-.22*dip+.044*absf(sin(stride))*run+.018*sin(stride*.42),blend)
+	for i in 2:
+		var d = i*2-1
+		var swing = sin(stride)*run*d
+		var foot = Vector3(d*(.19+.12*dip),.115+maxf(0,cos(stride)*d)*.22*run,.07+swing*.34)
+		foot = foot.lerp(Vector3(d*.19,.25+.16*i,-.35+.51*i),air)
+		bend(legs[i],torso.transform*Vector3(d*.17,.56,0),foot,Vector3.BACK,.28)
+		legs[i][2].rotation.x = .2*swing+.55*air
+		var shoulder = torso.transform*Vector3(.31*d,1.1,0)
+		var target = shoulder+Vector3(d*(.28+.22*dip),-.56+.18*run,.22-swing*.46)
+		var weight = clampf((1.+hand*d)*.5,0,1)
+		if control:
+			var grip = ball_local+Vector3(.09*d,.16-.22*reach,0)
+			grip.y = maxf(grip.y,.57-.17*dip)
+			target = target.lerp(grip,maxf(weight,reach))
+		if follow>0:
+			target = target.lerp(Vector3(.2*d,1.9,.52),follow)
+		var palm = arms[i][2].position.lerp(target,blend)
+		palm = shoulder+(palm-shoulder).limit_length(.99)
+		bend(arms[i],shoulder,palm,Vector3(.42*d,-.7,-.48),.46)
