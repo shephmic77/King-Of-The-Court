@@ -11,3 +11,4 @@ Replaced the default chimp with a reversible skinned Blender model, added painte
 Improved foot planting, toe clearance, hand tracking, wrap space, pickups and dunk clearance. All 1,728 motion samples and 138 under-rim attempts passed. Updated combo input test to use distinct key events.
 Expanded right-stick combos and left-handed finishes. Updated skinned uniform, shoulder fur, outlines, court markings, moving leaves, net response, turn and braking animation, camera follow and shot meter. Enabled live physics interpolation.
 Linked dribbles at hand reception, carried momentum through gathers, routed wraps and pickups clear of the body, retuned planted feet and lateral strides, expanded the court and widened framing.
+Expanded the floor and paint, added seven directional layup selections and five dunk styles, and changed bank layups to high arcs. Added approach steps and clearance tests.

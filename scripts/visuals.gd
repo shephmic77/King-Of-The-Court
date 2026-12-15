@@ -29,7 +29,7 @@ func rod(parent,color,a,b,width):
 func surroundings():
 	var mural = MeshInstance3D.new()
 	mural.mesh = QuadMesh.new()
-	mural.mesh.size = Vector2(25.6,8.2)
+	mural.mesh.size = Vector2(32.4,8.2)
 	mural.material_override = StandardMaterial3D.new()
 	mural.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mural.material_override.albedo_texture = preload("res://assets/courts/gorge.png")
@@ -40,27 +40,27 @@ func surroundings():
 	add_child(mural)
 	mural.basis = camera.basis
 	mural.position = Vector3(0,-.06,-6.75)+camera.basis.y*4.1
-	var court = shape(self,"705365",Vector3(0,-.055,3.25),Vector3(28,.11,20))
+	var court = shape(self,"705365",Vector3(0,-.055,3.25),Vector3(32,.11,22))
 	court.material_override = ShaderMaterial.new()
 	court.material_override.shader = preload("res://assets/courts/asphalt.gdshader")
 	var rng = RandomNumberGenerator.new()
 	rng.seed = 20
 	for d in [-1,1]:
 		for i in 2:
-			var origin = Vector3(d*8.86,0,-4.65+3.45*i)
+			var origin = Vector3(d*10.46,0,-4.65+3.45*i)
 			for end in [-1,1]:
 				shape(self,"46312a",origin+Vector3(0,.2,end*1.05),Vector3(.42,.4,.17))
 				shape(self,"b87443",origin+Vector3(.14*end,.455,0),Vector3(.26,.11,2.9))
 		for i in 14:
-			var x = d*rng.randf_range(9.,12.)
+			var x = d*rng.randf_range(10.97,14.)
 			var z = rng.randf_range(-6.2,7.)
 			var rock = shape(self,["514944","524f3a","60603e"][i%3],Vector3(x,-.08,z),Vector3(rng.randf_range(.9,2.3),rng.randf_range(.6,2.4),1.9),true)
 			rock.rotation.z = rng.randf_range(-.4,.4)
 		for i in 115:
 			var x = rng.randf_range(-8.,8.)
-			var z = d*rng.randf_range(5.56,6.7)+(.55 if d>0 else 0.)
+			var z = d*rng.randf_range(5.56,6.7)+(2.45 if d>0 else 0.)
 			if i%2:
-				x = d*rng.randf_range(7.5,9.35)
+				x = d*rng.randf_range(9.26,10.95)
 				z = rng.randf_range(-6.,8.)
 			var leaf = shape(self,["d67724","b84219","a89635","e4ae49"][i%4],Vector3(x,.013,z),Vector3(.045,.009,rng.randf_range(.07,.16)))
 			leaf.rotation.y = rng.randf_range(0,PI)
@@ -248,6 +248,7 @@ var anchor_side := 0.
 var anchor_phase := 0.
 var gather := -1.
 var stop_weight := 0.
+var two_hands := false
 var wrong_foot := false
 var shooting := false
 var sweep := 0.
@@ -333,7 +334,9 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		var weight = clampf((1.+hand*d)*.5,0,1)
 		if control:
 			var grip = ball_local+Vector3(.102*d,.184,-.035).lerp(Vector3(.21*d,-.027,-.035),reach)
-			if shooting:
+			if two_hands:
+				grip = ball_local+Vector3(.184*d,-.048,-.065)
+			elif shooting:
 				grip = ball_local+(Vector3(.038,-.135,-.042) if d==1 else Vector3(-.164,.006,0))
 			elif drive and ball_local.y>1.36:
 				grip = ball_local+Vector3(.061*d,-.18,-.06)
@@ -341,7 +344,9 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			target = target.lerp(grip,maxf(weight,reach))
 		if follow>0:
 			var extension = Vector3(.21*d,1.97,.46) if d*hand>0 else Vector3(.4*d,1.65,.54)
-			if drive and d*hand<0:
+			if two_hands:
+				extension = Vector3(.235*d,1.97,.5)
+			elif drive and d*hand<0:
 				extension = Vector3(.65*d,.93,.26)
 			target = target.lerp(extension,follow)
 		arms[i][2].rotation.x = lerpf(arms[i][2].rotation.x,(-1.25*follow-.53*weight if control else -1.35*follow*weight),blend)

@@ -25,7 +25,7 @@ func setup(kind,x,z):
 	g.start_layup(kind,true)
 
 func run_check():
-	for row in [["Eurostep",0.,-1.35],["Long stride",.3,-1.25],["Scoop",0.,-2.77],["Reverse",2.2,-3.85],["Wrong foot",.25,-1.5],["Inside hand",1.55,-2.7],["Off balance",-1.25,-2.1],["High glass",1.78,-2.22],["Left extension",0.,-1.9],["Scoop",.46,-2.82]]:
+	for row in [["Eurostep",0.,-1.35],["Long stride",.3,-1.25],["Scoop",0.,-2.77],["Reverse",2.2,-3.85],["Wrong foot",.25,-1.5],["Inside hand",1.55,-2.7],["Off balance",-1.25,-2.1],["High arc",1.78,-2.22],["Left extension",0.,-1.9],["Scoop",.46,-2.82]]:
 		setup(row[0],row[1],row[2])
 		var before = g.makes
 		var bank = false
@@ -42,7 +42,7 @@ func run_check():
 				bank = true
 			top = maxf(top,g.player.position.y)
 		print(row[0]," score ",g.makes-before," bank ",bank," height ",top)
-		if top>.7 or g.makes!=before+1 or (row[0]=="High glass" and not bank):
+		if top>.7 or g.makes!=before+1 or bank:
 			fails+=1
 	return true
 
@@ -55,7 +55,7 @@ func snap(index):
 
 func preview():
 	var index = 0
-	for kind in ["Eurostep","Scoop","Reverse","Wrong foot","Inside hand","Off balance","High glass","Long stride","Left extension"]:
+	for kind in ["Eurostep","Scoop","Reverse","Wrong foot","Inside hand","Off balance","High arc","Long stride","Left extension"]:
 		setup(kind,2. if kind=="Reverse" else 1.,-3.8 if kind=="Reverse" else -1.8)
 		for i in 39:
 			g._physics_process(1./60)

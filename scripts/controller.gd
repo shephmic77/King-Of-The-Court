@@ -53,32 +53,54 @@ func _input(event):
 		using_pad = pad
 		scheme_changed.emit(pad)
 
+var finish_axis := Vector2.ZERO
+var hold_time := 0.
+var deferred_move := ""
 var pending := Vector2.ZERO
 var down_time := 0.
 var stick_shoot := false
 
 func reset_stick():
 	pending = Vector2.ZERO
+	deferred_move = ""
+	hold_time = 0.
 	armed = false
 	down_time = 0.
 	stick_shoot = false
 
 # Wait briefly before deciding between a down flick and a held shot.
-func flick(dt):
+func flick(dt,inside=false):
 	var stick = Input.get_vector("flick_left","flick_right","flick_up","flick_down",0.)
+	if deferred_move!="":
+		if stick.length()<.34:
+			var action = deferred_move
+			reset_stick()
+			armed = true
+			return action
+		hold_time += dt
+		if hold_time>=.15:
+			deferred_move = ""
+			return "finish"
+		return ""
 	# Allow one physics tick for both axes of a diagonal to arrive.
 	if pending!=Vector2.ZERO:
 		var sample = stick if stick.length()>.66 else pending
 		pending = Vector2.ZERO
 		armed = stick.length()<.34
+		var move = ""
 		if absf(sample.y)>.41 and absf(sample.x)>.41:
-			if sample.y>0:
-				return "wrap"
-			return "inout" if sample.x<0 else "scissor"
-		if absf(sample.x)>absf(sample.y):
-			return "cross"
-		if sample.y<0:
-			return "hesitate"
+			move = "wrap" if sample.y>0 else ("inout" if sample.x<0 else "scissor")
+		elif absf(sample.x)>absf(sample.y):
+			move = "cross"
+		elif sample.y<0:
+			move = "hesitate"
+		if move!="":
+			if inside and not armed:
+				finish_axis = sample
+				deferred_move = move
+				hold_time = 2.*dt
+				return ""
+			return move
 		if armed:
 			return "stepback"
 		down_time = dt*2.

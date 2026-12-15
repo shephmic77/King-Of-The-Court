@@ -13,6 +13,7 @@ var hand := 1.
 var exit_pos := Vector3.ZERO
 var airborne := false
 var entry_velocity := Vector3.ZERO
+var clearance_step := Vector3.ZERO
 var turn := 0.
 var reach := 0.
 
@@ -43,11 +44,21 @@ func plan(name_: String, pos: Vector3, hoop: Vector3):
 	turn = 0.
 	reach = 0.
 	airborne = false
+	# Correct the plant, keeping hand contact through the whole release.
+	pose(.65)
+	var yaw = atan2(forward.x,forward.z)+turn
+	var predicted = authored_path(.65)+Basis(Vector3.UP,yaw)*release_point()
+	var offset = Vector3(predicted.x,0,predicted.z-hoop.z)
+	var safe = Vector3(offset.x,0,maxf(.19,offset.z))
+	if safe.length()<1.04:
+		safe = safe.normalized()*1.04
+	clearance_step = safe-offset
+	pose(0.)
 
 func path(t):
 	# Carry the last drive tangent into the first plant, then meet the authored path.
 	var u = clampf(t/.2,0.,1.)
-	return authored_path(t)+entry_velocity*t*(1.-u)*(1.-u)
+	return authored_path(t)+clearance_step*smoothstep(.04,plant+.1,t)+entry_velocity*t*(1.-u)*(1.-u)
 
 func authored_path(t):
 	if kind=="Under rim":
@@ -72,12 +83,14 @@ func authored_path(t):
 			lateral = -.81*first+1.27*second+.22*clampf((t-plant)/.3,0,1)
 		"Reverse":
 			var target = Vector3(-side*.98,0,-3.72)
+			if start.distance_to(target)>3.5:
+				target = start.move_toward(target,3.5)
 			return start.lerp(target,.87*smoothstep(0.,plant,t)+.13*clampf((t-plant)/.29,0.,1.))
 		"Off balance":
 			lateral = .56*side*progress
 		"Inside hand":
 			lateral = -.35*side*second
-		"High glass":
+		"High arc":
 			return start+forward*minf(length,maxf(0.,(start.z+2.22)/maxf(.1,-forward.z)))*progress
 	return start+forward*length*progress+left*lateral
 
@@ -116,7 +129,7 @@ func release_point():
 		"Under rim": return Vector3(.77,1.77,.33)
 		"Scoop": return Vector3(.89,1.55,.36)
 		"Reverse": return Vector3(.71,1.98,.19)
-		"High glass": return Vector3(.49,2.12,.28)
+		"High arc": return Vector3(.49,2.12,.28)
 		"Inside hand": return Vector3(.54*hand,1.92,.55)
 		"Off balance": return Vector3(.77,1.84,.29)
 		"Cradle": return Vector3(.57,1.99,.38)

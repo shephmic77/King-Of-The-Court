@@ -88,7 +88,7 @@ func _initialize():
 			["Scoop",0.,-2.75,0.,0.,true],
 			["Reverse",2.38,-3.91,0.,0.,true],
 			["Off balance",-.98,-1.96,1.,0.,true],
-			["High glass",1.72,-1.08,0.,-1.,false],
+			["High arc",1.72,-1.08,0.,-1.,false],
 			["Inside hand",1.5,-1.96,0.,-1.,false],
 			["Left extension",0.,-1.11,0.,-1.,false],
 			["Long stride",.86,-.78,0.,-1.,true],

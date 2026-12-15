@@ -24,24 +24,24 @@ void fragment(){
 	float grain=noise2(p*67.);
 	float mottled=.47*noise2(p*1.7)+.26*noise2(p*4.8)+.17*noise2(p*15.)+.1*grain;
 	float wear=smoothstep(.26,.39,mottled+.11*(grain-.5));
-	float key=rect(p+vec2(0.,3.15),vec2(2.3,2.5));
-	float bound=rect(p-vec2(0.,.275),vec2(8.1,5.925));
+	float key=rect(p+vec2(0.,2.275),vec2(3.2,3.375));
+	float bound=rect(p-vec2(0.,1.225),vec2(9.6,6.875));
 	float radius=length(p+vec2(0.,4.25));
 	float lines=min(abs(bound),abs(key));
-	lines=min(lines,abs(length(p+vec2(0.,.65))-1.65));
+	lines=min(lines,abs(length(p+vec2(0.,-1.1))-1.93));
 	if(bound<0.){
-		lines=min(lines,abs(radius-6.65));
+		lines=min(lines,abs(radius-7.85));
 		if(p.y>-4.25)lines=min(lines,abs(radius-1.2));
-		if(abs(p.x)>2.3 && abs(p.x)<2.55 && p.y< -1.5 && p.y> -4.95)lines=min(lines,abs(fract(p.y+.5)-.5));
+		if(abs(p.x)>3.2 && abs(p.x)<3.49 && p.y< .35 && p.y> -4.95)lines=min(lines,abs(fract(p.y+.5)-.5));
 	}
 	float stripe=1.-smoothstep(.032,.047+fwidth(p.y)*.42,lines);
-	vec3 color=mix(vec3(.22,.205,.216),vec3(.36,.294,.257),1.-smoothstep(6.58,6.68,radius));
+	vec3 color=mix(vec3(.22,.205,.216),vec3(.36,.294,.257),1.-smoothstep(7.78,7.88,radius));
 	float apron=1.-smoothstep(.03,.06,abs(bound-.19));
 	color=mix(color,vec3(.68,.293,.092),apron*wear);
 	color=mix(color,vec3(.425,.197,.147),float(key<0.)*(.25+.75*wear));
 	color=mix(color,vec3(.53,.255,.16),float(radius<1.2 && key<0.)*.6);
 	// Worn gold crown at the top of the arc.
-	vec2 mark=(p-vec2(0.,4.85))*vec2(.84,1.34);
+	vec2 mark=(p-vec2(0.,6.5))*vec2(.84,1.34);
 	mark.x=abs(mark.x+mark.y*.2);
 	float logo=stroke(mark,vec2(0.,-.94),vec2(.5,-.09));
 	logo=min(logo,stroke(mark,vec2(.5,-.09),vec2(1.23,-.65)));
@@ -49,7 +49,7 @@ void fragment(){
 	logo=min(logo,stroke(mark,vec2(.86,.56),vec2(0.,.46)));
 	logo=min(logo,stroke(mark,vec2(.85,.94),vec2(0.,.84)));
 	color=mix(color,vec3(.92,.55,.21),(1.-smoothstep(.068,.095,logo))*wear*.82);
-	float arc=abs(radius-6.51);
+	float arc=abs(radius-7.71);
 	color=mix(color,vec3(.88,.43,.12),(1.-smoothstep(.022,.042,arc))*wear*float(bound<0.));
 	color=mix(color,vec3(.99,.87,.66),stripe*(.68+.32*wear));
 	vec2 wind=vec2(sin(TIME*.81+p.y*.4),cos(TIME*.51+p.x*.35))*.046;
