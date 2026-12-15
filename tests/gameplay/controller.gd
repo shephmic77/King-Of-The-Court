@@ -146,5 +146,5 @@ func run():
 	await ticks(4)
 	axis(JOY_AXIS_TRIGGER_RIGHT,1.)
 	await tap(JOY_BUTTON_X)
-	check(game.dunk>=0,"standing post dunk")
+	check(game.dunk<0 and game.finish.kind=="Under rim","standing dunk becomes protected finish")
 	return true

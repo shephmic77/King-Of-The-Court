@@ -1,0 +1,110 @@
+extends Node3D
+# Local-space targets shared by preview and gameplay. Bone matrices map
+# the authored A-pose to the joint chain, without changing ball physics.
+var skeleton: Skeleton3D
+var ids := {}
+var rest := {}
+func _ready():
+	var model = preload("res://assets/characters/chimpanzee/number20.glb").instantiate()
+	add_child(model)
+	skeleton = model.find_children("*","Skeleton3D",true,false)[0]
+	for i in skeleton.get_bone_count():
+		var key = String(skeleton.get_bone_name(i))
+		ids[key] = i
+		rest[key] = skeleton.get_bone_global_rest(i)
+	for m in model.find_children("*","MeshInstance3D",true,false):
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+func place(key,pos,rotation):
+	skeleton.set_bone_global_pose(ids[key],Transform3D(rotation*rest[key].basis,pos))
+
+func aim(key,next,a,b):
+	var bind = rest[next].origin-rest[key].origin
+	var axis = b-a
+	var basis = Basis(Quaternion(bind.normalized(),axis.normalized()))
+	place(key,a,basis)
+	return basis
+
+func solve(upper,lower,end,start,goal,pole):
+	var a = rest[upper].origin.distance_to(rest[lower].origin)
+	var b = rest[lower].origin.distance_to(rest[end].origin)
+	var delta = goal-start
+	var axis = delta.normalized()
+	var length = clampf(delta.length(),absf(a-b)+.005,a+b-.001)
+	var along = (a*a-b*b+length*length)/(2*length)
+	var bend = pole.slide(axis)
+	# Retain the previous bend plane when the pole nearly aligns with the limb.
+	if bend.length()<.34:
+		var prior = skeleton.get_bone_global_pose(ids[lower]).origin-start
+		var fallback = prior.slide(axis).normalized()
+		bend = fallback.lerp(bend.normalized(),smoothstep(.025,.34,bend.length()))
+	var joint = start+axis*along+bend.normalized()*sqrt(maxf(0,a*a-along*along))
+	var endpoint = start+axis*length
+	aim(upper,lower,start,joint)
+	var rotation = aim(lower,end,joint,endpoint)
+	return Transform3D(rotation,endpoint)
+
+var plants := [Vector3.ZERO,Vector3.ZERO]
+var planted := [false,false]
+
+func ankle_target(art,i,hip):
+	var shoe = art.legs[i][2]
+	var target = shoe.position-Vector3(0,0,.075)
+	# Blender outsole bottom is 109 mm below the ankle. Protect the
+	# toe through pitch changes, particularly as gathers override the gait.
+	var pitch = shoe.rotation.x
+	var clearance = maxf(.109*cos(pitch)+.245*sin(pitch),.107*cos(pitch)+.253*sin(pitch))
+	target.y = maxf(.111+maxf(0.,target.y-.115),clearance+.002)
+	var contact = global_position.y<.001 and target.y<.115
+	if contact:
+		var drift = to_local(plants[i])-target
+		drift.y = 0.
+		# Release the plant on turns, resets and changes of stance.
+		if not planted[i] or drift.length()>.135:
+			plants[i] = to_global(target)
+		else:
+			target += drift*(1.-smoothstep(.065,.135,drift.length()))
+	planted[i] = contact
+	# Taper the long ends of the proxy stride to the shorter rig.
+	var span = Vector2(target.x-hip.x,target.z-hip.z)
+	if span.length()>.28:
+		var extra = span.length()-.28
+		span = span.normalized()*(.28+.11*(1.-exp(-extra/.11)))
+		target.x = hip.x+span.x
+		target.z = hip.z+span.y
+	return target
+
+func drive(art):
+	var angles = art.torso.rotation
+	var hips = Basis.from_euler(angles*Vector3(.28,.27,.33))
+	var chest = Basis.from_euler(angles)
+	var pelvis = Vector3(art.torso.position.x*.52,.77+art.torso.position.y,0)
+	var feet = []
+	for i in 2:
+		var offset = hips*Vector3((2*i-1)*.124,.003,0)
+		var foot = ankle_target(art,i,pelvis+offset)
+		feet.append(foot)
+		var gap = Vector2(foot.x-pelvis.x-offset.x,foot.z-offset.z)
+		pelvis.y = minf(pelvis.y,foot.y+sqrt(.659*.659-gap.length_squared())-offset.y)
+	place("Pelvis",pelvis,hips)
+	var spine = pelvis+hips*Vector3(0,.2,0)
+	place("Chest",spine,chest)
+	place("Head",spine+chest*Vector3(0,.377,.066),Basis.from_euler(angles*Vector3(.35,.42,.53)))
+	for i in 2:
+		var d = 2*i-1
+		var suffix = "_L" if i else "_R"
+		var shoe = art.legs[i][2]
+		var leg = solve("Thigh"+suffix,"Shin"+suffix,"Shoe"+suffix,pelvis+hips*Vector3(d*.124,.003,0),feet[i],Vector3(.31*d,0,1))
+		place("Shoe"+suffix,leg.origin,shoe.basis.orthonormalized())
+		var shoulder = spine+chest*Vector3(.249*d,.32,.012)
+		var palm = art.arms[i][2]
+		var dir = (palm.position-shoulder).normalized()
+		var goal = palm.position-dir*.108
+		var pole = Vector3(.54*d,-.65,-.65)
+		var high = smoothstep(1.21,1.84,palm.position.y)
+		var support = maxf(art.shot_blend,high)
+		var shot_pole = Vector3(.18,-1.,.76) if d>0 else Vector3(-.67,-1.,.31)
+		pole = pole.lerp(shot_pole,support)
+		goal = goal.lerp(palm.position-Vector3(.025*d,.111,.025),high)
+		var arm = solve("Arm"+suffix,"Forearm"+suffix,"Hand"+suffix,shoulder,goal,pole)
+		place("Hand"+suffix,arm.origin,arm.basis*Basis(Vector3.RIGHT,palm.rotation.x*.47))

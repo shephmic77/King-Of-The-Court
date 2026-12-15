@@ -14,6 +14,7 @@ func tap(action):
 	Input.parse_input_event(key)
 	await physics_frame
 	await physics_frame
+	key = key.duplicate()
 	key.pressed = false
 	Input.parse_input_event(key)
 	await physics_frame

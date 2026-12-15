@@ -1,7 +1,7 @@
 extends Node3D
 const DARK = "201e2b"
 const WHITE = "fff4dc"
-const TEAL = "00c5ae"
+const TRIM = "eedfc8"
 var camera = Camera3D.new()
 var torso = Node3D.new()
 var arms = []
@@ -10,6 +10,9 @@ var legs = []
 func shape(parent, color, pos, size, round_shape=false):
 	var m = MeshInstance3D.new()
 	m.mesh = SphereMesh.new() if round_shape else BoxMesh.new()
+	if round_shape:
+		m.mesh.radial_segments = 18
+		m.mesh.rings = 10
 	var mat = StandardMaterial3D.new()
 	mat.albedo_color = Color(color)
 	m.material_override = mat
@@ -18,17 +21,55 @@ func shape(parent, color, pos, size, round_shape=false):
 	m.scale = size
 	return m
 
-func line(a,b,width=.055,color=WHITE):
-	var m = shape(self,color,(a+b)/2,Vector3(width,.012,a.distance_to(b)))
-	m.rotation.y = atan2(b.x-a.x,b.z-a.z)
+func rod(parent,color,a,b,width):
+	var m = shape(parent,color,(a+b)*.5,Vector3(width,a.distance_to(b),width))
+	m.quaternion = Quaternion(Vector3.UP,(b-a).normalized())
+	return m
 
-func arc(center,radius,start,angle,count):
-	var last = center + Vector3(cos(start),0,sin(start))*radius
-	for i in range(1,count+1):
-		var a = start+angle*i/count
-		var next = center + Vector3(cos(a),0,sin(a))*radius
-		line(last,next)
-		last = next
+func surroundings():
+	var mural = MeshInstance3D.new()
+	mural.mesh = QuadMesh.new()
+	mural.mesh.size = Vector2(25.6,8.2)
+	mural.material_override = StandardMaterial3D.new()
+	mural.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mural.material_override.albedo_texture = preload("res://assets/courts/gorge.png")
+	mural.material_override.uv1_scale = Vector3(1.,1.48,1.)
+	mural.material_override.uv1_offset = Vector3(0.,-.48,0.)
+	mural.material_override.texture_repeat = false
+	mural.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mural)
+	mural.basis = camera.basis
+	mural.position = Vector3(0,-.06,-6.75)+camera.basis.y*4.1
+	var court = shape(self,"705365",Vector3(0,-.055,3.25),Vector3(28,.11,20))
+	court.material_override = ShaderMaterial.new()
+	court.material_override.shader = preload("res://assets/courts/asphalt.gdshader")
+	var rng = RandomNumberGenerator.new()
+	rng.seed = 20
+	for d in [-1,1]:
+		for i in 2:
+			var origin = Vector3(d*8.4,0,-4.65+3.45*i)
+			for end in [-1,1]:
+				shape(self,"46312a",origin+Vector3(0,.2,end*1.05),Vector3(.42,.4,.17))
+				shape(self,"b87443",origin+Vector3(.14*end,.455,0),Vector3(.26,.11,2.9))
+		for i in 14:
+			var x = d*rng.randf_range(9.,12.)
+			var z = rng.randf_range(-6.2,7.)
+			var rock = shape(self,["514944","524f3a","60603e"][i%3],Vector3(x,-.08,z),Vector3(rng.randf_range(.9,2.3),rng.randf_range(.6,2.4),1.9),true)
+			rock.rotation.z = rng.randf_range(-.4,.4)
+		for i in 115:
+			var x = rng.randf_range(-8.,8.)
+			var z = d*rng.randf_range(5.56,6.7)
+			if i%2:
+				x = d*rng.randf_range(6.9,8.9)
+				z = rng.randf_range(-6.,8.)
+			var leaf = shape(self,["d67724","b84219","a89635","e4ae49"][i%4],Vector3(x,.013,z),Vector3(.045,.009,rng.randf_range(.07,.16)))
+			leaf.rotation.y = rng.randf_range(0,PI)
+			leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+func crown(pos):
+	var pts = [Vector3(-.23,.11,0),Vector3(-.19,-.1,0),Vector3(.19,-.1,0),Vector3(.23,.11,0),Vector3(.095,.01,0),Vector3(0,.17,0),Vector3(-.095,.01,0),Vector3(-.23,.11,0)]
+	for i in 7:
+		rod(self,"782f1d",pos+pts[i],pos+pts[i+1],.036)
 
 func build(rim,angle):
 	add_child(camera)
@@ -36,34 +77,33 @@ func build(rim,angle):
 	camera.size = 10.7
 	camera.position = Vector3(0,2.15+20.*tan(deg_to_rad(angle)),20)
 	camera.look_at(Vector3(0,2.15,0))
+	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var light = DirectionalLight3D.new()
 	add_child(light)
-	light.rotation_degrees = Vector3(-54,-30,0)
-	light.light_energy = 1.12
+	light.light_energy = 1.04
 	var env = WorldEnvironment.new()
 	add_child(env)
 	env.environment = Environment.new()
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color.WHITE
 	env.environment.ambient_light_energy = .68
-	shape(self,"29394b",Vector3(0,-.18,0),Vector3(16.6,.32,12.6))
-	for i in 30:
-		shape(self,["d89c65","deaa75","dca46e"][i%3],Vector3(0,-.024,-5.8+.4*i),Vector3(16,.048,.402))
-	shape(self,"246572",Vector3(0,.004,-3.15),Vector3(4.6,.008,5))
-	for side in [-1,1]:
-		line(Vector3(7.6*side,.02,-5.65),Vector3(7.6*side,.02,5.65))
-		line(Vector3(-7.6,.02,5.65*side),Vector3(7.6,.02,5.65*side))
-		line(Vector3(2.3*side,.02,-5.65),Vector3(2.3*side,.02,-.65))
-	line(Vector3(-2.3,.02,-.65),Vector3(2.3,.02,-.65))
-	arc(Vector3(0,.02,-.65),1.65,0,TAU,60)
-	arc(Vector3(0,.02,-4.25),6.65,-.212,PI+.424,80)
-	arc(Vector3(0,.02,-4.25),1.2,0,PI,30)
-	shape(self,DARK,Vector3(0,1.58,-6.1),Vector3(.28,3.16,.25))
-	shape(self,DARK,Vector3(0,3,-5.65),Vector3(.22,.2,1))
-	shape(self,DARK,Vector3(0,3.38,-5.09),Vector3(2.32,1.46,.13))
-	shape(self,WHITE,Vector3(0,3.38,-5.01),Vector3(2.2,1.34,.04))
+	light.shadow_enabled = true
+	light.shadow_opacity = .62
+	light.directional_shadow_max_distance = 50
+	light.light_color = Color("ffe5c3")
+	light.rotation_degrees = Vector3(-49,132,0)
+	light.light_energy = 1.04
+	env.environment.ambient_light_color = Color("fff3ef")
+	env.environment.ambient_light_energy = .63
+	surroundings()
+	shape(self,"54251c",Vector3(0,1.34,-6.22),Vector3(.26,2.68,.26))
+	shape(self,"873a2e",Vector3(0,.84,-6.22),Vector3(.46,1.68,.44))
+	rod(self,"823624",Vector3(0,2.59,-6.22),Vector3(0,3.31,-5.1),.24)
+	shape(self,"4b2823",Vector3(0,3.38,-5.09),Vector3(2.32,1.46,.13))
+	shape(self,"e5c6a3",Vector3(0,3.38,-5.01),Vector3(2.22,1.36,.04))
+	crown(Vector3(.74,3.78,-4.97))
 	for i in 2:
-		shape(self,["e54b21",WHITE][i],Vector3(0,3.36,-4.97+.02*i),Vector3(.96-.12*i,.68-.12*i,.025))
+		shape(self,["5b3227","e5c6a3"][i],Vector3(0,3.36,-4.97+.02*i),Vector3(.96-.12*i,.68-.12*i,.025))
 	shape(self,"ec431a",rim+Vector3(0,0,-.56),Vector3(.18,.07,.4))
 	var ring = MeshInstance3D.new()
 	ring.mesh = TorusMesh.new()
@@ -74,24 +114,51 @@ func build(rim,angle):
 	add_child(ring)
 	ring.position = rim
 	for i in 12:
-		shape(self,WHITE,rim+Vector3(.33*cos(i*PI/6),-.21,.33*sin(i*PI/6)),Vector3(.022,.4,.022))
-	var ball = shape(self,"fa6514",Vector3.ZERO,Vector3.ONE*.36,true)
+		for d in [-1,1]:
+			var last = rim+Vector3(.37*cos(i*PI/6),0,.37*sin(i*PI/6))
+			for j in 3:
+				var a = (i+d*(j+1)*.5)*PI/6
+				var radius = .37-.045*(j+1)
+				var next = rim+Vector3(radius*cos(a),-.165*(j+1),radius*sin(a))
+				rod(self,WHITE,last,next,.014)
+				last = next
+	var ball = shape(self,"ee671d",Vector3.ZERO,Vector3.ONE*.36,true)
 	for i in 3:
-		var seam = shape(ball,DARK,Vector3.ZERO,Vector3(1.012,.055,1.012),true)
+		var seam = MeshInstance3D.new()
+		seam.mesh = TorusMesh.new()
+		seam.mesh.inner_radius = .482
+		seam.mesh.outer_radius = .512
+		seam.material_override = StandardMaterial3D.new()
+		seam.material_override.albedo_color = Color("341e17")
+		ball.add_child(seam)
 		seam.rotation[i] = PI/2
 	return ball
 
-func chimp(root):
+var skinned
+func chimp(root, use_blender):
+	if use_blender and ResourceLoader.exists("res://assets/characters/chimpanzee/number20.glb"):
+		skinned = load("res://scripts/chimp_rig.gd").new()
+		root.add_child(skinned)
+		root.add_child(torso)
+		for i in 2:
+			for points in [legs,arms]:
+				var target = Node3D.new()
+				root.add_child(target)
+				points.append([null,null,target])
+		return
+	prototype(root)
+
+func prototype(root):
 	root.add_child(torso)
 	var p = torso
 	var fur = "422a2a"
 	var skin = "e5a16b"
-	shape(p,TEAL,Vector3(0,.83,0),Vector3(.72,.91,.56),true)
+	shape(p,"00c5ae",Vector3(0,.83,0),Vector3(.72,.91,.56),true)
 	shape(p,DARK,Vector3(0,.51,0),Vector3(.75,.42,.61),true)
 	shape(p,fur,Vector3(0,1.45,0),Vector3(.98,.93,.86),true)
 	shape(p,skin,Vector3(0,1.35,.33),Vector3(.69,.45,.34),true)
 	shape(p,DARK,Vector3(0,1.42,.49),Vector3(.18,.1,.06),true)
-	shape(p,TEAL,Vector3(0,1.72,0),Vector3(.91,.16,.78),true)
+	shape(p,"00c5ae",Vector3(0,1.72,0),Vector3(.91,.16,.78),true)
 	shape(p,fur,Vector3(.06,1.85,0),Vector3(.31,.35,.26),true).rotation.z=-.45
 	for d in [-1,1]:
 		shape(p,fur,Vector3(.46*d,1.47,0),Vector3(.36,.37,.22),true)
@@ -118,6 +185,9 @@ func segment(part,a,b,width):
 
 # Solve the bend in a plane defined by the limb and its preferred bend direction.
 func bend(parts,a,b,pole,length):
+	if skinned:
+		parts[2].position = b
+		return
 	var axis = (b-a).normalized()
 	var out = pole-axis*pole.dot(axis)
 	var joint = (a+b)*.5+out.normalized()*sqrt(maxf(0,length*length-a.distance_squared_to(b)*.25))
@@ -127,7 +197,13 @@ func bend(parts,a,b,pole,length):
 
 var anchor_side := 0.
 var anchor_phase := 0.
+var gather := -1.
+var wrong_foot := false
+var shooting := false
+var sweep := 0.
 var travel := Vector3.ZERO
+var foot_history := [Vector3.ZERO, Vector3.ZERO]
+var shot_blend := 0.
 var lean_body := 0.
 var twist := 0.
 var knee := 0.
@@ -135,17 +211,18 @@ var knee := 0.
 func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,follow,fade,drive):
 	var speed = local_motion.length()
 	var blend = 1.0 if dt==0 else 1-exp(-24*dt)
-	var run = minf(speed/5.5,1.)
+	var run = minf(speed/6.5,1.)
 	travel = travel.lerp(local_motion.normalized(),1.-exp(-20.*dt) if dt>0 else 1.)
 	var side = travel.x*run
+	shot_blend = lerpf(shot_blend,float(shooting),blend)
 	lean_body = lerpf(lean_body,lean+.34*side,blend)
-	twist = lerpf(twist,.19*sin(stride)*run+.25*lean_body-.13*hand*reach,blend)
+	twist = lerpf(twist,.29*sin(stride+.33)*run+.29*lean_body-.19*hand*reach+.55*sweep+.09*hand,blend)
 	torso.rotation.y = twist
 	knee = lerpf(knee,air if drive else 0.,blend)
 	torso.rotation.z = lerpf(torso.rotation.z,-lean_body*.28,blend)
-	torso.rotation.x = lerpf(torso.rotation.x,-.33*air if fade else .16*run*travel.z+.26*dip-.11*air,blend)
-	torso.position.x = lean_body*.09
-	torso.position.y = lerpf(torso.position.y,-.165*dip+.044*absf(sin(stride))*run+.018*sin(stride*.42),blend)
+	torso.rotation.x = lerpf(torso.rotation.x,-.33*air if fade else .05+.2*run*travel.z+.21*dip-.11*air,blend)
+	torso.position.x = lean_body*.12
+	torso.position.y = lerpf(torso.position.y,-.165*dip+.043*pow(sin(stride),2)*run+.012*sin(stride*.42)*run,blend)
 	for i in 2:
 		var d = i*2-1
 		var swing = sin(stride)*run*d
@@ -155,29 +232,48 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		var sweep = .5-cycle/.42 if cycle<.42 else flight-.5
 		var lift = sin(PI*flight)
 		var foot = Vector3(d*(.19+.07*dip+.045*absf(side)),.115+.235*lift*run,.075)
-		foot += travel*sweep*minf(1.,.52+speed*.09)*smoothstep(0.,1.1,speed)
-		var lead = float(hand*d<0)
+		foot += travel*sweep*minf(1.31,.52+speed*.108)*smoothstep(0.,1.1,speed)
+		var lead = float(hand*d>0 if not wrong_foot else hand*d<0)
 		var tucked = Vector3(.21*d,.18+.13*lead,-.22+.41*lead)
 		tucked += Vector3(.05*d,.29*lead,.21*lead-.18*(1.-lead))*knee
 		if fade:
 			tucked.z += .28
 		foot.x = d*clampf(d*foot.x,.125,.41)
-		foot.z = clampf(foot.z,-.32,.45)
+		foot.z = clampf(foot.z,-.48,.57)
+		foot.z += .097*d*shot_blend
+		if gather>=0.:
+			var beat = gather*TAU+(PI if wrong_foot else 0.)
+			foot.z = .075+.43*sin(beat)*d
+			foot.x = d*(.195+.082*absf(sin(beat)))
+			foot.y = .115+.235*maxf(0.,cos(beat)*d)*sin(PI*gather)
 		if anchor_side!=0:
 			if d==anchor_side:
 				foot = Vector3(d*.24,.115,0)
 			else:
 				foot.y += .19*sin(PI*anchor_phase)
 				foot.z += .17*sin(PI*anchor_phase)
-		foot = foot.lerp(tucked,air)
-		bend(legs[i],torso.transform*Vector3(d*.17,.56,0),foot,Vector3(.28*d,0,1),.295)
-		legs[i][2].rotation.x = .43*lift*run+.54*air*(1.-lead)
+		foot = foot.lerp(tucked,smoothstep(0.,1.,air))
+		# Damp sudden changes between sprint, pivot and gather targets.
+		if dt>0. and foot_history[i]!=Vector3.ZERO:
+			var previous = foot_history[i]
+			var delta = foot-previous
+			var step = delta.limit_length(8.6*dt)
+			foot = previous+step
+			if air<.01 and foot.y<.14:
+				foot.y = .115
+		foot_history[i] = foot
+		bend(legs[i],torso.transform*Vector3(d*.154,.766,0),foot,Vector3(.28*d,0,1),.369)
+		legs[i][2].rotation.x = .43*smoothstep(.115,.35,foot.y)*run+.54*air*(1.-lead)
 		legs[i][2].rotation.y = d*.09+side*.25
-		var shoulder = torso.transform*Vector3(.31*d,1.1,0)
-		var target = shoulder+Vector3(d*(.28+.22*dip),-.56+.18*run,.22-swing*.46)
+		var shoulder = torso.transform*Vector3(.332*d,1.222,0)
+		var target = shoulder+Vector3(d*(.28+.22*dip),-.742+.19*run,.21-swing*(.51+.13*d))
 		var weight = clampf((1.+hand*d)*.5,0,1)
 		if control:
-			var grip = ball_local+Vector3(.09*d,.16-.22*reach,0)
+			var grip = ball_local+Vector3(.102*d,.184,-.035).lerp(Vector3(.21*d,-.027,-.035),reach)
+			if shooting:
+				grip = ball_local+(Vector3(.038,-.135,-.042) if d==1 else Vector3(-.164,.006,0))
+			elif drive and ball_local.y>1.36:
+				grip = ball_local+Vector3(.061*d,-.18,-.06)
 			grip.y = maxf(grip.y,.57-.17*dip)
 			target = target.lerp(grip,maxf(weight,reach))
 		if follow>0:
@@ -185,7 +281,17 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			if drive and d*hand<0:
 				extension = Vector3(.65*d,.93,.26)
 			target = target.lerp(extension,follow)
-		arms[i][2].rotation.x = -1.25*follow if d*hand>0 else 0.
-		var palm = arms[i][2].position.lerp(target,blend)
-		palm = shoulder+(palm-shoulder).limit_length(.99)
-		bend(arms[i],shoulder,palm,Vector3(.42*d,-.7,-.48),.46)
+		arms[i][2].rotation.x = lerpf(arms[i][2].rotation.x,(-1.25*follow-.53*weight if control else -1.35*follow*weight),blend)
+		arms[i][2].rotation.z = -.42*d*weight
+		var tracking = 0.
+		if control:
+			tracking = maxf(weight,reach)*smoothstep(.42,.84,ball_local.y)
+		var palm = arms[i][2].position.lerp(target,lerpf(blend,1.,tracking))
+		if control:
+			var gap = palm-ball_local
+			if gap.length_squared()<.21*.21:
+				palm = ball_local+.21*(gap.normalized() if gap.length()>.001 else Vector3.UP)
+		palm = shoulder+(palm-shoulder).limit_length(1.055)
+		bend(arms[i],shoulder,palm,Vector3(.42*d,-.7,-.48),.51)
+	if skinned:
+		skinned.drive(self)

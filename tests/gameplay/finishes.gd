@@ -41,18 +41,20 @@ func run():
 		print(row[0]," => ",g.style," made ",g.makes-before," pose ",valid)
 		if not valid or g.makes!=before+1 or g.player.position.y!=0:
 			failures+=1
-	for drive in [false,true]:
+	for speed in [0.,4.,6.,7.6]:
 		g.reset()
-		g.player.position = Vector3(0,0,-2)
-		g.velocity = Vector3.FORWARD*6 if drive else Vector3.ZERO
+		g.player.position = Vector3(0,0,-2.35)
+		g.velocity = Vector3.FORWARD*speed
 		g.request = .3
+		var before = g.makes
 		g.handle(Vector3.ZERO,1./60)
-		if (g.dunk>=0)!=drive:
+		if (g.dunk>=0)!=(speed>=g.dunk_speed):
 			failures+=1
-		if drive:
-			var before = g.makes
-			for i in 70:
-				g._physics_process(1./60)
-			if g.makes!=before+1:
-				failures+=1
+		if speed<g.dunk_speed and g.style!="Driving layup":
+			failures+=1
+		for i in 112:
+			g._physics_process(1./60)
+		if g.makes!=before+1:
+			print("Failed finish at ",speed)
+			failures+=1
 	return true

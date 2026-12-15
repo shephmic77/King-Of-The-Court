@@ -7,3 +7,5 @@ Added solo post-up stance, backdowns, pivots, shimmies, drop steps, jump hooks, 
 Lowered practice camera and tightened release timing for deep, moving and off-balance shots.
 Reworked trigger and right-stick controls, added early drive finish buffer and updated controller prompts.
 Updated project title and HUD to Run It Back. Lowered the practice camera to 25.5 degrees.
+Replaced the default chimp with a reversible skinned Blender model, added painted gorge scenery and weathered court, introduced directional layups and limited dunking, and added under-rim clearance tests.
+Improved foot planting, toe clearance, hand tracking, wrap space, pickups and dunk clearance. All 1,728 motion samples and 138 under-rim attempts passed. Updated combo input test to use distinct key events.

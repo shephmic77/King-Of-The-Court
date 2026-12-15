@@ -110,8 +110,8 @@ func run():
 	var made = g.makes
 	await press("wrap")
 	await press("dunk")
-	await ticks(100)
-	check(g.makes==made+1,"drop dunk")
+	await ticks(135)
+	check(g.makes==made+1 and g.style=="Driving layup" and g.dunk<0,"drop step layup")
 	await start(0,-2)
 	await press("post")
 	check(not g.posting,"toggle out")
