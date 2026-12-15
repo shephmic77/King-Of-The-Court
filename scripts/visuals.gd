@@ -125,19 +125,46 @@ func bend(parts,a,b,pole,length):
 	segment(parts[1],joint,b,parts[3]*.88)
 	parts[2].position = b
 
-func pose(dt,speed,stride,lean,dip,air,reach,hand,ball_local,control,follow,fade):
+var travel := Vector3.ZERO
+var lean_body := 0.
+var twist := 0.
+var knee := 0.
+
+func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,follow,fade,drive):
+	var speed = local_motion.length()
 	var blend = 1.0 if dt==0 else 1-exp(-24*dt)
-	var run = minf(speed/6.,1.)
-	torso.rotation.z = lerpf(torso.rotation.z,-lean*.26,blend)
-	torso.rotation.x = lerpf(torso.rotation.x,-.33*air if fade else .12*run+.24*dip-.11*air,blend)
-	torso.position.y = lerpf(torso.position.y,-.22*dip+.044*absf(sin(stride))*run+.018*sin(stride*.42),blend)
+	var run = minf(speed/5.5,1.)
+	travel = travel.lerp(local_motion.normalized(),1.-exp(-20.*dt) if dt>0 else 1.)
+	var side = travel.x*run
+	lean_body = lerpf(lean_body,lean+.34*side,blend)
+	twist = lerpf(twist,.19*sin(stride)*run+.25*lean_body-.13*hand*reach,blend)
+	torso.rotation.y = twist
+	knee = lerpf(knee,air if drive else 0.,blend)
+	torso.rotation.z = lerpf(torso.rotation.z,-lean_body*.28,blend)
+	torso.rotation.x = lerpf(torso.rotation.x,-.33*air if fade else .16*run*travel.z+.26*dip-.11*air,blend)
+	torso.position.x = lean_body*.09
+	torso.position.y = lerpf(torso.position.y,-.165*dip+.044*absf(sin(stride))*run+.018*sin(stride*.42),blend)
 	for i in 2:
 		var d = i*2-1
 		var swing = sin(stride)*run*d
-		var foot = Vector3(d*(.19+.12*dip),.115+maxf(0,cos(stride)*d)*.22*run,.07+swing*.34)
-		foot = foot.lerp(Vector3(d*.19,.25+.16*i,-.35+.51*i),air)
-		bend(legs[i],torso.transform*Vector3(d*.17,.56,0),foot,Vector3.BACK,.28)
-		legs[i][2].rotation.x = .2*swing+.55*air
+		# Feet sweep back during stance and recover above the court.
+		var cycle = fposmod(stride/TAU+.5*i,1.)
+		var flight = smoothstep(0.,1.,clampf((cycle-.42)/.58,0,1))
+		var sweep = .5-cycle/.42 if cycle<.42 else flight-.5
+		var lift = sin(PI*flight)
+		var foot = Vector3(d*(.19+.07*dip+.045*absf(side)),.115+.235*lift*run,.075)
+		foot += travel*sweep*minf(1.,.52+speed*.09)*smoothstep(0.,1.1,speed)
+		var lead = float(hand*d<0)
+		var tucked = Vector3(.21*d,.18+.13*lead,-.22+.41*lead)
+		tucked += Vector3(.05*d,.29*lead,.21*lead-.18*(1.-lead))*knee
+		if fade:
+			tucked.z += .28
+		foot.x = d*clampf(d*foot.x,.125,.41)
+		foot.z = clampf(foot.z,-.32,.45)
+		foot = foot.lerp(tucked,air)
+		bend(legs[i],torso.transform*Vector3(d*.17,.56,0),foot,Vector3(.28*d,0,1),.295)
+		legs[i][2].rotation.x = .43*lift*run+.54*air*(1.-lead)
+		legs[i][2].rotation.y = d*.09+side*.25
 		var shoulder = torso.transform*Vector3(.31*d,1.1,0)
 		var target = shoulder+Vector3(d*(.28+.22*dip),-.56+.18*run,.22-swing*.46)
 		var weight = clampf((1.+hand*d)*.5,0,1)
@@ -146,7 +173,11 @@ func pose(dt,speed,stride,lean,dip,air,reach,hand,ball_local,control,follow,fade
 			grip.y = maxf(grip.y,.57-.17*dip)
 			target = target.lerp(grip,maxf(weight,reach))
 		if follow>0:
-			target = target.lerp(Vector3(.2*d,1.9,.52),follow)
+			var extension = Vector3(.21*d,1.97,.46) if d*hand>0 else Vector3(.4*d,1.65,.54)
+			if drive and d*hand<0:
+				extension = Vector3(.65*d,.93,.26)
+			target = target.lerp(extension,follow)
+		arms[i][2].rotation.x = -1.25*follow if d*hand>0 else 0.
 		var palm = arms[i][2].position.lerp(target,blend)
 		palm = shoulder+(palm-shoulder).limit_length(.99)
 		bend(arms[i],shoulder,palm,Vector3(.42*d,-.7,-.48),.46)

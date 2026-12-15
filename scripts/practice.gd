@@ -53,7 +53,7 @@ var takeoff := Vector3.ZERO
 var landing := Vector3.ZERO
 var camera_home := Vector3.ZERO
 var ground: MeshInstance3D
-const MOVE_KEYS = {"cross":KEY_Q,"wrap":KEY_E,"hesitate":KEY_C,"dunk":KEY_F}
+const MOVE_KEYS = {"cross":KEY_Q,"wrap":KEY_E,"hesitate":KEY_C,"dunk":KEY_F,"face_up":KEY_Z,"stepback":KEY_V}
 var clock := 0.
 var style := "Set shot"
 var drift := Vector3.ZERO
@@ -64,6 +64,28 @@ var running_dunk := false
 @export var driving_range := 3.2
 @export var jump_gravity := 18.
 
+var controls = preload("res://scripts/controller.gd").new()
+@export_range(.05,.4) var stick_deadzone := .18
+var landing_time := 0.
+var fake := 0.
+var flick := ""
+var last_velocity := Vector3.ZERO
+var plant := 0.
+var stance_weight := 0.
+var back_dir := Vector3.ZERO
+
+func prompts(pad):
+	info.add_theme_font_size_override("font_size",17)
+	if pad:
+		var ids = Input.get_connected_joypads()
+		var sony = false
+		if ids.size():
+			var device = Input.get_joy_name(ids[0]).to_lower()
+			sony = "playstation" in device or "dualsense" in device or "dualshock" in device or "ps4" in device or "ps5" in device
+		info.text = "LS Move    R2 Sprint    L2 Face up    Cross Dribble    Circle Wrap    L1 Hesi    R1 Step back    Triangle Dunk    Square Shoot    Options Pause" if sony else "LS Move    RT Sprint    LT Face up    A Cross    B Wrap    LB Hesi    RB Step back    Y Dunk    X Shoot    View Reset    Menu Pause"
+	else:
+		info.text = "WASD Move    Shift Sprint    Z Face up    Q Cross    E Wrap    C Hesi    V Step back    F Dunk    Space Shoot    R Reset    Esc Pause"
+
 func _ready():
 	for action in MOVE_KEYS:
 		if not InputMap.has_action(action):
@@ -71,6 +93,8 @@ func _ready():
 			var key = InputEventKey.new()
 			key.physical_keycode = MOVE_KEYS[action]
 			InputMap.action_add_event(action,key)
+	add_child(controls)
+	controls.scheme_changed.connect(prompts)
 	add_child(art)
 	ball = art.build(RIM)
 	add_child(player)
@@ -93,7 +117,7 @@ func _ready():
 	hud.position = Vector2(32,18)
 	hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	info.position.y = 754
-	info.text = "WASD  Move     Shift  Sprint     Q  Cross     E  Behind back     C  Hesi     F  Dunk     Space  Shot     R  Reset     Esc  Pause"
+	prompts(controls.using_pad)
 	layer.add_child(meter)
 	meter.position = Vector2(32,65)
 	meter.size = Vector2(300,14)
@@ -109,6 +133,12 @@ func _ready():
 	reset()
 
 func reset():
+	plant = 0
+	stance_weight = 0
+	landing_time = 0
+	fake = 0
+	last_velocity = Vector3.ZERO
+	flick = ""
 	trick = ""
 	queued = ""
 	hand = 1
@@ -140,8 +170,11 @@ func _physics_process(dt):
 		return
 	if Input.is_action_just_pressed("pause"):
 		paused = not paused
+	flick = controls.flick()
 	if not paused:
-		var axis = Input.get_vector("left","right","forward","back")
+		var axis = Input.get_vector("left","right","forward","back",stick_deadzone)
+		landing_time = maxf(0,landing_time-dt)
+		fake = maxf(0,fake-dt)
 		clock += dt
 		var dir = Vector3(axis.x,0,axis.y)
 		if dunk>=0:
@@ -154,7 +187,13 @@ func _physics_process(dt):
 			move(dir,Input.is_action_pressed("sprint"),dt)
 		if state == State.GATHER:
 			charge += dt
-			if (not Input.is_action_pressed("shoot") and charge>=.23) or charge >= .88:
+			if not Input.is_action_pressed("shoot") and charge<.2:
+				state = State.DRIBBLE
+				fake = .24
+				origin = player.to_local(ball.position)
+				feedback = "Pump fake"
+				bounce = 0
+			elif not Input.is_action_pressed("shoot") or charge>=.88:
 				release()
 		animate_player(dt)
 		if state >= State.FLIGHT:
@@ -175,33 +214,38 @@ func display():
 	if state == State.GATHER:
 		text = style+"   /   Release in green"
 	if paused:
-		text = "Paused   /   Esc to resume"
+		text = "Paused   /   Menu or Options to resume" if controls.using_pad else "Paused   /   Esc to resume"
 	hud.text = "MANU     /     %d of %d made      •      %s" % [makes,attempts,text]
 
 func distance():
 	return Vector2(player.position.x,player.position.z-RIM.z).length()
 
 func move(direction: Vector3, sprint: bool, dt: float):
-	var speed = sprint_speed if sprint else run_speed
+	var facing = Input.is_action_pressed("face_up") and state==State.DRIBBLE
+	var speed = 3.8 if facing else (sprint_speed if sprint else run_speed)
 	if state == State.GATHER:
 		speed *= .32
 	velocity = velocity.move_toward(direction*speed,(braking if direction.is_zero_approx() else acceleration)*dt)
 	player.position += velocity*dt
 	player.position.x = clampf(player.position.x,-7.15,7.15)
 	player.position.z = clampf(player.position.z,-5.2,5.2)
-	var face = RIM-player.position if state == State.GATHER else direction
+	var face = RIM-player.position if facing or state == State.GATHER else direction
 	if not face.is_zero_approx():
 		player.rotation.y = lerp_angle(player.rotation.y,atan2(face.x,face.z),1-exp(-turn_speed*dt))
 
 func begin(name_: String):
 	trick = name_
+	fake = 0
+	back_dir = Vector3(player.position.x,0,player.position.z-RIM.z).normalized()
+	if back_dir.is_zero_approx():
+		back_dir = Vector3.BACK
 	phase = 0
 	origin = player.to_local(ball.position)
-	feedback = {"cross":"Crossover","wrap":"Behind the back","hesitate":"Hesitation"}[trick]
+	feedback = {"cross":"Crossover","wrap":"Behind the back","hesitate":"Hesitation","stepback":"Step back"}[trick]
 
 func handle(dir,dt):
-	for action in ["cross","wrap","hesitate"]:
-		if Input.is_action_just_pressed(action):
+	for action in ["cross","wrap","hesitate","stepback"]:
+		if Input.is_action_just_pressed(action) or flick==action:
 			if trick.is_empty():
 				begin(action)
 			else:
@@ -226,18 +270,21 @@ func handle(dir,dt):
 	if trick.is_empty():
 		move(dir,Input.is_action_pressed("sprint"),dt)
 		return
-	phase = minf(1,phase+dt/{"cross":.36,"wrap":.46,"hesitate":.49}[trick])
+	phase = minf(1,phase+dt/{"cross":.36,"wrap":.46,"hesitate":.49,"stepback":.4}[trick])
 	var lateral = player.basis.x*(-hand)
 	var burst = sin(PI*smoothstep(.24,1.,phase))
 	var target = dir*3.9+lateral*cut_speed*burst
-	if trick=="hesitate":
+	if trick=="stepback":
+		player.rotation.y = lerp_angle(player.rotation.y,atan2(-back_dir.x,-back_dir.z),1-exp(-turn_speed*dt))
+		target = back_dir*7.6*sin(phase*PI)+dir*1.1
+	elif trick=="hesitate":
 		target = dir*(.45+burst*8.)
 	velocity = velocity.move_toward(target,dt*62.)
 	player.position += velocity*dt
 	player.position.x = clampf(player.position.x,-7.15,7.15)
 	player.position.z = clampf(player.position.z,-5.2,5.2)
 	if phase>=1:
-		if trick!="hesitate":
+		if trick in ["cross","wrap"]:
 			hand *= -1
 		trick = ""
 		bounce = 0
@@ -288,6 +335,7 @@ func shot_step(dt):
 		if player.position.y<=0:
 			player.position.y = 0
 			launched = false
+			landing_time = .23
 			rise = 0
 			velocity *= .42
 	player.position += velocity*dt
@@ -338,14 +386,17 @@ func update_dunk(dt):
 func animate_player(dt):
 	var speed = velocity.length()
 	bounce += dt*(5.4+.58*speed)
-	stride += dt*speed*2.6
+	stride += dt*speed*TAU*.42/minf(1.,.52+speed*.09)
 	jump = maxf(0,jump-dt)
 	var air = minf(1.,player.position.y/.61)
-	var dip = .12+.07*sin(clock*4)
+	var change = (last_velocity-velocity).length()
+	last_velocity = velocity
+	plant = maxf(plant-dt*5.,clampf((change-.5)*1.4,0,.7))
+	var dip = .14+.06*sin(clock*4)+plant*.48+.64*sin(PI*landing_time/.23)
 	var lean = 0.
 	var side = hand
 	var reach = 0.
-	var follow = smoothstep(.14,.31,jump)
+	var follow = smoothstep(.06,.28,jump)
 	if dunk>=0:
 		air = player.position.y/1.56
 		dip = sin(PI*clampf(dunk/.16,0,1))+.8*sin(PI*clampf((dunk-.81)/.18,0,1))
@@ -353,13 +404,26 @@ func animate_player(dt):
 		follow = smoothstep(.79,.55,dunk) if dunk>=.54 else 0.
 	elif state == State.DRIBBLE:
 		player.position.y = 0
-		var h = absf(cos(bounce))
-		var local = Vector3(.7*hand,.18+.83*h,.31+.21*h)
+		var cycle = fposmod(bounce/PI+.5,1.)
+		var h = 4.*cycle*(1.-cycle)
+		stance_weight = move_toward(stance_weight,1. if Input.is_action_pressed("face_up") else 0.,dt*9.)
+		var stance = stance_weight
+		dip += stance*.37
+		var local = Vector3((.7+.09*stance)*hand,.18+(.83-.17*stance)*h,.31+.21*h)
+		if fake>0:
+			var t = 1.-fake/.24
+			local = origin.lerp(local,smoothstep(0.,1.,t))+Vector3.UP*.44*sin(PI*t)
+			reach = sin(PI*t)
+			dip += .4*t
 		if trick!="":
 			var u = smoothstep(.14,.85,phase)
 			var low = sin(phase*PI)
 			dip += low*.8
-			if trick=="hesitate":
+			if trick=="stepback":
+				local = Vector3(hand*(.7-.38*low),.18+.83*absf(cos(phase*PI)),.56)
+				dip = .65*sin(PI*clampf(phase*2,0,1))+.4*smoothstep(.7,1.,phase)
+				lean = -.32*hand*low
+			elif trick=="hesitate":
 				local = Vector3(hand*(.68+.22*low),1.02+.18*low,.48)
 				lean = hand*low*.8
 				dip = .7*smoothstep(.36,.65,phase)*(1.-smoothstep(.65,1.,phase))
@@ -379,7 +443,7 @@ func animate_player(dt):
 		ball.position = player.to_global(gather_from.lerp(pocket,smoothstep(0.,.2,charge)).lerp(release_point(),smoothstep(.17,ideal,charge)))
 	if launched:
 		lean = clampf(player.basis.x.dot(drift)*.28,-.7,.7)*air
-	art.pose(dt,speed,stride,lean,dip,air,reach,side,player.to_local(ball.position),state<=State.GATHER,follow,launched and style=="Fadeaway")
+	art.pose(dt,player.basis.inverse()*velocity,stride,lean,dip,air,reach,side,player.to_local(ball.position),state<=State.GATHER,follow,launched and style=="Fadeaway",(launched and style=="Driving layup") or (dunk>=0 and running_dunk))
 
 	ground.position = Vector3(player.position.x,.035,player.position.z)
 	var focus = camera_home+Vector3(player.position.x*.31,0,0)

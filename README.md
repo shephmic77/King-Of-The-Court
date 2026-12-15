@@ -23,3 +23,9 @@ Q crosses to the other hand. E wraps behind the back. C hesitates and bursts in 
 F requests a dunk for 0.35 seconds. Drive from the front within 2.85 units for a one-handed finish, or stand within 1.35 for two hands. Shift helps build speed. The extra actions are registered in scripts/practice.gd using MOVE_KEYS. Practice exports cut speed, dunk and layup ranges, fade speed and jump gravity.
 
 Additional checks use the same --script command with tests/gameplay/finishes.gd, combo.gd and moves.gd. Run moves.gd with graphics to refresh the pose sheet.
+
+## Controller practice
+
+Connect a Godot-compatible controller. The on-court guide changes with the last input. Use the left stick to vary speed, RT/R2 to sprint and LT/L2 to stay square to the hoop. Tap X/Square for a pump fake or hold it and release in green to shoot. Y/Triangle attempts a dunk. A/Cross switches hands, B/Circle wraps behind the back, LB/L1 hesitates and RB/R1 steps back. Flick the right stick sideways for a crossover, down for a wrap or up for hesitation. Recenter between flicks. View/Create resets and Menu/Options pauses. Z and V add face-up movement and the step-back on keyboard.
+
+Try holding LT while shuffling, then crossing over and stepping back into a jumper. A tap shorter than 0.2 seconds fakes the shot. Tune stick_deadzone on Practice. scripts/controller.gd adds gamepad bindings at runtime. Run tests/gameplay/controller.gd with the headless command above for synthetic controller tests.

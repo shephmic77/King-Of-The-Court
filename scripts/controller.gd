@@ -1,0 +1,64 @@
+extends Node
+
+signal scheme_changed(pad: bool)
+const BUTTONS = {
+	"shoot": JOY_BUTTON_X, "dunk": JOY_BUTTON_Y,
+	"cross": JOY_BUTTON_A, "wrap": JOY_BUTTON_B,
+	"hesitate": JOY_BUTTON_LEFT_SHOULDER, "stepback": JOY_BUTTON_RIGHT_SHOULDER,
+	"pause": JOY_BUTTON_START, "reset": JOY_BUTTON_BACK
+}
+const AXES = {
+	"left":[JOY_AXIS_LEFT_X,-1.], "right":[JOY_AXIS_LEFT_X,1.],
+	"forward":[JOY_AXIS_LEFT_Y,-1.], "back":[JOY_AXIS_LEFT_Y,1.],
+	"sprint":[JOY_AXIS_TRIGGER_RIGHT,1.], "face_up":[JOY_AXIS_TRIGGER_LEFT,1.],
+	"flick_left":[JOY_AXIS_RIGHT_X,-1.], "flick_right":[JOY_AXIS_RIGHT_X,1.],
+	"flick_up":[JOY_AXIS_RIGHT_Y,-1.], "flick_down":[JOY_AXIS_RIGHT_Y,1.]
+}
+var using_pad := false
+var armed := true
+
+func bind(action,event):
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	event.device = -1
+	if not InputMap.action_has_event(action,event):
+		InputMap.action_add_event(action,event)
+
+func _ready():
+	for action in BUTTONS:
+		var button = InputEventJoypadButton.new()
+		button.button_index = BUTTONS[action]
+		bind(action,button)
+	for action in AXES:
+		var axis = InputEventJoypadMotion.new()
+		axis.axis = AXES[action][0]
+		axis.axis_value = AXES[action][1]
+		bind(action,axis)
+	Input.joy_connection_changed.connect(connection)
+	using_pad = not Input.get_connected_joypads().is_empty()
+
+func connection(_id,connected):
+	armed = true
+	using_pad = connected or not Input.get_connected_joypads().is_empty()
+	scheme_changed.emit(using_pad)
+
+func _input(event):
+	var pad = using_pad
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value)>.24):
+		pad = true
+	elif event is InputEventKey and event.pressed:
+		pad = false
+	if pad!=using_pad:
+		using_pad = pad
+		scheme_changed.emit(pad)
+
+func flick():
+	var stick = Input.get_vector("flick_left","flick_right","flick_up","flick_down",0.)
+	if stick.length()<.34:
+		armed = true
+	if not armed or stick.length()<.72:
+		return ""
+	armed = false
+	if absf(stick.x)>absf(stick.y):
+		return "cross"
+	return "hesitate" if stick.y<0 else "wrap"

@@ -13,3 +13,7 @@ Next, try stopping from a sprint, shooting at three distances and following miss
 The user found the original motion rough. Q crossover, E behind back, C hesitation and F dunk now complement movement-based Space shots. See README for ranges. Input Map defaults for these four are registered at runtime. Camera now tracks gently and pulls back on shots. Art uses procedural two-segment limbs. Jump drift is locked at takeoff and compensated at ideal timing. Dunks use assisted paths and hand poses, then physical ball release. Timing and animation still need human evaluation, especially early releases, sharp cuts and contact near the rim.
 
 Godot 4.7.2 passed check, input, finishes, combo and moves runners. Rendered practice and moves screenshots were refreshed. Next try Q then E, a sprinting F finish and a backpedaling Space shot. Stay in solo practice.
+
+## Controller and footwork revision
+
+See README for Xbox and PlayStation layouts. scripts/controller.gd registers pad actions and recognizes right-stick flicks. The controller and keyboard share gameplay logic. Added a face-up stance, pump fake, step-back, lateral foot placement, separate recovery and planting phases, shooting follow-through, airborne knee lift and landing compression. These remain procedural. The 20 synthetic controller checks and earlier gameplay suites passed. Inspected rendered poses. No physical controller was detected. Verify real stick response, prompts and shot timing on hardware next. The prototype is still solo.
