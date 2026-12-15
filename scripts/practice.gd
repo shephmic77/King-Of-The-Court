@@ -53,7 +53,7 @@ var takeoff := Vector3.ZERO
 var landing := Vector3.ZERO
 var camera_home := Vector3.ZERO
 var ground: MeshInstance3D
-const MOVE_KEYS = {"cross":KEY_Q,"wrap":KEY_E,"hesitate":KEY_C,"dunk":KEY_F,"face_up":KEY_Z,"stepback":KEY_V}
+const MOVE_KEYS = {"cross":KEY_Q,"wrap":KEY_E,"hesitate":KEY_C,"dunk":KEY_F,"face_up":KEY_Z,"stepback":KEY_V,"post":KEY_P}
 var clock := 0.
 var style := "Set shot"
 var drift := Vector3.ZERO
@@ -74,17 +74,39 @@ var plant := 0.
 var stance_weight := 0.
 var back_dir := Vector3.ZERO
 
+@export_group("Post play")
+@export var backdown_speed := 2.15
+@export var hook_range := 3.7
+var posting := false
+var post_action := ""
+var post_time := 0.
+var post_side := 1.
+var pivot_anchor := Vector3.ZERO
+var pivot_yaw := 0.
+var post_fake := 0.
+var post_shot := false
+var post_turn := 0.
+var pending_finish := ""
+
 func prompts(pad):
 	info.add_theme_font_size_override("font_size",17)
+	var sony = false
 	if pad:
 		var ids = Input.get_connected_joypads()
-		var sony = false
 		if ids.size():
 			var device = Input.get_joy_name(ids[0]).to_lower()
 			sony = "playstation" in device or "dualsense" in device or "dualshock" in device or "ps4" in device or "ps5" in device
-		info.text = "LS Move    R2 Sprint    L2 Face up    Cross Dribble    Circle Wrap    L1 Hesi    R1 Step back    Triangle Dunk    Square Shoot    Options Pause" if sony else "LS Move    RT Sprint    LT Face up    A Cross    B Wrap    LB Hesi    RB Step back    Y Dunk    X Shoot    View Reset    Menu Pause"
+		info.text = "LS Move    R2 Sprint    L2 Face up    Cross Dribble    Circle Wrap    L1 Hesi    R1 Step back    Triangle Dunk    Square Shoot    L3 Post    Options Pause" if sony else "LS Move    RT Sprint    LT Face up    A Cross    B Wrap    LB Hesi    RB Step back    Y Dunk    X Shoot    LS click Post    View Reset    Menu Pause"
 	else:
-		info.text = "WASD Move    Shift Sprint    Z Face up    Q Cross    E Wrap    C Hesi    V Step back    F Dunk    Space Shoot    R Reset    Esc Pause"
+		info.text = "WASD Move    Shift Sprint    Z Face up    Q Cross    E Wrap    C Hesi    V Step back    F Dunk    Space Shoot    P Post    R Reset    Esc Pause"
+
+	if posting:
+		if pad:
+			info.text = "LS click Exit    A Pivot    B Drop step    LB Shimmy    X Hook / pull away to fade    Y Dunk"
+			if sony:
+				info.text = "L3 Exit    Cross Pivot    Circle Drop step    L1 Shimmy    Square Hook / pull away to fade    Triangle Dunk"
+		else:
+			info.text = "P Exit post     WASD Back down     Q Pivot     E Drop step     C Shimmy     Space Hook / pull away to fade     F Dunk"
 
 func _ready():
 	for action in MOVE_KEYS:
@@ -133,6 +155,9 @@ func _ready():
 	reset()
 
 func reset():
+	set_post(false)
+	post_shot = false
+	post_turn = 0
 	plant = 0
 	stance_weight = 0
 	landing_time = 0
@@ -175,6 +200,7 @@ func _physics_process(dt):
 		var axis = Input.get_vector("left","right","forward","back",stick_deadzone)
 		landing_time = maxf(0,landing_time-dt)
 		fake = maxf(0,fake-dt)
+		post_fake = maxf(0,post_fake-dt)
 		clock += dt
 		var dir = Vector3(axis.x,0,axis.y)
 		if dunk>=0:
@@ -192,6 +218,10 @@ func _physics_process(dt):
 				fake = .24
 				origin = player.to_local(ball.position)
 				feedback = "Pump fake"
+				if post_shot:
+					set_post(true)
+					post_fake = .95
+					feedback = "Fake   /   Shoot again for up-and-under"
 				bounce = 0
 			elif not Input.is_action_pressed("shoot") or charge>=.88:
 				release()
@@ -243,7 +273,122 @@ func begin(name_: String):
 	origin = player.to_local(ball.position)
 	feedback = {"cross":"Crossover","wrap":"Behind the back","hesitate":"Hesitation","stepback":"Step back"}[trick]
 
+func set_post(enabled):
+	posting = enabled
+	post_action = ""
+	post_time = 0.
+	post_fake = 0.
+	pending_finish = ""
+	trick = ""
+	queued = ""
+	request = 0.
+	feedback = "Post up" if enabled else "Ready"
+	prompts(controls.using_pad)
+
+func gather_post(dir: Vector3,turning: bool):
+	var toward = Vector3(-player.position.x,0,RIM.z-player.position.z).normalized()
+	var up_under = post_fake>0 and distance()<hook_range
+	set_post(false)
+	post_shot = true
+	gather_from = player.to_local(ball.position)
+	post_turn = player.rotation.y
+	hand = -post_side
+	drift = Vector3.ZERO
+	if dir.dot(toward)<-.42:
+		style = "Fadeaway"
+		drift = -toward*fade_speed
+	elif up_under:
+		style = "Up and under"
+		drift = toward*clampf((distance()-1.3)*.92,0.,2.)+toward.cross(Vector3.UP)*post_side*.85
+	elif distance()<=hook_range and not turning:
+		style = "Jump hook"
+	else:
+		style = "Turnaround"
+	velocity *= .22
+	state = State.GATHER
+	charge = 0
+
+func post_play(dir: Vector3,dt: float):
+	var outward = Vector3(player.position.x,0,player.position.z-RIM.z).normalized()
+	if outward.is_zero_approx():
+		outward = Vector3.BACK
+	var right = Vector3(outward.z,0,-outward.x)
+	var aim = dir.dot(right)
+	var shoot = Input.is_action_just_pressed("shoot")
+	var slam = Input.is_action_just_pressed("dunk")
+	if post_action.is_empty():
+		if absf(aim)>.25:
+			post_side = signf(aim)
+		if Input.is_action_just_pressed("cross") or flick=="cross":
+			post_action = "Pivot"
+		elif Input.is_action_just_pressed("wrap") or flick=="wrap":
+			post_action = "Drop step"
+		elif Input.is_action_just_pressed("hesitate") or flick=="hesitate":
+			post_action = "Shimmy"
+		if not post_action.is_empty():
+			pivot_yaw = player.rotation.y
+			pivot_anchor = player.position+player.basis.x*.24*post_side
+			post_time = 0
+			feedback = post_action
+			velocity = Vector3.ZERO
+	if not post_action.is_empty():
+		if shoot or slam:
+			pending_finish = "shoot" if shoot else "dunk"
+		post_time = minf(1.,post_time+dt/(.36 if post_action=="Shimmy" else .44))
+		var t = smoothstep(0.,1.,post_time)
+		if post_action=="Shimmy":
+			player.rotation.y = pivot_yaw+post_side*.78*sin(TAU*t)
+		else:
+			player.rotation.y = pivot_yaw+post_side*PI*t
+			player.position = pivot_anchor-player.basis.x*.24*post_side
+			if post_action=="Drop step":
+				player.position -= Vector3(sin(pivot_yaw),0,cos(pivot_yaw))*minf(1.15,maxf(0.,pivot_anchor.distance_to(Vector3(0,0,RIM.z))-1.))*smoothstep(.48,1.,t)
+		player.position = player.position.clamp(Vector3(-7.15,0,-5.2),Vector3(7.15,0,5.2))
+		if post_time<1:
+			return
+		var action = post_action
+		post_action = ""
+		shoot = pending_finish=="shoot"
+		slam = pending_finish=="dunk"
+		pending_finish = ""
+		if action!="Shimmy":
+			if shoot:
+				gather_post(dir,action=="Pivot")
+				return
+			set_post(false)
+			if slam:
+				request = .35
+				if action=="Drop step":
+					velocity = -outward*3.
+			return
+	if shoot:
+		gather_post(dir,false)
+		return
+	if slam:
+		if distance()<=1.35 and player.position.z>RIM.z-.1:
+			set_post(false)
+			start_dunk()
+		else:
+			feedback = "Get closer or drop step first"
+		return
+	var backing = dir.dot(outward)<-.25
+	var beat = .5-.5*cos(bounce*2.)
+	var target = dir*backdown_speed*(.62+.68*beat if backing else .87)
+	if distance()<.95 and backing:
+		target -= outward*target.dot(outward)
+	velocity = velocity.move_toward(target,dt*24.)
+	player.position = (player.position+velocity*dt).clamp(Vector3(-7.15,0,-5.2),Vector3(7.15,0,5.2))
+	player.rotation.y = lerp_angle(player.rotation.y,atan2(outward.x,outward.z)+.28*post_side,1.-exp(-16.*dt))
+	if post_fake<=0:
+		feedback = "Backdown" if backing else "Post up"
+
 func handle(dir,dt):
+	if Input.is_action_just_pressed("post"):
+		set_post(not posting)
+		post_side = hand
+	if posting:
+		post_play(dir,dt)
+		return
 	for action in ["cross","wrap","hesitate","stepback"]:
 		if Input.is_action_just_pressed(action) or flick==action:
 			if trick.is_empty():
@@ -262,6 +407,7 @@ func handle(dir,dt):
 		trick = ""
 		queued = ""
 		request = 0
+		post_shot = false
 		choose_shot(dir)
 		gather_from = player.to_local(ball.position)
 		state = State.GATHER
@@ -322,7 +468,16 @@ func choose_shot(dir: Vector3):
 
 func shot_step(dt):
 	var toward = RIM-player.position
-	player.rotation.y = lerp_angle(player.rotation.y,atan2(toward.x,toward.z),1.-exp(-turn_speed*dt))
+	var yaw = atan2(toward.x,toward.z)
+	if post_shot:
+		if style=="Jump hook":
+			yaw -= hand*1.06
+		var delta = angle_difference(post_turn,yaw)
+		if absf(delta)>2.4 and signf(delta)!=post_side:
+			delta += TAU*post_side
+		player.rotation.y = post_turn+delta*smoothstep(0.,.41,charge)
+	else:
+		player.rotation.y = lerp_angle(player.rotation.y,yaw,1.-exp(-turn_speed*dt))
 	if not launched:
 		velocity = velocity.move_toward(drift,dt*braking)
 		if charge>=ideal-.24 and charge<ideal-.14:
@@ -410,6 +565,14 @@ func animate_player(dt):
 		var stance = stance_weight
 		dip += stance*.37
 		var local = Vector3((.7+.09*stance)*hand,.18+(.83-.17*stance)*h,.31+.21*h)
+		if posting:
+			var swing = sin(PI*post_time) if post_action!="" else 0.
+			dip += .5+.26*swing
+			lean = -.35*hand+.38*post_side*swing
+			local = Vector3(.62*hand,.18+.61*h,.51)
+			if post_action!="":
+				local = local.lerp(Vector3(.21*hand,1.04,.62),minf(1.,swing*3.))
+				reach = swing
 		if fake>0:
 			var t = 1.-fake/.24
 			local = origin.lerp(local,smoothstep(0.,1.,t))+Vector3.UP*.44*sin(PI*t)
@@ -437,12 +600,19 @@ func animate_player(dt):
 	elif state==State.GATHER:
 		reach = smoothstep(0.,.2,charge)
 		dip = .76*sin(PI*clampf(charge/(ideal-.24),0,1))
-		if style=="Driving layup" or style=="Floater":
+		if style in ["Driving layup","Floater","Jump hook","Up and under"]:
 			reach *= 1.-smoothstep(.27,.53,charge)
 		var pocket = Vector3(.21*hand,1.06,.65)
+		if style=="Jump hook":
+			pocket = Vector3(.67*hand,1.08,.37)
+		elif style=="Up and under":
+			pocket = Vector3(-.49*hand,.72,.62)
+			dip += .32*sin(PI*clampf(charge/.45,0,1))
 		ball.position = player.to_global(gather_from.lerp(pocket,smoothstep(0.,.2,charge)).lerp(release_point(),smoothstep(.17,ideal,charge)))
 	if launched:
 		lean = clampf(player.basis.x.dot(drift)*.28,-.7,.7)*air
+	art.anchor_side = post_side if posting and post_action in ["Pivot","Drop step"] else 0.
+	art.anchor_phase = post_time
 	art.pose(dt,player.basis.inverse()*velocity,stride,lean,dip,air,reach,side,player.to_local(ball.position),state<=State.GATHER,follow,launched and style=="Fadeaway",(launched and style=="Driving layup") or (dunk>=0 and running_dunk))
 
 	ground.position = Vector3(player.position.x,.035,player.position.z)
@@ -462,6 +632,8 @@ func timing_window():
 func release_point():
 	match style:
 		"Driving layup": return Vector3(.37*hand,1.97,.52)
+		"Jump hook": return Vector3(.39*hand,2.03,.32)
+		"Up and under": return Vector3(.39*hand,1.88,.53)
 		"Floater": return Vector3(.24*hand,2.01,.39)
 		"Fadeaway": return Vector3(.07*hand,1.98,.09)
 	return Vector3(0,1.92,.45)
@@ -487,6 +659,10 @@ func release():
 	var duration = .85 if close else .92+distance()*.052
 	if style=="Floater":
 		duration = 1.22
+	elif style=="Jump hook":
+		duration = 1.02
+	elif style=="Up and under":
+		duration = .83
 	# Compensate for horizontal carry at the apex. Early and late releases retain drift.
 	var carry = velocity if gathered else Vector3.ZERO
 	var relative = (target-ball.position)/duration+Vector3.UP*gravity*duration*.5-carry*(1.-minf(absf(error)*1.35,.7))

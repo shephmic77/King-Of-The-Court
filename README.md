@@ -29,3 +29,9 @@ Additional checks use the same --script command with tests/gameplay/finishes.gd,
 Connect a Godot-compatible controller. The on-court guide changes with the last input. Use the left stick to vary speed, RT/R2 to sprint and LT/L2 to stay square to the hoop. Tap X/Square for a pump fake or hold it and release in green to shoot. Y/Triangle attempts a dunk. A/Cross switches hands, B/Circle wraps behind the back, LB/L1 hesitates and RB/R1 steps back. Flick the right stick sideways for a crossover, down for a wrap or up for hesitation. Recenter between flicks. View/Create resets and Menu/Options pauses. Z and V add face-up movement and the step-back on keyboard.
 
 Try holding LT while shuffling, then crossing over and stepping back into a jumper. A tap shorter than 0.2 seconds fakes the shot. Tune stick_deadzone on Practice. scripts/controller.gd adds gamepad bindings at runtime. Run tests/gameplay/controller.gd with the headless command above for synthetic controller tests.
+
+## Post practice
+
+Press P or click the left stick while dribbling to toggle post play. Move toward the rim to back down and lean sideways to choose the turning shoulder. In this stance Q/A/Cross pivots, E/B/Circle drop-steps and C/LB/L1 shimmies. A pivot or drop step returns you to facing up. Hold Shoot during the move to queue a finish and release in green when the meter appears. Tap Dunk during a drop step near the basket to finish at the rim.
+
+Shoot from the post for a jump hook inside 3.7 units or a turnaround farther away. Pull away while starting the shot to fade. Tap Shoot to fake, then hold Shoot again within 0.95 seconds in hook range to go up and under. Tune backdown_speed and hook_range on Practice. Run tests/gameplay/post.gd headlessly or with rendering to refresh the post screenshot.

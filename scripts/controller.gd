@@ -5,7 +5,7 @@ const BUTTONS = {
 	"shoot": JOY_BUTTON_X, "dunk": JOY_BUTTON_Y,
 	"cross": JOY_BUTTON_A, "wrap": JOY_BUTTON_B,
 	"hesitate": JOY_BUTTON_LEFT_SHOULDER, "stepback": JOY_BUTTON_RIGHT_SHOULDER,
-	"pause": JOY_BUTTON_START, "reset": JOY_BUTTON_BACK
+	"post": JOY_BUTTON_LEFT_STICK, "pause": JOY_BUTTON_START, "reset": JOY_BUTTON_BACK
 }
 const AXES = {
 	"left":[JOY_AXIS_LEFT_X,-1.], "right":[JOY_AXIS_LEFT_X,1.],

@@ -125,6 +125,8 @@ func bend(parts,a,b,pole,length):
 	segment(parts[1],joint,b,parts[3]*.88)
 	parts[2].position = b
 
+var anchor_side := 0.
+var anchor_phase := 0.
 var travel := Vector3.ZERO
 var lean_body := 0.
 var twist := 0.
@@ -161,6 +163,12 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			tucked.z += .28
 		foot.x = d*clampf(d*foot.x,.125,.41)
 		foot.z = clampf(foot.z,-.32,.45)
+		if anchor_side!=0:
+			if d==anchor_side:
+				foot = Vector3(d*.24,.115,0)
+			else:
+				foot.y += .19*sin(PI*anchor_phase)
+				foot.z += .17*sin(PI*anchor_phase)
 		foot = foot.lerp(tucked,air)
 		bend(legs[i],torso.transform*Vector3(d*.17,.56,0),foot,Vector3(.28*d,0,1),.295)
 		legs[i][2].rotation.x = .43*lift*run+.54*air*(1.-lead)
