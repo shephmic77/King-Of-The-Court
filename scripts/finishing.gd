@@ -58,7 +58,7 @@ func plan(name_: String, pos: Vector3, hoop: Vector3):
 func path(t):
 	# Carry the last drive tangent into the first plant, then meet the authored path.
 	var u = clampf(t/.2,0.,1.)
-	return authored_path(t)+clearance_step*smoothstep(.04,plant+.1,t)+entry_velocity*t*(1.-u)*(1.-u)
+	return authored_path(t)+clearance_step*smoothstep(.04,plant+.1,t)+entry_velocity*t*(1.-u)*(1.-u)*(1.-.66*smoothstep(3.39,4.19,length))
 
 func authored_path(t):
 	if kind=="Under rim":
@@ -68,6 +68,10 @@ func authored_path(t):
 	var progress = (.48*first+.52*second)*.81+.19*clampf((t-plant)/.32,0.,1.)
 	if kind=="Long stride":
 		progress = .46*first+.36*second+.18*clampf((t-plant)/.29,0.,1.)
+	# Carry momentum across the two plants for gathers near the free-throw line.
+	var long_gather = smoothstep(3.39,4.19,length)
+	var through = .81*clampf(t/plant,0.,1.)+.19*clampf((t-plant)/.32,0.,1.)
+	progress = lerpf(progress,through,.66*long_gather)
 	var lateral = 0.
 	match kind:
 		"Cradle":

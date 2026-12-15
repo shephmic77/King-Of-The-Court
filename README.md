@@ -18,11 +18,11 @@ Run the automated sprint, shot and reset sequence with the following command.
 
 ## Movement and finishing experiments
 
-Q crosses to the other hand. E wraps behind the back. C hesitates and bursts in your movement direction. Queue one move during another. Space gathers immediately out of a dribble. Hold and release in green. Begin while moving away for a fadeaway, sideways for a leaning jumper or toward the hoop for a pull-up, floater or driving layup as distance decreases. Start inside 4.65 units with forward momentum for the layup.
+Q crosses to the other hand. E wraps behind the back. C hesitates and bursts in your movement direction. Queue one move during another. Space gathers immediately out of a dribble. Hold and release in green. Begin while moving away for a fadeaway, sideways for a leaning jumper or toward the hoop for a pull-up, floater or driving layup as distance decreases. Start inside 5.45 units with forward momentum for the layup.
 
-F or Y/Triangle requests an assisted layup within 4.65 units, even at full sprint. Press G within 2.08 units for an intentional keyboard dunk.
+F or Y/Triangle requests an assisted layup within 5.45 units, even at full sprint. Press G within 2.08 units for an intentional keyboard dunk.
 
-Try a crossover immediately before finishing from 1.55–4.65 units for the Eurostep. A recent hesitation cues the wrong-foot takeoff. Approach across the baseline for a reverse, from a diagonal for a high arc or inside hand, slowly for a scoop. The angle and pace also select off-balance, long-stride and reaching finishes. Inside 1.23 units the chimp steps out from below the cylinder before releasing. You can still miss with poor timing.
+Try a crossover immediately before finishing from 1.55–5.45 units for the Eurostep. A recent hesitation cues the wrong-foot takeoff. Approach across the baseline for a reverse, from a diagonal for a high arc or inside hand, slowly for a scoop. The angle and pace also select off-balance, long-stride and reaching finishes. Inside 1.23 units the chimp steps out from below the cylinder before releasing. You can still miss with poor timing.
 
 Additional checks use the same --script command with tests/gameplay/finishes.gd, combo.gd and moves.gd. Run moves.gd with graphics to refresh the pose sheet.
 
@@ -60,7 +60,7 @@ Return the stick to center between flicks. Repeat a side or up flick while the f
 | Up twice | Stutter drive | Delayed scoop | C twice |
 | Side twice | Double crossover | Split Euro | Q twice |
 
-Within 4.65 court units, hold RS straight down during the move or just after it, then center in green. Start the hold within about 0.45 seconds of the move ending to allow for the 150 ms shot threshold. Space also works. A single side flick sets up the standard Eurostep beyond 1.55 units and a single up flick sets up a wrong-foot finish. Inside 1.23 units the under-rim safety step takes priority. Hold sprint on a controller while starting the linked shot to assist its release.
+Within 5.45 court units, hold RS straight down during the move or just after it, then center in green. Start the hold within about 0.45 seconds of the move ending to allow for the 150 ms shot threshold. Space also works. A single side flick sets up the standard Eurostep beyond 1.55 units and a single up flick sets up a wrong-foot finish. Inside 1.23 units the under-rim safety step takes priority. Hold sprint on a controller while starting the linked shot to assist its release.
 
 Run tests/gameplay/handles.gd with the Godot --script option to check the four chains at 60 and 120 simulation steps per second. With rendering enabled it produces development/screenshots/handles.png in the table order.
 
@@ -72,7 +72,7 @@ Run tests/gameplay/routes.gd and tests/gameplay/plants.gd headlessly to check co
 
 ## Choose a finish with the right stick
 
-Within 5.45 units of the hoop, flick and recenter in under 150 ms to dribble. Hold a direction for 150 ms to select an assisted finish. To dunk, press and hold the right stick button (R3) while choosing a direction. Sprint is optional. Straight down retains the existing timed shot and contextual finish controls.
+Within 6.25 units of the hoop, flick and recenter in under 150 ms to dribble. Hold a direction for 150 ms to select an assisted finish. To dunk within 5.45 units, press and hold the right stick button (R3) while choosing a direction. Sprint is optional. Straight down retains the existing timed shot and contextual finish controls.
 
 | RS hold | Layup | With R3 held |
 | --- | --- | --- |

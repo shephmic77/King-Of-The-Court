@@ -89,7 +89,7 @@ var rise := 0.
 var launched := false
 var pickup_buffer := 0.
 @export var fade_speed := 2.65
-@export var driving_range := 4.65
+@export var driving_range := 5.45
 @export var jump_gravity := 18.
 
 var controls = preload("res://scripts/controller.gd").new()
@@ -265,7 +265,7 @@ func _physics_process(dt):
 		if not (state==State.GATHER and stick_release):
 			controls.reset_stick()
 	if not paused:
-		flick = controls.flick(dt,state==State.DRIBBLE and not posting and dunk<0. and distance()<=driving_range+.8)
+		flick = controls.flick(dt,state==State.DRIBBLE and not posting and dunk<0. and distance()<=stick_finish_range())
 		square_time = maxf(0,square_time-dt)
 		if trigger_post and post_action.is_empty() and not Input.is_action_pressed("hold_post"):
 			trigger_post = false
@@ -334,7 +334,7 @@ func display():
 	if state == State.GATHER:
 		text = (finish.kind if finish.kind!="" else style)+("   /   Finish" if automatic else "   /   Release in green")
 	if not paused and controls.using_pad and state==State.DRIBBLE and not posting:
-		if distance()<=driving_range+.8:
+		if distance()<=stick_finish_range():
 			previous_hint = true
 			if Input.is_action_pressed("force_dunk"):
 				info.text = "Hold RS to dunk     ↑ Two hands     ← Left     → Right     ↖ ↗ Windmill     ↙ ↘ Clutch     •     Flick to dribble"
@@ -348,6 +348,10 @@ func display():
 	if paused:
 		text = "Paused   /   Menu or Options to resume" if controls.using_pad else "Paused   /   Esc to resume"
 	hud.text = "RUN IT BACK    /    20      •      %d / %d FG      •      %s" % [makes,attempts,text]
+
+func stick_finish_range():
+	# Allow for the distance covered while distinguishing a hold from a flick.
+	return 5.45 if Input.is_action_pressed("force_dunk") else driving_range+.8
 
 func distance():
 	return Vector2(player.position.x,player.position.z-RIM.z).length()
@@ -698,12 +702,12 @@ func choose_shot(dir: Vector3):
 	if dir.dot(toward)<-.45 or drive < -2.:
 		style = "Fadeaway"
 		drift = -toward*fade_speed+lateral*.14
-	elif distance()<driving_range and (drive>1.6 or (distance()<3.2 and velocity.length()>3.5)):
+	elif distance()<=driving_range and (drive>1.6 or (distance()<3.2 and velocity.length()>3.5)):
 		start_layup(pick_finish(drive),false)
 		return
 	elif distance()<layup_range:
 		style = "Close finish"
-	elif distance()<5.8 and drive>2.:
+	elif distance()<6.05 and drive>2. and drive>lateral.length():
 		style = "Floater"
 		drift = toward*1.35
 	elif lateral.length()>2.5:

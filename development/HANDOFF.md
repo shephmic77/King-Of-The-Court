@@ -10,3 +10,4 @@ See README for right-stick chains. The 15-bone model now has 25 skinned meshes a
 The player bounds now span 15.3 by 10.95 units. The 46 simulated controller sequences cover eight handles, 14 layup variants, the single dunk and chained jump shots. The plants test checks steady movement and the routes test uses a torso proxy. Inspect fast turnarounds and mesh contact manually.
 The playable bounds now span 18.3 by 12.85 units. The painted key is 6.4 by 6.75. Run selection.gd headlessly for 252 assisted finish checks. Test the 150 ms flick versus hold cutoff with a physical gamepad. See README for RS mappings.
 Sprint no longer triggers a dunk. Selection tests sprint through the layups and use R3 without sprint for dunks.
+Layup range now reaches the free-throw line. The selection suite covers 266 attempts, including longer RS layups. Intentional dunk range stays unchanged.

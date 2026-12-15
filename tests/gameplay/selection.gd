@@ -98,6 +98,7 @@ func _initialize():
 		for rate in [60,120]:
 			dt=1./rate
 			for row in PICKS:
+				play(Vector3(0,0,1.95),row,false)
 				play(Vector3(0,0,.6),row,false,true)
 				play(Vector3(0,0,.6),row,true,true)
 			for pos in [Vector3(0,0,-4.25),Vector3(.13,0,-5.13),Vector3(0,0,-2.92),Vector3(0,0,1.08),Vector3(-2.4,0,-4.78),Vector3(2.4,0,-4.78),Vector3(-3.,0,-1.4),Vector3(3.,0,-1.4)]:
