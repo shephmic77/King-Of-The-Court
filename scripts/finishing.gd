@@ -32,6 +32,10 @@ func plan(name_: String, pos: Vector3, hoop: Vector3):
 	left = Vector3(forward.z,0,-forward.x)
 	side = 1. if pos.x>0 else -1.
 	plant = .33 if kind=="Wrong foot" else .42
+	if kind=="Stride stop":
+		plant = .46
+	elif kind=="Delayed scoop":
+		plant = .37
 	clock = 0.
 	hand = -side if kind=="Inside hand" else 1.
 	turn = 0.
@@ -48,6 +52,15 @@ func path(t):
 		progress = .46*first+.36*second+.18*clampf((t-plant)/.29,0.,1.)
 	var lateral = 0.
 	match kind:
+		"Cradle":
+			lateral = -.29*first+.74*second
+		"Stride stop":
+			progress = .68*first+.29*second+.03*clampf((t-plant)/.3,0,1)
+			lateral = .36*first-.18*second
+		"Delayed scoop":
+			lateral = .48*smoothstep(.13,.66,t)
+		"Split Euro":
+			lateral = .67*first-1.17*second-.17*smoothstep(plant,.69,t)
 		"Eurostep":
 			lateral = -.81*first+1.27*second+.22*clampf((t-plant)/.3,0,1)
 		"Reverse":
@@ -65,6 +78,12 @@ func pose(t):
 	clock = t
 	reach = smoothstep(plant-.06,.65,t)
 	match kind:
+		"Cradle": turn = -.72*sin(PI*clampf(t/.54,0.,1.))+.25*reach
+		"Stride stop": turn = .55*smoothstep(0.,.21,t)-.74*smoothstep(.25,.56,t)
+		"Delayed scoop":
+			reach = smoothstep(.46,.65,t)
+			turn = -.52*sin(PI*clampf(t/.71,0.,1.))
+		"Split Euro": turn = .66*smoothstep(0.,.18,t)-1.08*smoothstep(.18,.44,t)
 		"Eurostep": turn = -.71*smoothstep(0.,.17,t)+1.16*smoothstep(.17,.42,t)
 		"Reverse": turn = side*1.62*smoothstep(.15,.61,t)
 		"Scoop": turn = -.45*sin(PI*t/.82)
@@ -74,6 +93,10 @@ func pose(t):
 func pocket(t):
 	var carry = Vector3(.37,1.04,.64)
 	match kind:
+		"Cradle": carry = Vector3(.56,.87,.46).lerp(Vector3(.21,1.35,.55),smoothstep(.18,.39,t))
+		"Stride stop": carry = Vector3(-.46,.82,.54).lerp(Vector3(.28,1.19,.55),smoothstep(.24,.45,t))
+		"Delayed scoop": carry = Vector3(.54,1.06,.52).lerp(Vector3(.76,.61,.39),smoothstep(.19,.43,t))
+		"Split Euro": carry = Vector3(.61,1.26,.48).lerp(Vector3(-.51,.88,.58),smoothstep(.15,.37,t))
 		"Eurostep": carry = Vector3(-.63,.96,.51).lerp(Vector3(.63,1.27,.48),smoothstep(.17,.38,t))
 		"Scoop": carry = Vector3(.67,.53,.45)
 		"Reverse": carry = Vector3(-.42,.86,.6)
@@ -89,6 +112,10 @@ func release_point():
 		"High glass": return Vector3(.49,2.12,.28)
 		"Inside hand": return Vector3(.54*hand,1.92,.55)
 		"Off balance": return Vector3(.77,1.84,.29)
+		"Cradle": return Vector3(.57,1.99,.38)
+		"Stride stop": return Vector3(.27,2.06,.42)
+		"Delayed scoop": return Vector3(.81,1.64,.44)
+		"Split Euro": return Vector3(.44,1.87,.69)
 		"Eurostep": return Vector3(.67,1.94,.46)
 		"Wrong foot": return Vector3(.42,1.88,.7)
 	return Vector3(.55,1.94,.59)

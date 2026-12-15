@@ -12,8 +12,30 @@ func _ready():
 		var key = String(skeleton.get_bone_name(i))
 		ids[key] = i
 		rest[key] = skeleton.get_bone_global_rest(i)
+	if DisplayServer.get_name()=="headless":
+		return
+	# Scale the ink with the model so it remains thin in the game camera.
+	var ink = ShaderMaterial.new()
+	ink.shader = Shader.new()
+	ink.shader.code = """
+shader_type spatial;
+render_mode unshaded,cull_front;
+void vertex(){ VERTEX+=NORMAL*.009; }
+void fragment(){ ALBEDO=vec3(.017,.01,.018); }
+"""
 	for m in model.find_children("*","MeshInstance3D",true,false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		for surface in m.mesh.get_surface_count():
+			var source = m.get_active_material(surface)
+			if source is StandardMaterial3D:
+				var mat = source.duplicate()
+				mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+				mat.roughness = .83
+				mat.rim_enabled = true
+				mat.rim = .24
+				mat.rim_tint = .62
+				mat.next_pass = ink
+				m.set_surface_override_material(surface,mat)
 
 func place(key,pos,rotation):
 	skeleton.set_bone_global_pose(ids[key],Transform3D(rotation*rest[key].basis,pos))
@@ -74,6 +96,8 @@ func ankle_target(art,i,hip):
 		target.z = hip.z+span.y
 	return target
 
+var gaze := 0.
+
 func drive(art):
 	var angles = art.torso.rotation
 	var hips = Basis.from_euler(angles*Vector3(.28,.27,.33))
@@ -89,7 +113,9 @@ func drive(art):
 	place("Pelvis",pelvis,hips)
 	var spine = pelvis+hips*Vector3(0,.2,0)
 	place("Chest",spine,chest)
-	place("Head",spine+chest*Vector3(0,.377,.066),Basis.from_euler(angles*Vector3(.35,.42,.53)))
+	var look = angles*Vector3(.35,.42,.53)
+	look.y += gaze
+	place("Head",spine+chest*Vector3(0,.377,.066),Basis.from_euler(look))
 	for i in 2:
 		var d = 2*i-1
 		var suffix = "_L" if i else "_R"

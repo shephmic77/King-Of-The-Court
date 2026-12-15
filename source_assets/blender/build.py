@@ -25,6 +25,7 @@ trim=mat('Bone piping','F0E4D3')
 black=mat('Rubber','19191C')
 grey=mat('Suede','59555A')
 stitch=mat('Bindings','C3AA92')
+amber=mat('Burnished gold','DF903C')
 bones={}
 def bone(n,h,t,parent=None):
     bones[n]=(Vector(h),Vector(t),parent)
@@ -97,6 +98,26 @@ loft('Torso and neck',center([(.77,0,.16,.134),(.92,0,.161,.121),(1.16,-.02,.217
 loft('Jersey',center([(.803,0,.183,.151),(.823,0,.204,.159),(.851,0,.202,.164),(.878,0,.215,.162),(.891,0,.193,.151),(.946,0,.192,.145),(1.04,-.009,.188,.147),(1.165,-.019,.235,.172),(1.22,-.027,.247,.179),(1.285,-.028,.251,.17),(1.35,-.017,.239,.143),(1.387,-.016,.205,.113),(1.4,-.013,.126,.101)]),jersey,torso,40,cloth)
 loft('Waistband',center([(.75,0,.206,.16),(.792,0,.21,.161),(.83,0,.195,.159),(.855,0,.2,.154)]),black,'Pelvis',32)
 loft('Shorts yoke',center([(.586,.01,.188,.114),(.639,.008,.215,.135),(.706,.014,.229,.144),(.8,.004,.217,.169),(.822,.002,.2,.154)]),pants,'Pelvis',36,cloth)
+# Use the same sectional weights as the shirt so the side inserts flex with the torso.
+for d in (-1,1):
+    rows=[(.852,.206,0,.164),(.896,.197,0,.155),(.95,.195,0,.15),(1.04,.194,-.009,.15),(1.16,.237,-.019,.173),(1.21,.246,-.025,.18)]
+    vs=[];ws=[];fs=[]
+    for j,(z,rx,y,ry) in enumerate(rows):
+        for i in range(7):
+            a=(i-3)*(.165 if j<3 else .122)
+            vs.append((d*(rx+.004)*cos(a),y+ry*sin(a),z))
+            ws.append(torso(z))
+            if i and j:
+                k=j*7+i
+                face=(k-8,k-7,k,k-1)
+                fs.append(face if d>0 else face[::-1])
+    make('Ribbed side insert',vs,fs,grey,ws)
+    for edge in (-1,1):
+        tube('Side piping',[vs[k*7+(0 if edge<0 else 6)] for k in range(len(rows))],.006,stitch,torso)
+    tube('Jersey fold',[(d*.178,-.076,.946),(d*.127,-.119,.927),(d*.061,-.148,.904)],[.002,.009,.001],black,torso)
+# Small embroidered crown on the front and below the back collar.
+for x,y,z in [(.135,-.181,1.226),(0,.151,1.24)]:
+    tube('Crown patch',[(x+u,y,z+v) for u,v in [(-.034,.013),(-.024,-.016),(.024,-.016),(.034,.013),(.014,.002),(0,.023),(-.014,.002),(-.034,.013)]],.005,amber,'Chest')
 # Curved varsity applique, quads conform to the chest.
 for face in [-1,1]:
     for digit,x0 in [('2',-.057),('0',.057)]:
@@ -137,6 +158,11 @@ for d,s in [(-1,'R'),(1,'L')]:
     for j in range(8):
         z=.755+j*.019;x=.538+(.823-z)*.46
         tube('Forearm tuft',[(d*(x+.007),-.047+.012*j,z+.056),(d*(x+.048),-.055+.012*j,z),(d*(x+.112),-.058+.012*j,z-.055-.01*(j%3))],[.019,.026,.001],dark if j%3 else fur,arm,6)
+    for j in range(5):
+        x=.346+.014*j
+        y=-.088+.031*j
+        z=1.251-.023*j
+        tube('Shoulder tuft',[(d*x,y,z+.05),(d*(x+.049),y,z),(d*(x+.076),y,z-.064)],[.016,.029,.001],dark if j%2 else fur,arm,7)
     loft('Palm '+s,side([(.452,.672,-.084,.044,.073),(.488,.674,-.085,.055,.091),(.528,.665,-.079,.054,.084),(.578,.648,-.065,.046,.06),(.612,.631,-.052,.039,.052)]),palm,arm)
     for j in range(4):
         y=-.151+.044*j
@@ -144,7 +170,10 @@ for d,s in [(-1,'R'),(1,'L')]:
         pts=[(d*.671,y,.501),(d*.679,y,.46),(d*.673,y-.006,.441),(d*.653,y-.009,.456-h*.69),(d*.634,y-.003,.46-h),(d*.629,y,.455-h)]
         tube('Finger '+s+str(j),pts,[.015,.022,.019,.017,.016,.009],skin,hand,10)
     tube('Opposable thumb '+s,[(d*.64,-.13,.554),(d*.608,-.153,.506),(d*.598,-.17,.487),(d*.592,-.166,.454)],[.029,.027,.021,.015],skin,hand,10)
+    loft('Gold hem '+s,side([(.523,.147,-.037,.124,.138),(.533,.147,-.037,.123,.138)]),amber,leg,28,cap=False,sub=0)
     loft('Sock '+s,side([(.095,.175,0,.054,.061),(.146,.175,0,.059,.067),(.2,.172,.009,.056,.063),(.208,.172,.009,.055,.061)]),trim,shin,20)
+    tube('Heel pull',[(d*.175,.076,.106),(d*.175,.093,.177),(d*.175,.072,.206),(d*.175,.049,.165)],.012,amber,shoe)
+    tube('Shoe flash',[(d*.275,-.119,.073),(d*.273,-.045,.082),(d*.253,.048,.132)],[.003,.014,.007],trim,shoe)
     loft('Outsole '+s,side([(.01,.175,-.081,.094,.164),(.012,.175,-.081,.1,.172),(.04,.175,-.081,.103,.176),(.053,.175,-.08,.101,.172)]),trim,shoe,28)
     loft('High top '+s,side([(.041,.175,-.08,.101,.172),(.067,.175,-.082,.1,.17),(.091,.175,-.082,.09,.161),(.11,.175,-.041,.083,.129),(.15,.175,-.004,.071,.087),(.184,.175,0,.073,.081),(.19,.175,0,.067,.075)]),black,shoe,28)
     for j in range(4):

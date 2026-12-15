@@ -12,7 +12,7 @@ func _initialize():
 	root.add_child(g)
 	g.set_physics_process(false)
 	for rate in [60.,120.]:
-		for action in ["run","cross","stepback","hesitate","wrap","shot","finish","dunk"]:
+		for action in ["inout","scissor","double","stutter","run","cross","stepback","hesitate","wrap","shot","finish","dunk"]:
 			g.reset()
 			if action=="shot":
 				Input.action_press("shoot")

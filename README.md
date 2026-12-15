@@ -48,3 +48,18 @@ Practice exports camera_angle (25.5 degrees), deep_multiplier and moving_multipl
 Open source_assets/blender/number20.blend for the editable rig and meshes. The runtime export is assets/characters/chimpanzee/number20.glb. Back up manual edits before running build.py because it regenerates the blend and GLB. After a fresh checkout import project.godot in Godot 4.7.2 before using Play.cmd. Uncheck Use Blender Model on the Practice node to use the original procedural fallback.
 
 See development/screenshots/character/review.png for the comparison sheet and development/CHARACTER_REVIEW.md for notes. Run tests/gameplay/rig.gd, under_rim.gd and chains.gd headlessly. Run review.gd and layups.gd with graphics. Use --fixed-fps 60 for reproducible captures.
+
+## Right-stick combinations
+
+Return the stick to center between flicks. Repeat a side or up flick while the first move is still playing. The repeat window is about 0.31 seconds for a cross and 0.42 seconds for a hesitation.
+
+| Right stick | Handle | Linked finish | Keyboard |
+| --- | --- | --- | --- |
+| Up-left | In and out | Cradle | X |
+| Up-right | Scissor cross | Stride stop | B |
+| Up twice | Stutter drive | Delayed scoop | C twice |
+| Side twice | Double crossover | Split Euro | Q twice |
+
+Within 3.2 court units, hold RS straight down during the move or just after it, then center in green. Start the hold within about 0.45 seconds of the move ending to allow for the 150 ms shot threshold. Space also works. A single side flick sets up the standard Eurostep beyond 1.55 units and a single up flick sets up a wrong-foot finish. Inside 1.23 units the under-rim safety step takes priority. Hold sprint on a controller while starting the linked shot to assist its release.
+
+Run tests/gameplay/handles.gd with the Godot --script option to check the four chains at 60 and 120 simulation steps per second. With rendering enabled it produces development/screenshots/handles.png in the table order.

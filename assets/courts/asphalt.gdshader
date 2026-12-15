@@ -15,6 +15,10 @@ float rect(vec2 p,vec2 halfsize){
 	vec2 d=abs(p)-halfsize;
 	return max(d.x,d.y);
 }
+float stroke(vec2 p,vec2 a,vec2 b){
+	vec2 v=b-a;
+	return length(p-a-v*clamp(dot(p-a,v)/dot(v,v),0.,1.));
+}
 void fragment(){
 	vec2 p=court;
 	float grain=noise2(p*67.);
@@ -31,8 +35,25 @@ void fragment(){
 		if(abs(p.x)>2.3 && abs(p.x)<2.55 && p.y< -1.5 && p.y> -4.95)lines=min(lines,abs(fract(p.y+.5)-.5));
 	}
 	float stripe=1.-smoothstep(.032,.047+fwidth(p.y)*.42,lines);
-	vec3 color=mix(vec3(.37,.328,.322),vec3(.44,.249,.202),float(key<0.)*(.25+.75*wear));
+	vec3 color=mix(vec3(.22,.205,.216),vec3(.36,.294,.257),1.-smoothstep(6.58,6.68,radius));
+	float apron=1.-smoothstep(.03,.06,abs(bound-.19));
+	color=mix(color,vec3(.68,.293,.092),apron*wear);
+	color=mix(color,vec3(.425,.197,.147),float(key<0.)*(.25+.75*wear));
+	color=mix(color,vec3(.53,.255,.16),float(radius<1.2 && key<0.)*.6);
+	// Worn gold crown at the top of the arc.
+	vec2 mark=(p-vec2(0.,4.42))*vec2(.84,1.34);
+	mark.x=abs(mark.x+mark.y*.2);
+	float logo=stroke(mark,vec2(0.,-.94),vec2(.5,-.09));
+	logo=min(logo,stroke(mark,vec2(.5,-.09),vec2(1.23,-.65)));
+	logo=min(logo,stroke(mark,vec2(1.23,-.65),vec2(.86,.56)));
+	logo=min(logo,stroke(mark,vec2(.86,.56),vec2(0.,.46)));
+	logo=min(logo,stroke(mark,vec2(.85,.94),vec2(0.,.84)));
+	color=mix(color,vec3(.92,.55,.21),(1.-smoothstep(.068,.095,logo))*wear*.82);
+	float arc=abs(radius-6.51);
+	color=mix(color,vec3(.88,.43,.12),(1.-smoothstep(.022,.042,arc))*wear*float(bound<0.));
 	color=mix(color,vec3(.99,.87,.66),stripe*(.68+.32*wear));
+	vec2 wind=vec2(sin(TIME*.81+p.y*.4),cos(TIME*.51+p.x*.35))*.046;
+	p+=wind;
 	float shade=noise2(p*.7)*.45+noise2(p*2.6)*.26+noise2(p*7.)*.19+noise2(p*14.)*.1;
 	float edge=smoothstep(.3,1.,max(abs(p.x)/8.,abs(p.y+.35)/6.6));
 	float leaf= smoothstep(.67,.79,shade+.3*edge);

@@ -71,6 +71,26 @@ func crown(pos):
 	for i in 7:
 		rod(self,"782f1d",pos+pts[i],pos+pts[i+1],.036)
 
+var net = Node3D.new()
+var net_time := 1.
+var leaves = []
+var locator = MeshInstance3D.new()
+
+func atmosphere(dt,clock,player,pace):
+	net_time = minf(1.,net_time+dt)
+	var wave = sin(net_time*19.)*exp(-net_time*5.)*(1.-net_time)
+	net.scale = Vector3(1.-.15*wave,1.+.65*wave,1.-.15*wave)
+	net.rotation.z = wave*.24
+	locator.position = Vector3(player.x,.022,player.z)
+	locator.scale = Vector3.ONE*(1.+.06*pace)
+	for i in leaves.size():
+		var leaf = leaves[i]
+		var t = clock*(.62+.06*(i%4))+i*2.19
+		var h = fposmod(4.7-t,4.7)
+		leaf.position = Vector3(-7.7+fposmod(i*6.1,15.4)+.52*sin(t*1.4),h,-5.93+.51*cos(t))
+		leaf.rotation = Vector3(t*2.6,t*.95,t*1.78)
+		leaf.visible = h>.02 and h<4.5
+
 func build(rim,angle):
 	add_child(camera)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
@@ -96,11 +116,29 @@ func build(rim,angle):
 	env.environment.ambient_light_color = Color("fff3ef")
 	env.environment.ambient_light_energy = .63
 	surroundings()
+	for i in 14:
+		var leaf = shape(self,["ec932e","c04817","e1b338"][i%3],Vector3.ZERO,Vector3(.075,.012,.126))
+		leaf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		leaves.append(leaf)
+	add_child(locator)
+	locator.mesh = TorusMesh.new()
+	locator.mesh.inner_radius = .565
+	locator.mesh.outer_radius = .609
+	locator.mesh.rings = 56
+	locator.material_override = StandardMaterial3D.new()
+	locator.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	locator.material_override.albedo_color = Color("ffb344")
+	locator.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shape(self,"54251c",Vector3(0,1.34,-6.22),Vector3(.26,2.68,.26))
 	shape(self,"873a2e",Vector3(0,.84,-6.22),Vector3(.46,1.68,.44))
 	rod(self,"823624",Vector3(0,2.59,-6.22),Vector3(0,3.31,-5.1),.24)
 	shape(self,"4b2823",Vector3(0,3.38,-5.09),Vector3(2.32,1.46,.13))
 	shape(self,"e5c6a3",Vector3(0,3.38,-5.01),Vector3(2.22,1.36,.04))
+	for d in [-1,1]:
+		for y in [2.81,3.95]:
+			shape(self,"58372b",Vector3(d*1.02,y,-4.978),Vector3.ONE*.058,true)
+		rod(self,"572522",Vector3(d*.11,2.51,-6.2),Vector3(d*.88,3.22,-5.18),.082)
+		shape(self,"60241f",Vector3(0,.85+d*.64,-6.22),Vector3(.475,.07,.46))
 	crown(Vector3(.74,3.78,-4.97))
 	for i in 2:
 		shape(self,["5b3227","e5c6a3"][i],Vector3(0,3.36,-4.97+.02*i),Vector3(.96-.12*i,.68-.12*i,.025))
@@ -113,6 +151,8 @@ func build(rim,angle):
 	ring.material_override.albedo_color = Color("f34213")
 	add_child(ring)
 	ring.position = rim
+	add_child(net)
+	net.position = rim
 	for i in 12:
 		for d in [-1,1]:
 			var last = rim+Vector3(.37*cos(i*PI/6),0,.37*sin(i*PI/6))
@@ -120,18 +160,27 @@ func build(rim,angle):
 				var a = (i+d*(j+1)*.5)*PI/6
 				var radius = .37-.045*(j+1)
 				var next = rim+Vector3(radius*cos(a),-.165*(j+1),radius*sin(a))
-				rod(self,WHITE,last,next,.014)
+				rod(net,WHITE,last-rim,next-rim,.017)
 				last = next
 	var ball = shape(self,"ee671d",Vector3.ZERO,Vector3.ONE*.36,true)
-	for i in 3:
-		var seam = MeshInstance3D.new()
-		seam.mesh = TorusMesh.new()
-		seam.mesh.inner_radius = .482
-		seam.mesh.outer_radius = .512
-		seam.material_override = StandardMaterial3D.new()
-		seam.material_override.albedo_color = Color("341e17")
-		ball.add_child(seam)
-		seam.rotation[i] = PI/2
+	ball.mesh.radial_segments = 36
+	ball.mesh.rings = 20
+	var leather = ShaderMaterial.new()
+	leather.shader = Shader.new()
+	leather.shader.code = """
+shader_type spatial;
+varying vec3 p;
+void vertex(){ p=normalize(VERTEX); }
+void fragment(){
+	vec3 v=normalize(p);
+	float line=min(abs(v.z),min(abs(v.x),abs(abs(v.x)-.47-.38*v.y*v.y)));
+	float aa=clamp(fwidth(line)*.43,.008,.055);
+	float seam=smoothstep(.034-aa,.034+aa,line);
+	ALBEDO=mix(vec3(.028,.009,.006),vec3(.89,.205,.024),seam);
+	ROUGHNESS=.82;
+}
+"""
+	ball.material_override = leather
 	return ball
 
 var skinned
@@ -198,6 +247,7 @@ func bend(parts,a,b,pole,length):
 var anchor_side := 0.
 var anchor_phase := 0.
 var gather := -1.
+var stop_weight := 0.
 var wrong_foot := false
 var shooting := false
 var sweep := 0.
@@ -246,6 +296,7 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			foot.z = .075+.43*sin(beat)*d
 			foot.x = d*(.195+.082*absf(sin(beat)))
 			foot.y = .115+.235*maxf(0.,cos(beat)*d)*sin(PI*gather)
+			foot = foot.lerp(Vector3(.285*d,.115,.075+.055*d),stop_weight)
 		if anchor_side!=0:
 			if d==anchor_side:
 				foot = Vector3(d*.24,.115,0)

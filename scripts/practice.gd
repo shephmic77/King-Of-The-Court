@@ -43,6 +43,7 @@ var paused := false
 var feedback := ""
 var hud := Label.new()
 var info := Label.new()
+var meter_side := 1.
 var meter := ColorRect.new()
 var marker := ColorRect.new()
 
@@ -52,6 +53,11 @@ var marker := ColorRect.new()
 @export var dunk_speed := 6.65
 var finish = preload("res://scripts/finishing.gd").new()
 var automatic := false
+const MOVE_NAMES = {"cross":"Crossover","wrap":"Behind the back","hesitate":"Hesitation","stepback":"Step back","inout":"In and out","scissor":"Scissor cross","stutter":"Stutter drive","double":"Double crossover"}
+const MOVE_TIMES = {"cross":.36,"wrap":.46,"hesitate":.49,"stepback":.4,"inout":.45,"scissor":.42,"stutter":.48,"double":.53}
+const COUNTERS = {"inout":"Cradle","scissor":"Stride stop","stutter":"Delayed scoop","double":"Split Euro"}
+var recent_move := ""
+var link_time := 0.
 var recent_cut := 0.
 var recent_hesi := 0.
 
@@ -67,7 +73,7 @@ var takeoff := Vector3.ZERO
 var landing := Vector3.ZERO
 var camera_home := Vector3.ZERO
 var ground: MeshInstance3D
-const MOVE_KEYS = {"cross":KEY_Q,"wrap":KEY_E,"hesitate":KEY_C,"dunk":KEY_F,"face_up":KEY_Z,"stepback":KEY_V,"post":KEY_P}
+const MOVE_KEYS = {"cross":KEY_Q,"wrap":KEY_E,"hesitate":KEY_C,"dunk":KEY_F,"face_up":KEY_Z,"stepback":KEY_V,"post":KEY_P,"inout":KEY_X,"scissor":KEY_B}
 var clock := 0.
 var style := "Set shot"
 var drift := Vector3.ZERO
@@ -85,6 +91,7 @@ var fake := 0.
 var flick := ""
 var last_velocity := Vector3.ZERO
 var plant := 0.
+var cut_lean := Vector3.ZERO
 var stance_weight := 0.
 var back_dir := Vector3.ZERO
 
@@ -123,6 +130,9 @@ func prompts(pad):
 			info.text = "P Exit post     WASD Back down     Q Pivot     E Drop step     C Shimmy     Space Hook / pull away to fade     F Finish"
 
 func _ready():
+	# Interpolate rendered frames during play. Pose capture scripts advance manually.
+	if get_tree().current_scene==self:
+		get_tree().physics_interpolation = true
 	for action in MOVE_KEYS:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
@@ -150,20 +160,27 @@ func _ready():
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.add_theme_font_size_override("font_size",20)
 		label.add_theme_constant_override("outline_size",6)
-	hud.position = Vector2(26,13)
+	hud.position = Vector2(20,10)
+	hud.add_theme_font_size_override("font_size",18)
 	hud.add_theme_color_override("font_color",Color("fff2d9"))
 	for y in [0,750]:
 		var strip = ColorRect.new()
 		strip.color = Color(0.045,0.027,0.022,.68)
 		strip.position = Vector2(0,y)
-		strip.size = Vector2(1280,53)
+		strip.size = Vector2(1280,53) if y else Vector2(735,51)
+		if y==0:
+			var edge = ColorRect.new()
+			edge.color = Color("ff932b")
+			edge.size = Vector2(8,51)
+			strip.add_child(edge)
 		layer.add_child(strip)
 		layer.move_child(strip,0)
 	hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	info.position.y = 754
 	prompts(controls.using_pad)
 	layer.add_child(meter)
-	meter.position = Vector2(32,65)
+	meter.rotation = -PI*.5
+	meter.scale = Vector2(.58,.68)
 	meter.size = Vector2(300,14)
 	meter.color = Color("523941")
 	var zone = ColorRect.new()
@@ -184,6 +201,8 @@ func reset():
 	finish.kind = ""
 	automatic = false
 	pickup_buffer = 0.
+	recent_move = ""
+	link_time = 0.
 	recent_cut = 0
 	recent_hesi = 0
 	controls.reset_stick()
@@ -197,6 +216,7 @@ func reset():
 	stance_weight = 0
 	landing_time = 0
 	fake = 0
+	cut_lean = Vector3.ZERO
 	last_velocity = Vector3.ZERO
 	flick = ""
 	trick = ""
@@ -224,6 +244,7 @@ func reset():
 	feedback = "Solo practice"
 	paused = false
 	animate_player(0)
+	reset_physics_interpolation()
 	display()
 
 func _physics_process(dt):
@@ -250,6 +271,9 @@ func _physics_process(dt):
 		pickup_buffer = maxf(0,pickup_buffer-dt)
 		if state>=State.FLIGHT and dunk<0 and ball.position.y<1.8 and Input.is_action_just_pressed("shoot"):
 			pickup_buffer = .16
+		link_time = maxf(0.,link_time-dt)
+		if link_time==0. and recent_move in COUNTERS and feedback.begins_with(MOVE_NAMES[recent_move]):
+			feedback = "Ready"
 		recent_cut = maxf(0,recent_cut-dt)
 		recent_hesi = maxf(0,recent_hesi-dt)
 		clock += dt
@@ -291,6 +315,8 @@ func _physics_process(dt):
 
 func display():
 	shadow.position = Vector3(ball.position.x,.04,ball.position.z)
+	var screen = art.camera.unproject_position(player.position)
+	meter.position = Vector2(clampf(screen.x+meter_side*117.,15.,1255.),clampf(screen.y,250.,730.))
 	meter.visible = state == State.GATHER and not paused and not automatic
 	marker.position.x = charge*300
 	var width = timing_window()
@@ -300,10 +326,10 @@ func display():
 	if state == State.GATHER:
 		text = (finish.kind if finish.kind!="" else style)+("   /   Finish" if automatic else "   /   Release in green")
 	if paused and controls.using_pad:
-		info.text = "RS sideways Cross    Up Hesi    Down Step back    Down diagonal Wrap    Hold down Shoot    LS click Face up    View / Create Reset"
+		info.text = "RS  Side Cross x2 Double  /  Up Hesi x2 Stutter  /  ↖ In-out  ↗ Scissor  /  ↙ ↘ Wrap  /  ↓ Step back · Hold Shoot"
 	if paused:
 		text = "Paused   /   Menu or Options to resume" if controls.using_pad else "Paused   /   Esc to resume"
-	hud.text = "RUN IT BACK     /     #20     /     %d of %d made      •      %s" % [makes,attempts,text]
+	hud.text = "RUN IT BACK    /    20      •      %d / %d FG      •      %s" % [makes,attempts,text]
 
 func distance():
 	return Vector2(player.position.x,player.position.z-RIM.z).length()
@@ -313,15 +339,22 @@ func move(direction: Vector3, sprint: bool, dt: float):
 	var speed = 3.8 if facing else (sprint_speed if sprint else run_speed)
 	if state == State.GATHER:
 		speed *= .32
-	velocity = velocity.move_toward(direction*speed,(braking if direction.is_zero_approx() else acceleration)*dt)
+	var reversing = maxf(0.,-velocity.normalized().dot(direction))
+	var response = braking if direction.is_zero_approx() else acceleration+16.*reversing
+	velocity = velocity.move_toward(direction*speed,response*dt)
 	player.position += velocity*dt
 	player.position.x = clampf(player.position.x,-7.15,7.15)
 	player.position.z = clampf(player.position.z,-5.2,5.2)
 	var face = RIM-player.position if facing or state == State.GATHER else direction
 	if not face.is_zero_approx():
-		player.rotation.y = lerp_angle(player.rotation.y,atan2(face.x,face.z),1-exp(-turn_speed*dt))
+		var yaw_error = angle_difference(player.rotation.y,atan2(face.x,face.z))
+		player.rotation.y += clampf(yaw_error*(1.-exp(-turn_speed*dt)),-18.*dt,18.*dt)
 
 func begin(name_: String):
+	recent_move = name_
+	link_time = MOVE_TIMES[name_]+.61
+	recent_cut = 0.
+	recent_hesi = 0.
 	if name_=="cross":
 		recent_cut = .95
 	if name_=="hesitate":
@@ -334,9 +367,10 @@ func begin(name_: String):
 	recovery_time = 0.
 	phase = 0
 	origin = player.to_local(ball.position)
-	feedback = {"cross":"Crossover","wrap":"Behind the back","hesitate":"Hesitation","stepback":"Step back"}[trick]
+	feedback = MOVE_NAMES[trick]
 
 func set_post(enabled):
+	link_time = 0.
 	posting = enabled
 	post_action = ""
 	post_time = 0.
@@ -475,12 +509,19 @@ func handle(dir,dt):
 	if posting:
 		post_play(dir,dt)
 		return
-	for action in ["cross","wrap","hesitate","stepback"]:
-		if Input.is_action_just_pressed(action) or flick==action:
-			if trick.is_empty():
-				begin(action)
-			else:
-				queued = action
+	var move_input = flick if flick in MOVE_NAMES else ""
+	for action in ["cross","wrap","hesitate","stepback","inout","scissor"]:
+		if Input.is_action_just_pressed(action):
+			move_input = action
+	if move_input!="":
+		if trick.is_empty():
+			begin(move_input)
+		elif move_input==trick and phase<.86 and trick in ["cross","hesitate"]:
+			# Continue from the current ball position into a faster counter.
+			queued = ""
+			begin("double" if trick=="cross" else "stutter")
+		else:
+			queued = move_input
 	var shoot = shot_pressed()
 	if pickup_buffer>0 and Input.is_action_pressed("shoot"):
 		pickup_buffer = 0.
@@ -490,7 +531,14 @@ func handle(dir,dt):
 		request = .35
 		feedback = "Drive closer to finish"
 	var drive = velocity.dot(Vector3(-player.position.x,0,RIM.z-player.position.z).normalized())
-	var fast_lane = recent_cut<=0 and recent_hesi<=0 and drive>=dunk_speed and absf(player.position.x)<.68 and player.position.z>RIM.z+.94
+	var linked = link_time>0. and recent_move in COUNTERS
+	if shoot and stick_release and distance()<=driving_range and (recent_cut>0. or recent_hesi>0.):
+		start_layup(pick_finish(drive),turbo_finish())
+		return
+	if shoot and linked and distance()<=driving_range:
+		start_layup(COUNTERS[recent_move],turbo_finish())
+		return
+	var fast_lane = not linked and recent_cut<=0 and recent_hesi<=0 and drive>=dunk_speed and absf(player.position.x)<.68 and player.position.z>RIM.z+.94
 	var attack = shoot and turbo_finish()
 	if attack and fast_lane and distance()>dunk_range and distance()<=dunk_range+drive*.28:
 		request = .31
@@ -517,7 +565,7 @@ func handle(dir,dt):
 	if trick.is_empty():
 		move(dir,Input.is_action_pressed("sprint"),dt)
 		return
-	phase = minf(1,phase+dt/{"cross":.36,"wrap":.46,"hesitate":.49,"stepback":.4}[trick])
+	phase = minf(1,phase+dt/MOVE_TIMES[trick])
 	var lateral = player.basis.x*(-hand)
 	var burst = sin(PI*smoothstep(.24,1.,phase))
 	var target = dir*3.9+lateral*cut_speed*burst
@@ -526,12 +574,20 @@ func handle(dir,dt):
 		target = back_dir*7.6*sin(phase*PI)+dir*1.1
 	elif trick=="hesitate":
 		target = dir*(.45+burst*8.)
+	elif trick=="inout":
+		target = dir*(1.8+4.5*burst)+lateral*(2.3*sin(phase*TAU)-2.1*burst)
+	elif trick=="scissor":
+		target = dir*(2.2+3.6*burst)+lateral*4.1*burst
+	elif trick=="double":
+		target = dir*3.1+lateral*4.7*sin(TAU*phase)
+	elif trick=="stutter":
+		target = dir*(.65+1.6*pow(sin(TAU*phase),2)+5.4*smoothstep(.55,.9,phase))
 	velocity = velocity.move_toward(target,dt*62.)
 	player.position += velocity*dt
 	player.position.x = clampf(player.position.x,-7.15,7.15)
 	player.position.z = clampf(player.position.z,-5.2,5.2)
 	if phase>=1:
-		if trick in ["cross","wrap"]:
+		if trick in ["cross","wrap","scissor"]:
 			hand *= -1
 		trick = ""
 		recovery_duration = .095
@@ -539,16 +595,14 @@ func handle(dir,dt):
 		recovery_start = player.to_local(ball.position)
 		bounce = 0
 		if queued!="":
-			ball.position = player.to_global(Vector3(.7*hand,1.01,.52))
 			begin(queued)
 			queued = ""
 		else:
-			recovery_start = player.to_local(ball.position)
-		recovery_duration = .19
-		recovery_time = recovery_duration
-		feedback = "Ready"
+			feedback = MOVE_NAMES[recent_move]+"  /  "+COUNTERS[recent_move] if recent_move in COUNTERS and distance()<=driving_range else "Ready"
 
 func pick_finish(drive):
+	if link_time>0. and recent_move in COUNTERS:
+		return COUNTERS[recent_move]
 	if recent_cut>0 and distance()>1.55:
 		return "Eurostep"
 	if recent_hesi>0:
@@ -566,6 +620,7 @@ func pick_finish(drive):
 	return "Long stride" if drive>5. else "Left extension"
 
 func start_layup(kind,auto):
+	link_time = 0.
 	trick = ""
 	queued = ""
 	request = 0.
@@ -612,6 +667,7 @@ func choose_shot(dir: Vector3):
 
 # Sample before gathering brakes the player. Keep the displayed target fixed until release.
 func lock_difficulty():
+	meter_side = -1. if player.position.x<0. else 1.
 	var range_cost = smoothstep(3.,10.,distance())
 	var movement = smoothstep(.35,sprint_speed,velocity.length())
 	var balance = 1.
@@ -740,10 +796,15 @@ func animate_player(dt):
 	jump = maxf(0,jump-dt)
 	var air = minf(1.,player.position.y/.61)
 	var change = (last_velocity-velocity).length()
+	var acceleration_dir = (velocity-last_velocity)/maxf(.001,dt)
+	cut_lean = cut_lean.lerp((acceleration_dir/46.).limit_length(1.),1.-exp(-13.*dt))
 	last_velocity = velocity
 	plant = maxf(plant-dt*5.,clampf((change-.5)*1.4,0,.7))
 	var dip = .21+.065*sin(clock*3.5)+plant*.48+.64*sin(PI*landing_time/.23)
 	var lean = hand*.14*sin(bounce+.3)+.11*sin(stride)*pace
+	if state==State.DRIBBLE and not posting and trick=="" and dunk<0:
+		lean += .56*player.basis.x.dot(cut_lean)
+		dip += .32*cut_lean.length()
 	var side = hand
 	var reach = 0.
 	var follow = smoothstep(.06,.28,jump)
@@ -784,7 +845,25 @@ func animate_player(dt):
 			var u = smoothstep(.14,.85,phase)
 			var low = sin(phase*PI)
 			dip += low*.8
-			if trick=="stepback":
+			if trick=="inout":
+				var sell = sin(PI*smoothstep(.02,.75,phase))
+				local = Vector3(hand*(.77-.61*sell+.2*sin(PI*smoothstep(.48,1.,phase))),.18+.87*absf(cos(PI*phase)),.51+.27*sell)
+				lean = hand*(.96*sin(TAU*phase+.9)-.23)*low
+			elif trick=="scissor":
+				side = hand*(1.-2.*smoothstep(.29,.72,phase))
+				local = Vector3(.76*side,.18+.79*absf(cos(PI*phase)),.52+.31*low)
+				lean = side*1.2*low
+				dip += .25*low
+			elif trick=="double":
+				side = hand*cos(TAU*phase)
+				local = Vector3(.74*side,.18+.76*absf(cos(TAU*phase)),.55+.21*absf(sin(TAU*phase)))
+				lean = side*1.08*low
+			elif trick=="stutter":
+				var beat = absf(cos(TAU*phase))
+				local = Vector3(hand*(.68+.15*beat),.18+(.62+.27*phase)*beat,.57+.17*low)
+				dip = .18+.69*(1.-beat)
+				lean = hand*.63*sin(TAU*phase)
+			elif trick=="stepback":
 				local = Vector3(hand*(.7-.38*low),.18+.83*absf(cos(phase*PI)),.56)
 				dip = .65*sin(PI*clampf(phase*2,0,1))+.4*smoothstep(.7,1.,phase)
 				lean = -.32*hand*low
@@ -804,6 +883,12 @@ func animate_player(dt):
 					width += .21*low
 				local = Vector3(width*side,RADIUS+.83*absf(cos(phase*PI)),depth)
 			local = origin.lerp(local,smoothstep(0.,.22,phase))
+			# Short floor contact at either end of a fast bounce.
+			if trick in ["double","stutter","inout","scissor","wrap","cross","stepback"]:
+				var beats = 2. if trick in ["double","stutter"] else 1.
+				var tick = phase*beats
+				if absf(tick-roundf(tick-.5)-.5)<=dt*.5*beats/MOVE_TIMES[trick]:
+					local.y = RADIUS
 		ball.position = player.to_global(local)
 	elif state==State.GATHER:
 		recovery_time = 0.
@@ -831,21 +916,41 @@ func animate_player(dt):
 			if finish.kind=="Reverse":
 				lean *= -finish.side
 	art.gather = clampf(finish.clock/finish.plant,0.,1.) if finish.kind!="" and state==State.GATHER else -1.
-	art.wrong_foot = finish.kind=="Wrong foot"
+	art.wrong_foot = finish.kind in ["Wrong foot","Split Euro"]
+	art.stop_weight = 0.
+	if art.gather>=0. and finish.kind=="Stride stop":
+		art.stop_weight = smoothstep(.33,.87,art.gather)
+		dip += .31*art.stop_weight*(1.-smoothstep(finish.plant,finish.plant+.12,charge))
+	if finish.kind=="Delayed scoop" and state==State.GATHER:
+		reach *= 1.-smoothstep(.17,.37,charge)
+		lean -= .42*sin(PI*clampf(charge/.65,0.,1.))
 	art.shooting = state==State.GATHER and finish.kind=="" and not post_shot
 	art.sweep = sin(phase*TAU)*hand if trick=="wrap" else 0.
+	if trick in ["inout","double","scissor","stutter"]:
+		art.sweep = hand*sin(phase*TAU)*(.95 if trick=="inout" else .61)
+		if trick=="scissor":
+			art.gather = phase
+		elif trick=="stutter":
+			art.gather = fposmod(phase*2.,1.)
 	art.anchor_side = post_side if posting and post_action in ["Pivot","Drop step"] else 0.
 	art.anchor_phase = post_time
+	if art.skinned:
+		var look = player.to_local(RIM)
+		var gaze = clampf(atan2(look.x,look.z),-.52,.52) if look.z>0. else 0.
+		art.skinned.gaze = lerpf(art.skinned.gaze,gaze,1.-exp(-12.*dt) if dt>0. else 1.)
 	art.pose(dt,player.basis.inverse()*velocity,stride,lean,dip,air,reach,side,player.to_local(ball.position),state<=State.GATHER,follow,launched and style=="Fadeaway",(launched and style=="Driving layup") or dunk>=0)
 
 	ground.position = Vector3(player.position.x,.035,player.position.z)
-	var focus = camera_home+Vector3(player.position.x*.31,0,0)
+	art.atmosphere(dt,clock,player.position,pace)
+	if state==State.DRIBBLE and dunk<0:
+		ball.rotate_x(-dt*(speed*1.7+1.4))
+	var focus = camera_home+Vector3(player.position.x*.42+velocity.x*.055,0,0)
 	focus += art.camera.basis.y*clampf(-player.position.z*.21,-.86,.84)
 	if state==State.FLIGHT and dunk<0:
 		focus += art.camera.basis.y*clampf((ball.position.y-2.)*.36,0.,1.5)
 	var blend = 1. if dt==0 else 1.-exp(-5.*dt)
 	art.camera.position = art.camera.position.lerp(focus,blend)
-	art.camera.size = lerpf(art.camera.size,12.8 if state==State.FLIGHT and dunk<0 else 10.65,blend)
+	art.camera.size = lerpf(art.camera.size,11.5 if state==State.FLIGHT and dunk<0 else 9.5+.32*pace,blend)
 
 func timing_window():
 	return window*shot_factor
@@ -924,6 +1029,7 @@ func advance_ball(dt: float):
 		var crossing = old.lerp(ball.position,(old.y-RIM.y)/(old.y-ball.position.y))
 		if crossing.distance_to(RIM)<=.17:
 			makes += 1
+			art.net_time = 0.
 			eligible = false
 			feedback = "DUNK!   •   Collect the ball" if dunk>=0 else "Basket!   •   Collect the ball"
 	if ball.position.y<=RADIUS:

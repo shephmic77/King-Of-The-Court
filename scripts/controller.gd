@@ -38,6 +38,7 @@ func _ready():
 	using_pad = not Input.get_connected_joypads().is_empty()
 
 func connection(_id,connected):
+	reset_stick()
 	armed = true
 	using_pad = connected or not Input.get_connected_joypads().is_empty()
 	scheme_changed.emit(using_pad)
@@ -52,10 +53,12 @@ func _input(event):
 		using_pad = pad
 		scheme_changed.emit(pad)
 
+var pending := Vector2.ZERO
 var down_time := 0.
 var stick_shoot := false
 
 func reset_stick():
+	pending = Vector2.ZERO
 	armed = false
 	down_time = 0.
 	stick_shoot = false
@@ -63,6 +66,23 @@ func reset_stick():
 # Wait briefly before deciding between a down flick and a held shot.
 func flick(dt):
 	var stick = Input.get_vector("flick_left","flick_right","flick_up","flick_down",0.)
+	# Allow one physics tick for both axes of a diagonal to arrive.
+	if pending!=Vector2.ZERO:
+		var sample = stick if stick.length()>.66 else pending
+		pending = Vector2.ZERO
+		armed = stick.length()<.34
+		if absf(sample.y)>.41 and absf(sample.x)>.41:
+			if sample.y>0:
+				return "wrap"
+			return "inout" if sample.x<0 else "scissor"
+		if absf(sample.x)>absf(sample.y):
+			return "cross"
+		if sample.y<0:
+			return "hesitate"
+		if armed:
+			return "stepback"
+		down_time = dt*2.
+		return ""
 	if stick.length()<.34:
 		var quick = down_time>0. and not stick_shoot
 		reset_stick()
@@ -77,11 +97,5 @@ func flick(dt):
 	if not armed or stick.length()<.72:
 		return ""
 	armed = false
-	if stick.y>.46 and absf(stick.x)>.43:
-		return "wrap"
-	if absf(stick.x)>absf(stick.y):
-		return "cross"
-	if stick.y<0:
-		return "hesitate"
-	down_time = dt
+	pending = stick
 	return ""
