@@ -154,7 +154,7 @@ for d,s in [(-1,'R'),(1,'L')]:
     def side(rows):return [(z,x*d,y,r,t) for z,x,y,r,t in rows]
     def leg(z):return blend(shin,hip,(z-.37)/.13) if z<.65 else blend(hip,'Pelvis',(z-.65)/.16)
     def arm(z):
-        if z>1.24:return blend(upper,'Chest',(z-1.24)/.23)
+        if z>1.24:return blend(upper,'Chest' if species=='chimp' else 'Clavicle_'+s,(z-1.24)/.23)
         if z<.67:return blend(hand,lower,(z-.55)/.105)
         return blend(lower,upper,(z-.872)/.155)
     loft('Leg '+s,side([(.11,.175,0,.045,.05),(.21,.171,.013,.048,.059),(.283,.169,.012,.076,.09),(.34,.161,.004,.073,.083),(.39,.153,-.028,.055,.062),(.426,.152,-.046,.063,.075),(.456,.15,-.05,.071,.079),(.494,.15,-.04,.072,.086),(.59,.142,-.021,.101,.119),(.68,.129,.013,.108,.122),(.76,.122,.01,.103,.133)]),fur,leg)
@@ -249,8 +249,44 @@ for o in set(bpy.context.scene.objects)-before:
             v.y=-.077+(v.y+.066)*.885
             v.z=1.45+(v.z-1.45)*.905
         weight(o,'Head')
-rigdata=bpy.data.armatures.new('Chimp')
-rig=bpy.data.objects.new('Manu',rigdata)
+# Retarget the bind cage and its pivots together. The guard carries the hips
+# higher, the center has a wider base and substantially longer forearms.
+if species!='chimp':
+    def reshape(p):
+        if cat:
+            p.z+=.044*max(0,min(1,(p.z-.22)/.54))*max(0,min(1,(1.38-p.z)/.52))
+        else:
+            p.z-=.085*max(0,min(1,(abs(p.x)-.39)/.19))*max(0,min(1,(1.06-p.z)/.46))
+            if p.z<.85 and abs(p.x)<.36:
+                p.x+=.019*max(-1,min(1,p.x/.10))*min(1,(.85-p.z)/.11)
+    for obj in bpy.context.scene.objects:
+        if obj.type=='MESH':
+            for v in obj.data.vertices:reshape(v.co)
+    for h,t,_ in bones.values():
+        reshape(h)
+        reshape(t)
+    for d,s in [(-1,'R'),(1,'L')]:
+        pivot=Vector((d*(.261 if cat else .318),-.012,1.29))
+        elbow=Vector((d*(.465 if cat else .511),.007,.96 if cat else .922))
+        wrist=bones['Hand_'+s][0]
+        bone('Clavicle_'+s,(d*.054,0,1.263),pivot,'Chest')
+        bone('Arm_'+s,pivot,elbow,'Clavicle_'+s)
+        bone('Forearm_'+s,elbow,wrist,'Arm_'+s)
+        for j in range(4):
+            h,t,_=bones['Digit'+str(j)+'_'+s]
+            for point in (h,t):
+                point.z=.56+(point.z-.56)*.82 if cat else .485+(point.z-.485)*1.08
+    if not cat:
+        bone('Nape',(0,-.033,1.302),(0,-.066,1.38),'Chest')
+        bone('Head',(0,-.066,1.38),(0,-.10,1.82),'Nape')
+# Parent-first order is required when constructing Blender edit bones.
+def depth(key):
+    parent=bones[key][2]
+    return 0 if not parent else 1+depth(parent)
+bones=dict(sorted(bones.items(),key=lambda pair:depth(pair[0])))
+rig_name={'chimp':'RiverGuard20','leopard':'AlpineWing15','gorilla':'Silverback36'}[species]
+rigdata=bpy.data.armatures.new(rig_name+'Skeleton')
+rig=bpy.data.objects.new(rig_name,rigdata)
 bpy.context.collection.objects.link(rig)
 bpy.context.view_layer.objects.active=rig
 bpy.ops.object.mode_set(mode='EDIT')

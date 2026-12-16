@@ -61,3 +61,6 @@ All 21 headless checks passed. Rendered roster and signature poses are in develo
 Dunk ranges are 1.50, 4.25 and 2.65 for chimp, leopard and gorilla. Only the chimp has the outer layup band. The leopard has a right-handed high release and one-foot extension. The gorilla has a compact right-hand shot, uses either hand near the rim and loads both feet for power finishes.
 
 The leopard and gorilla use 1.045 and 1.095 rig scale relative to the chimp plus different torso, shorts and limb proportions. These are visual proportions. Hand and foot targets compensate for scale. See tests/gameplay/finish_ranges.gd and styles.gd for boundary and handedness checks. All 23 automated tests passed. Physical gamepad feel is unverified.
+
+## 2026-12-16
+Rebuilt the three skinned models. Added independent shoulder and neck articulation where appropriate, new facial geometry, separate stride and ball tracks, a two-stage lighting shader and layered distant terrain. Added a synchronized replay and bone count checks.

@@ -108,3 +108,6 @@ The finish ranges are hidden. The ring stays gold. Start moving and hold RS down
 - Dark blue through 5.05 units. Moving finishes use Eurostep, split Euro, scoop or delayed scoop. The starting band governs a straight-down hold even when the player crosses a line.
 
 Radii are estimates from the court sketch. The chimp brakes into the plant and looks up toward the hoop. See development/screenshots/transitions.png for rendered sequences.
+
+## Comparing the athletes
+Open [Motion study](development/screenshots/motion.html) locally. Select Run, Cross, Shot or Dunk, then pause and drag the slider to compare poses. Each panel uses the same camera offset and simulation time. Regenerate with Godot --path . --fixed-fps 60 --script tests/gameplay/motion_compare.gd.

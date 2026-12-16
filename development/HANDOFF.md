@@ -58,3 +58,12 @@ All 21 headless checks passed. Rendered roster and signature poses are in develo
 Dunk ranges are 1.50, 4.25 and 2.65 for chimp, leopard and gorilla. Only the chimp has the outer layup band. The leopard has a right-handed high release and one-foot extension. The gorilla has a compact right-hand shot, uses either hand near the rim and loads both feet for power finishes.
 
 The leopard and gorilla use 1.045 and 1.095 rig scale relative to the chimp plus different torso, shorts and limb proportions. These are visual proportions. Hand and foot targets compensate for scale. See tests/gameplay/finish_ranges.gd and styles.gd for boundary and handedness checks. All 23 automated tests passed. Physical gamepad feel is unverified.
+
+## 2026-12-16 • Athlete motion
+The roster has expanded to three playable animals. Run build.py in Blender with -- chimp, -- leopard and -- gorilla separately, then reimport all exports. Expected skeleton counts are 23, 38 and 26 respectively. scripts/visuals.gd owns the off-hand, chest and foot cycles. scripts/signature_motion.gd stores local ball keyframes. The rig solver, collision logic, transition handling and several secondary moves remain shared. Inspect development/screenshots/motion.html and roster.png. Distant ridges are sky shading. Check the physical controller and moving hand contact in a live playtest.
+
+Reference notes for the original animal performances
+- [Spurs Euro Steps collection](https://www.nba.com/spurs/ginobilihof) informed the chimp’s changes of direction and low gather.
+- [NBA dunk contest retrospective](https://www.nba.com/news/looking-back-5-memorable-dunk-contests) informed the leopard’s large aerial sweep.
+- [Wallace player profile](https://www.nba.com/player/1112/ben-wallace) provided context for the gorilla’s rebounding role. The compact stance and two-foot slam are design choices.
+- [ProPLAY system overview](https://developer.microsoft.com/en-us/games/articles/2024/09/closer-look-at-nba-2k25-proplay-system/) covers distinct dribble and signature shot systems. The game uses original procedural poses and keyframes.

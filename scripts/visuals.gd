@@ -96,7 +96,12 @@ func build(rim,angle):
 	var env = WorldEnvironment.new()
 	add_child(env)
 	env.environment = Environment.new()
-	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_mode = Environment.BG_SKY
+	var panorama = ShaderMaterial.new()
+	panorama.shader = preload("res://scripts/valley.gdshader")
+	env.environment.sky = Sky.new()
+	env.environment.sky.sky_material = panorama
+	env.environment.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.environment.background_color = Color("b6d8e9")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color.WHITE
@@ -306,6 +311,46 @@ var lean_body := 0.
 var twist := 0.
 var knee := 0.
 
+# Each loop starts at ipsilateral heel strike. Hand keys describe outward
+# reach, elevation and forward reach from the shoulder. Chest keys describe
+# forward pitch, counter-rotation and roll over a full right-left stride.
+const SKIP_HAND = [
+	Vector3(.32,-.49,-.21), Vector3(.44,-.35,.11),
+	Vector3(.28,-.13,.51), Vector3(.14,-.09,.63),
+	Vector3(.24,-.22,.48), Vector3(.42,-.38,.31),
+	Vector3(.51,-.42,.06), Vector3(.42,-.51,-.14)]
+const BOUND_HAND = [
+	Vector3(.16,-.37,-.43), Vector3(.24,-.5,.01),
+	Vector3(.08,-.17,.59), Vector3(-.04,.12,.66),
+	Vector3(.03,.07,.6), Vector3(.18,-.32,.34),
+	Vector3(.19,-.47,-.09), Vector3(.16,-.41,-.38)]
+const POWER_HAND = [
+	Vector3(.34,-.44,-.03), Vector3(.39,-.43,.13),
+	Vector3(.29,-.27,.46), Vector3(.18,-.12,.53),
+	Vector3(.2,-.14,.52), Vector3(.29,-.21,.45),
+	Vector3(.37,-.36,.26), Vector3(.38,-.47,.08)]
+const SKIP_CHEST = [
+	Vector3(.22,-.18,.09), Vector3(.29,-.04,.12),
+	Vector3(.24,.18,.03), Vector3(.14,.25,-.05),
+	Vector3(.17,.17,-.07), Vector3(.23,.06,-.11),
+	Vector3(.19,-.11,-.06), Vector3(.16,-.22,.04)]
+const BOUND_CHEST = [
+	Vector3(.12,-.27,.035), Vector3(.19,-.09,.06),
+	Vector3(.13,.18,.03), Vector3(.06,.31,-.02),
+	Vector3(.12,.27,-.035), Vector3(.19,.09,-.06),
+	Vector3(.13,-.18,-.03), Vector3(.06,-.31,.02)]
+const POWER_CHEST = [
+	Vector3(.24,-.09,.08), Vector3(.31,-.07,.15),
+	Vector3(.28,.04,.11), Vector3(.21,.1,.01),
+	Vector3(.24,.09,-.08), Vector3(.31,.07,-.15),
+	Vector3(.28,-.04,-.11), Vector3(.21,-.1,-.01)]
+
+func cycle_pose(keys: Array, phase: float) -> Vector3:
+	var cursor = fposmod(phase,1.)*keys.size()
+	var index = floori(cursor)
+	var count = keys.size()
+	return keys[index].cubic_interpolate(keys[(index+1)%count],keys[(index+count-1)%count],keys[(index+2)%count],cursor-index)
+
 # Keep stance travel within the leg chain's reach at running speed.
 var aerial_guard := false
 var center_build := false
@@ -330,7 +375,11 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 	# Lead a change of hand with the shoulder and let the hips trail it.
 	var load = clampf(ball_local.x,-.85,.85) if control and not shooting else 0.
 	shoulder_load = lerpf(shoulder_load,load,1.-exp(-14.*dt) if dt>0. else 1.)
-	twist = lerpf(twist,.23*sin(stride+.33)*run+.26*lean_body-.19*hand*reach+.48*sweep+.18*shoulder_load,blend)
+	var phase = stride/TAU
+	var gait_weight = run*(1.-air)*(1.-shot_blend)
+	var chest_pose = cycle_pose(BOUND_CHEST if aerial_guard else (POWER_CHEST if center_build else SKIP_CHEST),phase)*gait_weight
+	var hand_keys = BOUND_HAND if aerial_guard else (POWER_HAND if center_build else SKIP_HAND)
+	twist = lerpf(twist,chest_pose.y+.26*lean_body-.19*hand*reach+.48*sweep+.18*shoulder_load,blend)
 	var plant_load = sin(PI*clampf(gather,0.,1.))
 	# Open the scoring shoulder on the rise, or square both shoulders over the base.
 	if aerial_guard:
@@ -340,14 +389,14 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 	else:
 		torso.rotation.y = twist
 	knee = lerpf(knee,air if drive else 0.,blend)
-	torso.rotation.z = lerpf(torso.rotation.z,-lean_body*.28,blend)
-	torso.rotation.x = lerpf(torso.rotation.x,-.33*air if fade else .05+.095*driving_weight+.22*run*travel.z+.21*dip-.11*air,blend)
+	torso.rotation.z = lerpf(torso.rotation.z,-lean_body*.28+chest_pose.z,blend)
+	torso.rotation.x = lerpf(torso.rotation.x,-.33*air if fade else .05+.095*driving_weight+chest_pose.x*travel.z+.21*dip-.11*air,blend)
 	torso.position.x = lean_body*(.148 if aerial_guard else (.101 if center_build else .135))
 	var low_stance = clampf(driving_weight*(1.-run)*(1.-absf(lean_body)),0.,1.)
 	torso.position.y = lerpf(torso.position.y,-.165*dip-.055*low_stance+.043*pow(sin(stride),2)*run+.012*sin(stride*.42)*run,blend)
 	for i in 2:
 		var d = i*2-1
-		var swing = sin(stride)*run*d*(1.16 if aerial_guard else (.69 if center_build else 1.))
+		var pump = cycle_pose(hand_keys,phase+.5*i)
 		# Feet sweep back during stance and recover above the court.
 		var cycle = fposmod(stride/TAU+.5*i,1.)
 		var stance = stance_fraction(speed,lateral)
@@ -361,9 +410,11 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		foot += travel*sweep*step_length(speed,lateral)*smoothstep(0.,1.1,speed)
 		if center_build:
 			foot.x += .052*d*(1.-.54*run)
-			foot.y -= .055*lift*run
+			foot.y -= .083*lift*run
+			foot.x += .05*d*lift*run
 		elif aerial_guard:
-			foot.y += .047*lift*run
+			foot.y += .115*lift*run
+			foot.z -= .11*sin(TAU*swing_time)*lift*run*travel.z
 		var lead = float(hand*d>0 if not wrong_foot else hand*d<0)
 		var tucked = Vector3(.21*d,.18+.13*lead,-.22+.41*lead)
 		if attack_pose:
@@ -411,16 +462,17 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		legs[i][2].rotation.x = .43*smoothstep(.115,.35,foot.y)*run+.54*air*(1.-lead)
 		legs[i][2].rotation.y = lerp_angle(legs[i][2].rotation.y,d*.09+side*.25+lean_body*.08,blend)
 		var shoulder = torso.transform*Vector3(.332*d,1.222,0)
-		var target = shoulder+Vector3(d*(.28+.22*dip),-.742+.19*run,.21-swing*(.51+.13*d))
+		var rest_arm = Vector3(d*(.28+.22*dip),-.742,.21)
+		var target = shoulder+rest_arm.lerp(Vector3(pump.x*d,pump.y,pump.z),gait_weight)
 		# The free arm shields the drive, then opens for balance in the air.
 		if control and not shooting:
-			target += Vector3(d*.09*absf(lean_body),.14*run+.16*dip,.19*run)
+			target += Vector3(d*.09*absf(lean_body),.16*dip,.04*run)
 			var shield = smoothstep(.15,.73,-d*shoulder_load)*(1.-reach)
-			target += Vector3(.06*d,.18,.12)*shield
+			target += Vector3(.06*d,.18,.12)*shield*(1.-.68*run)
 		if center_build:
 			target += Vector3(.092*d,.105,.084)
 		elif aerial_guard:
-			target += Vector3(.045*d,.13*run,.065*run)
+			target += Vector3(.045*d,.04*run,0.)
 		if defending and not control:
 			target = target.lerp(Vector3(.87*d,1.17+.12*run,.33),1.-follow)
 		if soaring and control and hand*d<0:
@@ -447,11 +499,9 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		if follow>0:
 			var extension = Vector3(.21*d,1.97,.46) if d*hand>0 else Vector3(.4*d,1.65,.54)
 			if aerial_guard and not drive:
-				extension.y += .19*weight
-				extension.z -= .11*weight
+				extension = Vector3(.16*d,2.16,.35) if weight>.5 else Vector3(.64*d,1.41,.25)
 			if center_build and not drive:
-				extension.x += .09*d
-				extension.y += .16*weight
+				extension = Vector3(.3*d,2.13,.46) if weight>.5 else Vector3(.42*d,1.95,.49)
 			if two_hands:
 				extension = Vector3(.235*d,1.97,.5)
 			elif drive and d*hand<0:

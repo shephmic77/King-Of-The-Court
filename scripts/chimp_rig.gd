@@ -6,6 +6,7 @@ var ids := {}
 var rest := {}
 const MODELS = ["res://assets/characters/chimpanzee/number20.glb","res://assets/characters/leopard.glb","res://assets/characters/gorilla.glb"]
 var athlete := 0
+var stride_reach := 0.0
 var tail_time := 0.
 var tail_sway := 0.
 func _ready():
@@ -17,6 +18,8 @@ func _ready():
 		var key = String(skeleton.get_bone_name(i))
 		ids[key] = i
 		rest[key] = skeleton.get_bone_global_rest(i)
+	skeleton.name = ["RiverGuard20","AlpineWing15","Silverback36"][athlete]
+	stride_reach = rest.Thigh_L.origin.distance_to(rest.Shin_L.origin)+rest.Shin_L.origin.distance_to(rest.Shoe_L.origin)-.002
 	if DisplayServer.get_name()=="headless":
 		return
 	# Scale the ink with the model so it remains thin in the game camera.
@@ -33,16 +36,11 @@ void fragment(){ ALBEDO=vec3(.017,.01,.018); }
 		for surface in m.mesh.get_surface_count():
 			var source = m.get_active_material(surface)
 			if source is StandardMaterial3D:
-				var mat = source.duplicate()
-				if athlete==1 and source.resource_name=="Coat":
-					mat.vertex_color_use_as_albedo = true
+				var mat = ShaderMaterial.new()
+				mat.shader = preload("res://scripts/athlete.gdshader")
+				mat.set_shader_parameter("pigment",source.albedo_color)
+				mat.set_shader_parameter("spotted",athlete==1 and source.resource_name=="Coat")
 				var face = source.resource_name.begins_with("Chimp") or source.resource_name in ["Face","Mark","Amber","Silver"]
-				mat.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY if face or source.resource_name in ["Espresso fur","Guard hair","Mesh charcoal","Graphite twill"] else BaseMaterial3D.DIFFUSE_TOON
-				mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-				mat.roughness = .83
-				mat.rim_enabled = true
-				mat.rim = .075 if face else (.18 if source.albedo_color.v<.48 else .08)
-				mat.rim_tint = .38
 				# Keep facial details crisp without double outlines around lids and teeth.
 				if not face and source.resource_name not in ["Guard hair","Sable"]:
 					mat.next_pass = ink
@@ -86,6 +84,7 @@ var frame_time := 0.
 func ankle_target(art,i,hip):
 	var shoe = art.legs[i][2]
 	var target = shoe.position/scale.x-Vector3(0,0,.075)
+	target.x += (2*i-1)*(rest.Shoe_L.origin.x-.175)
 	# Blender outsole bottom is 109 mm below the ankle. Protect the
 	# toe through pitch changes, particularly as gathers override the gait.
 	var pitch = shoe.rotation.x
@@ -136,14 +135,14 @@ func drive(art):
 	var angles = art.torso.rotation
 	var hips = Basis.from_euler(angles*Vector3(.28,.27,.33))
 	var chest = Basis.from_euler(angles)
-	var pelvis = Vector3(art.torso.position.x*.52,.77+art.torso.position.y,0)
+	var pelvis = Vector3(art.torso.position.x*.52,rest.Pelvis.origin.y+art.torso.position.y,0)
 	var feet = []
 	for i in 2:
-		var offset = hips*Vector3((2*i-1)*.124,.003,0)
+		var offset = hips*(rest["Thigh_L" if i else "Thigh_R"].origin-rest.Pelvis.origin)
 		var foot = ankle_target(art,i,pelvis+offset)
 		feet.append(foot)
 		var gap = Vector2(foot.x-pelvis.x-offset.x,foot.z-offset.z)
-		pelvis.y = minf(pelvis.y,foot.y+sqrt(.659*.659-gap.length_squared())-offset.y)
+		pelvis.y = minf(pelvis.y,foot.y+sqrt(maxf(0.,stride_reach*stride_reach-gap.length_squared()))-offset.y)
 	place("Pelvis",pelvis,hips)
 	if athlete==1:
 		tail_time += frame_time
@@ -156,25 +155,39 @@ func drive(art):
 			var ray = Vector3(sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch))
 			place("Tail"+str(j),root_pos,Basis(Quaternion(Vector3.FORWARD,ray)))
 			root_pos += ray*.073
-	var spine = pelvis+hips*Vector3(0,.2,0)
+	var spine = pelvis+hips*(rest.Chest.origin-rest.Pelvis.origin)
 	place("Chest",spine,chest)
 	var look = angles*Vector3(.35,.42,.53)
 	look.y += gaze
 	look.x -= chin
+	if athlete==2:
+		var neck = spine+chest*(rest.Nape.origin-rest.Chest.origin)
+		place("Nape",neck,chest.slerp(Basis.from_euler(look),.48))
 	place("Head",spine+chest*Vector3(0,.404 if athlete==2 else .377,.082 if athlete==2 else .066),Basis.from_euler(look))
 	for i in 2:
 		var d = 2*i-1
 		var suffix = "_L" if i else "_R"
 		var shoe = art.legs[i][2]
-		var leg = solve("Thigh"+suffix,"Shin"+suffix,"Shoe"+suffix,pelvis+hips*Vector3(d*.124,.003,0),feet[i],Vector3(.31*d,0,1))
+		var leg = solve("Thigh"+suffix,"Shin"+suffix,"Shoe"+suffix,pelvis+hips*(rest["Thigh"+suffix].origin-rest.Pelvis.origin),feet[i],Vector3(.31*d,0,1))
 		place("Shoe"+suffix,leg.origin,shoe.basis.orthonormalized())
 		art.paint.set_shader_parameter("left_shoe" if i else "right_shoe",to_global(leg.origin))
-		var shoulder = spine+chest*Vector3((.309 if athlete==2 else .249)*d,.32,.012)
+		var shoulder = spine+chest*(rest["Arm"+suffix].origin-rest.Chest.origin)
 		var palm = art.arms[i][2]
 		var palm_target = palm.position/scale.x
+		# The wing lifts and rotates the clavicle on overhead reach. The
+		# center protracts the shoulder girdle into two-handed catches.
+		if athlete!=0:
+			var key_clav = "Clavicle"+suffix
+			var socket = spine+chest*(rest[key_clav].origin-rest.Chest.origin)
+			var reach = chest.inverse()*(palm_target-shoulder)
+			var shrug = smoothstep(-.13,.62,reach.y)*(.32 if athlete==1 else .21)
+			var forward = smoothstep(.06,.73,reach.z)*(.19 if athlete==1 else .33)
+			var girdle = chest*Basis(Vector3.UP,-d*forward)*Basis(Vector3.BACK,d*shrug)
+			place(key_clav,socket,girdle)
+			shoulder = socket+girdle*(rest["Arm"+suffix].origin-rest[key_clav].origin)
 		var dir = (palm_target-shoulder).normalized()
 		var goal = palm_target-dir*.108
-		var pole = Vector3(.54*d,-.65,-.65)
+		var pole = Vector3([.54,.39,.86][athlete]*d,-.65,-.65)
 		var high = smoothstep(1.21,1.84,palm_target.y)
 		var support = maxf(art.shot_blend,high)
 		var shot_pole = Vector3(.18*d,-1.,.76) if d==art.shot_side else Vector3(.67*d,-1.,.31)

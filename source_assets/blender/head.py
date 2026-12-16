@@ -5,9 +5,9 @@ from mathutils import Vector
 
 def build_head():
     palette = dict(fur="211d1d",deep="141215",lit="342b28",mid="282122",
-                   skin="815035",glow="99613f",light="bd865b",shade="673924",
-                   socket="592e21",line="30191a",ear="91533c",white="956f50",
-                   iris="82431d",black="150e10",spark="fff6e1")
+                   skin="996345",glow="AF7551",light="bd865b",shade="673924",
+                   socket="592e21",line="30191a",ear="91533c",white="C39F77",
+                   iris="A8632B",black="150e10",spark="fff6e1")
     mats={}
     for key,h in palette.items():
         m=bpy.data.materials.new("Chimp • "+key)
@@ -86,7 +86,7 @@ def build_head():
          (1598,0,284,114,83),(1624,0,279,110,83),(1648,0,275,91,80),
          (1664,0,274,70,71),(1676,0,269,33,45)],40)
     def mouth(t):
-        return (t*97,365-37*t*t,1572+6*t*t+4*t**3,2.5-1.4*abs(t))
+        return (t*97,365-35*t*t,1572+8*t*t+7*t**3,3.1-1.6*abs(t))
     stroke("Mouth crease","line",[mouth(i/10) for i in range(-10,11)],1.2)
     loft("Nasal pad","skin",[(1642,0,339,8,16),(1652,0,341,29,20),(1666,0,344,49,23),
         (1678,0,341,50,23),(1690,0,333,34,19),(1704,0,310,19,19)],24)
@@ -115,6 +115,19 @@ def build_head():
         curve("Lid hood","skin",[(24,297,1726,2),(40,300,1733,7),(65,299,1737,9),(92,289,1734,9),(113,273,1724,2)])
         curve("Brow accent","shade",[(8,319,1755,1),(31,326,1759,3),(63,325,1764,5),(89,314,1769,4),(120,288,1765,2),(142,255,1752,.4)])
         curve("Cheek line","shade",[(64,282,1688,1),(93,274,1693,2),(119,257,1708,.5)])
+        # Layer the hairline back from the lifted brow, and taper into the ear.
+        for j in range(5):
+            x=99+j*11
+            curve("Temple sweep",["lit","mid","fur"][j%3],
+                  [(x,248-8*j,1780-6*j,2),(x+21,222-8*j,1802-9*j,10),
+                   (x+38,159-8*j,1823-11*j,17),(x+51,89-6*j,1827-11*j,12),
+                   (x+68,14-6*j,1807-12*j,1)],1.14)
+        curve("Brow highlight","glow",[(19,323,1769,1),(49,327,1772,3),
+              (82,316,1779,3),(115,293,1776,1)])
+        curve("Muzzle fold","shade",[(71,340,1635,1),(92,327,1614,2),
+              (99,322,1598,1.5),(103,315,1583,.4)])
+        curve("Jaw highlight","light",[(6,360,1559,.5),(36,358,1558,2.5),
+              (72,342,1560,.5)])
         # Ear shell with folded helix and bowl.
         rows=[]
         for scale,depth in [(.02,51),(.64,61),(.92,81),(1,103),(.94,122),(.81,134),(.68,128),(.55,110),(.39,103),(.11,102)]:

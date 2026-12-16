@@ -11,6 +11,7 @@ func _initialize():
 	for index in 3:
 		dt=1./60.
 		g.select_athlete(index)
+		check(g.art.skinned.skeleton.get_bone_count()==[23,38,26][index],"athlete bone count "+str(g.art.skinned.skeleton.get_bone_count()))
 		var side=1. if index==0 else -1.
 		g.reset()
 		check(g.hand==side,"default hand")

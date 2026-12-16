@@ -1,8 +1,8 @@
 """Additional guard and center meshes. Executed from build.py in bind space."""
 cat=species=='leopard'
-coat=mat('Coat','9F958B' if cat else '25242A')
-ash=mat('Silver','E9D7BC' if cat else '49474D')
-face_mat=mat('Face','D5C5A9' if cat else '585254')
+coat=mat('Coat','B6AA9D' if cat else '25242A')
+ash=mat('Silver','E9D7BC' if cat else '5C5D63')
+face_mat=mat('Face','EEDAB8' if cat else '706868')
 ink=mat('Mark','2A2626' if cat else '161519')
 eye=mat('Amber','F39F28' if cat else 'A96835')
 white=mat('Band','EFE4D2')
@@ -63,13 +63,28 @@ def line(name,m,pts,r,d=1):
     tube(name,[(x*d,-y,z) for x,y,z in pts],r,m,'Head',10)
 if cat:
     oval('Skull',coat,0,.103,1.682,.177,.189,.192)
-    oval('Chin',face_mat,0,.248,1.547,.114,.105,.074)
+    loft('Chin',[(1.453,0,-.29,.009,.018),(1.484,0,-.274,.074,.059),
+          (1.524,0,-.25,.115,.101),(1.566,0,-.248,.131,.117),
+          (1.6,0,-.223,.106,.093)],face_mat,'Head',16)
     oval('Bridge',ash,0,.266,1.689,.063,.067,.088)
     for d in (-1,1):
         oval('Ear',ink,.139*d,.056,1.809,.071,.054,.085)
         oval('Ear lining',ash,.14*d,.083,1.807,.052,.04,.064)
         for j in range(3):
             line('Ruff',face_mat if j else coat,[(.073,.193,1.699-j*.047),(.145,.171,1.669-j*.046),(.27-j*.016,.049,1.69-j*.081)],[.046,.078,.002],d)
+        # Swept cheek blades with contrasting planes under the eyes.
+        for j in range(2):
+            line('Cheek blade',ash if j else face_mat,
+                 [(.073,.258,1.666-.05*j),(.137,.235,1.655-.06*j),
+                  (.183,.18,1.651-.084*j),(.252-.019*j,.103,1.617-.09*j)],
+                 [.018,.05,.034,.001],d)
+        line('Tear mark',ink,[(.036,.299,1.705),(.056,.299,1.678),(.119,.276,1.662)],
+             [.009,.009,.001],d)
+        line('Ear rim',coat,[(.08,.107,1.796),(.115,.107,1.874),(.189,.1,1.874),
+                            (.208,.072,1.822),(.17,.084,1.773)],[.01,.017,.016,.011,.005],d)
+        oval('Eye glint',white,.063*d,.322,1.72,.004,.002,.004)
+        line('Upper lid',ink,[(.02,.304,1.706),(.047,.322,1.72),(.093,.312,1.734),
+                              (.145,.238,1.744)],[.001,.006,.009,.002],d)
         oval('Whisker pads',face_mat,.06*d,.296,1.606,.093,.09,.069)
         line('Eye mask',ink,[(.018,.292,1.717),(.064,.282,1.708),(.112,.25,1.727),(.165,.174,1.74)],[.009,.037,.031,.002],d)
         oval('Iris',eye,.071*d,.307,1.713,.026,.011,.019)
@@ -103,6 +118,24 @@ else:
         h=1.947-.003*j*j
         line('Crest',coat if j%3 else ash,[(x,.19,h-.072),(x,.098,h+.016),(x-.018,-.02,h+.093+.009*sin(j*3))],[.027,.049,.001])
     for d in (-1,1):
+        # Low temples, wide masseter and silver chin fringe.
+        oval('Masseter',ash,.123*d,.201,1.589,.083,.112,.119)
+        line('Lower lid',face_mat,[(.04,.313,1.725),(.075,.322,1.712),
+              (.122,.304,1.718),(.155,.265,1.742)],[.004,.012,.011,.003],d)
+        line('Nasal fold',coat,[(.068,.383,1.675),(.107,.357,1.65),
+              (.14,.342,1.613),(.153,.31,1.569)],[.001,.006,.005,.001],d)
+        line('Lip',ash,[(0,.397,1.593),(.064,.39,1.594),(.125,.353,1.573)],
+             [.008,.014,.002],d)
+        oval('Eye glint',white,.074*d,.342,1.744,.004,.002,.004)
+        for j in range(6):
+            x=.012+j*.021
+            line('Jaw fringe',ash if j%3 else coat,[(x,.32-.006*j,1.531),
+                  (x,.305-.006*j,1.466+.006*j),(x+.009,.232,1.405+.01*j+.006*sin(j))],
+                 [.019,.027,.002],d)
+        for j in range(4):
+            tube('Trap fringe',[(d*(.24+.026*j),.03,1.466-.01*j),
+                 (d*(.33+.027*j),.042,1.432-.01*j),(d*(.411+.021*j),.07,1.358-.019*j)],
+                 [.014,.042,.001],ash if j<2 else coat,'Chest',10)
         oval('Ear',ash,d*.224,.089,1.701,.046,.039,.061)
         oval('Ear well',ink,d*.241,.119,1.703,.024,.014,.037)
         oval('Eye socket',ink,d*.084,.262,1.741,.077,.063,.048)

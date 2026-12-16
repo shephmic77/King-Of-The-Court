@@ -1,4 +1,5 @@
 extends Node3D
+const Tracks = preload('res://scripts/signature_motion.gd')
 
 @export var use_blender_model := true
 @export_group("Movement")
@@ -1160,7 +1161,11 @@ func update_dunk(dt):
 			local.x *= .79
 			local.y -= .145*sin(PI*clampf(t/.24,0.,1.))
 			high.y += .08
-		var lifted = player.to_global(local.lerp(high,rise_mix))
+		var path = local.lerp(high,rise_mix)
+		if dunk_kind==["Left hand","Tomahawk","Power slam"][athlete]:
+			var signature = Tracks.pose(Tracks.FINISH[athlete],t/.435,hand)
+			path = path.lerp(signature,smoothstep(.0,.13,t))
+		var lifted = player.to_global(path)
 		# Keep the ball on the approach side of the hoop until above the iron.
 		var radial = Vector3(lifted.x,0,lifted.z-RIM.z)
 		if t>.13:
@@ -1228,14 +1233,10 @@ func animate_player(dt):
 		stance_weight = move_toward(stance_weight,1. if Input.is_action_pressed("face_up") else 0.,dt*9.)
 		var stance = stance_weight
 		dip += stance*.37
-		var local = Vector3((.75+.06*stance+.085*sin(bounce*1.37))*hand,.18+(.79+.095*sin(clock*3.)-.13*stance-.09*pace)*h,.39+.13*h+pace*(.4-.17*h))
-		if athlete==1:
-			local.x += hand*.085*pace*sin(bounce*2.)
-			local.z += .085*pace*h
-			local.y += .085*h
-		elif athlete==2:
-			local.x += hand*.083
-			local.y -= .11*h
+		var local = Tracks.pose(Tracks.BOUNCE[athlete],cycle,hand)
+		local.x += (.06*stance+.045*sin(bounce*1.37))*hand
+		local.y = RADIUS+maxf(0.,(.79+.075*sin(clock*3.)-.13*stance-.09*pace)*local.y)
+		local.z += pace*(.31-.16*h)
 		if recovery_time>0.:
 			recovery_time = maxf(0.,recovery_time-dt)
 			var mix = smoothstep(0.,1.,1.-recovery_time/recovery_duration)
@@ -1318,6 +1319,11 @@ func animate_player(dt):
 				local.y = RADIUS+(local.y-RADIUS)*.85
 				local.z += .11*low if trick!="wrap" else -.07*low
 				local.x += .055*side
+			if trick=="cross":
+				local = Tracks.pose(Tracks.CROSS[athlete],phase,hand)
+				local.y = RADIUS+maxf(local.y,.6*absf(cos(PI*phase)))
+				side = clampf(local.x/.42,-1.,1.)
+				lean = hand*sin(TAU*phase)*[1.02,.74,.49][athlete]
 			var pickup = .31 if origin.y<.55 else .225
 			local = receive_ball(origin,local,phase*handle_duration(trick),pickup*handle_duration(trick))
 			# Short floor contact at either end of a fast bounce.
@@ -1340,26 +1346,23 @@ func animate_player(dt):
 			pocket = Vector3(-.49*hand,.72,.62)
 			dip += .32*sin(PI*clampf(charge/.45,0,1))
 		var extension = smoothstep(.17,ideal,charge)
-		if not post_shot and finish.kind=="":
-			if athlete==Athlete.LEOPARD:
-				# Dip at the right hip, rise along the shooting shoulder and snap late.
-				var load_ball = smoothstep(.14,.39,charge)
-				pocket = Vector3(-.38,.84,.58).lerp(Vector3(-.29,1.69,.46),load_ball)
-				extension = smoothstep(.395,ideal,charge)
-				lean -= .23*sin(PI*clampf(charge/ideal,0.,1.))
-			elif athlete==Athlete.GORILLA:
-				pocket = Vector3(-.08,.94,.74).lerp(Vector3(-.13,1.44,.68),smoothstep(.12,.36,charge))
-				extension = smoothstep(.335,ideal,charge)
-				reach = smoothstep(.02,.18,charge)*(1.-smoothstep(.53,.65,charge))
+		var jumper = not post_shot and finish.kind==""
+		if jumper:
+			var shot_phase = clampf(charge/ideal,0.,1.)
+			pocket = Tracks.pose(Tracks.SHOT[athlete],shot_phase,hand)
+			extension = smoothstep(.76,1.,shot_phase)
+			dip = [ .79,.61,.94 ][athlete]*sin(PI*clampf(shot_phase/[.61,.49,.7][athlete],0.,1.))
+			lean = hand*[.43,.25,.07][athlete]*sin(PI*shot_phase)
+			reach *= 1.-smoothstep([.52,.68,.81][athlete],1.,shot_phase)
 		if finish.kind!="":
 			pocket = finish.pocket(charge)
 			extension = finish.reach
 			dip = .89*absf(sin(TAU*minf(charge/finish.plant,1.)))
 			lean = clampf(finish.turn*1.15,-1.32,1.32)
-		if athlete==Athlete.LEOPARD:
+		if not jumper and athlete==Athlete.LEOPARD:
 			pocket.y += .16*sin(PI*clampf(charge/.47,0.,1.))
 			pocket.z += .075*(1.-extension)
-		elif athlete==Athlete.GORILLA:
+		elif not jumper and athlete==Athlete.GORILLA:
 			pocket.x *= .81
 			pocket.z += .09
 			dip += .24*sin(PI*clampf(charge/.38,0.,1.))
