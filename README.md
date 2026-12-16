@@ -18,11 +18,11 @@ Run the automated sprint, shot and reset sequence with the following command.
 
 ## Movement and finishing experiments
 
-Q crosses to the other hand. E wraps behind the back. C hesitates and bursts in your movement direction. Queue one move during another. Space gathers immediately out of a dribble. Hold and release in green. Begin while moving away for a fadeaway, sideways for a leaning jumper or toward the hoop for a pull-up, floater or driving layup as distance decreases. Start inside 5.45 units with forward momentum for the layup.
+Q crosses to the other hand. E wraps behind the back. C hesitates and bursts in your movement direction. Queue one move during another. Space gathers immediately out of a dribble. Hold and release in green. Begin while moving away for a fadeaway, sideways for a leaning jumper or toward the hoop for a pull-up, floater or driving layup as distance decreases. Start inside 5.05 units with forward momentum for the layup.
 
-F or Y/Triangle requests an assisted layup within 5.45 units, even at full sprint. Press G inside the small semicircle for an intentional keyboard dunk.
+F or Y/Triangle requests an assisted layup within 5.05 units, even at full sprint. Press G inside the small semicircle for an intentional keyboard dunk.
 
-Try a crossover immediately before finishing from 1.55–5.45 units for the Eurostep. A recent hesitation cues the wrong-foot takeoff. Approach across the baseline for a reverse, from a diagonal for a high arc or inside hand, slowly for a scoop. The angle and pace also select off-balance, long-stride and reaching finishes. Inside 1.23 units the chimp steps out from below the cylinder before releasing. You can still miss with poor timing.
+Try a crossover immediately before finishing from 1.55–5.05 units for the Eurostep. A recent hesitation cues the wrong-foot takeoff. Approach across the baseline for a reverse, from a diagonal for a high arc or inside hand, slowly for a scoop. The angle and pace also select off-balance, long-stride and reaching finishes. Inside 1.23 units the chimp steps out from below the cylinder before releasing. You can still miss with poor timing.
 
 Additional checks use the same --script command with tests/gameplay/finishes.gd, combo.gd and moves.gd. Run moves.gd with graphics to refresh the pose sheet.
 
@@ -60,19 +60,19 @@ Return the stick to center between flicks. Repeat a side or up flick while the f
 | Up twice | Stutter drive | Delayed scoop | C twice |
 | Side twice | Double crossover | Split Euro | Q twice |
 
-Within 5.45 court units, hold RS straight down during the move or just after it, then center in green. Start the hold within about 0.45 seconds of the move ending to allow for the 150 ms shot threshold. Space also works. A single side flick sets up the standard Eurostep beyond 1.55 units and a single up flick sets up a wrong-foot finish. Inside 1.23 units the under-rim safety step takes priority. Hold sprint on a controller while starting the linked shot to assist its release.
+Within 5.05 court units, hold RS straight down during the move or just after it, for an assisted moving finish. Start the hold within about 0.45 seconds of the move ending to allow for the 150 ms shot threshold. Space also works. A single side flick sets up the standard Eurostep beyond 1.55 units and a single up flick sets up a wrong-foot finish. Inside 1.23 units the under-rim safety step takes priority. Hold sprint on a controller while starting the linked shot to assist its release.
 
 Run tests/gameplay/handles.gd with the Godot --script option to check the four chains at 60 and 120 simulation steps per second. With rendering enabled it produces development/screenshots/handles.png in the table order.
 
 ## Chaining and finishing
 
-Flick RS and return to center, then flick again during the move. One follow-up can wait for the receiving hand. Hold RS down to gather directly out of a dribble and release in green. For a left-hand dunk, hold sprint and RS left inside the semicircle. Recent signature moves favor their linked layups.
+Flick RS and return to center, then flick again during the move. One follow-up can wait for the receiving hand. Hold RS down while moving in range for an assisted finish. For a left-hand dunk, hold sprint and RS left inside the semicircle. Recent signature moves favor their linked layups.
 
 Run tests/gameplay/routes.gd and tests/gameplay/plants.gd headlessly to check controller routes and planted-foot drift at 60 and 120 Hz.
 
 ## Choose a finish with the right stick
 
-Within 6.25 units of the hoop, flick and recenter in under 150 ms to dribble. Hold a direction for 150 ms to select an assisted finish. Dunks require the highlighted semicircle in front of the rim, within 1.5 units. Hold sprint (RT/R2) or click and hold R3 with the direction. The game checks the player’s center when the hold registers. Outside the semicircle the same input selects a layup. Straight down retains the existing timed shot and contextual finish controls.
+Within 5.05 units of the hoop, flick and recenter in under 150 ms to dribble. Hold a direction for 150 ms to select an assisted finish. Dunks require the highlighted semicircle in front of the rim, within 1.5 units. Hold sprint (RT/R2) or click and hold R3 with the direction. The game checks the player’s center when the hold registers. Outside the semicircle the same input selects a layup. Straight down uses the chimp zone rules below.
 
 | RS hold | Layup | Inside arc with sprint or R3 |
 | --- | --- | --- |
@@ -84,6 +84,16 @@ Within 6.25 units of the hoop, flick and recenter in under 150 ms to dribble. Ho
 | ↙ | Reverse | Clutch |
 | ↘ | Delayed scoop | Clutch |
 
-For layups inside 1.23 units, the under-rim step takes priority. Dunks use a setup step if the approach is too close or too wide. These selections assist release timing. For a manually timed shot, hold straight down and center in green. The high-arc layup replaces the bank shot.
+For layups inside 1.23 units, the under-rim step takes priority. Dunks use a setup step if the approach is too close or too wide. These selections assist release timing. Use X/Square for manual release timing. The high-arc layup replaces the bank shot.
 
 Run tests/gameplay/selection.gd headlessly to check the direction mapping, clean makes and ball clearance at 60 and 120 Hz. In graphical mode the same script renders development/screenshots/dunks.png.
+
+## Chimp finish zones
+
+The player ring matches the active band. Start moving and hold RS down for 150 ms. A quick downward flick still steps back. Sprint alone never requests a dunk.
+
+- Green semicircle within 1.5 units in front of the hoop. Sprint with RT/R2 at speed and hold RS down for a left-hand dunk. Existing directional dunk choices remain available.
+- Light blue through 3.55 units. Use the full moving layup package, with a safety step under the rim.
+- Dark blue through 5.05 units. Moving finishes use Eurostep, split Euro, scoop or delayed scoop. The starting band governs a straight-down hold even when the player crosses a line.
+
+Radii are estimates from the court sketch. The chimp brakes into the plant and looks up toward the hoop. See development/screenshots/zones.png for rendered sequences.

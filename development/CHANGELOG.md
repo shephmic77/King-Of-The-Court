@@ -15,3 +15,13 @@ Expanded the floor and paint, added seven directional layup selections and five 
 The chimp defaults to layups at every speed. Dunks require R3 plus direction or G on keyboard.
 Start driving layups at 5.45 units and directional RS layups at 6.25. Carry momentum through longer gathers.
 Added perspective tracking, a compact score and streak display, articulated fingers, court details, wider Eurosteps, stronger dribble poses and a restricted dunk semicircle. Added a deterministic 60 fps showcase with slow-motion gathers.
+
+## Chimp finish zones
+
+The player ring matches the active band. Start moving and hold RS down for 150 ms. A quick downward flick still steps back. Sprint alone never requests a dunk.
+
+- Green semicircle within 1.5 units in front of the hoop. Sprint with RT/R2 at speed and hold RS down for a left-hand dunk. Existing directional dunk choices remain available.
+- Light blue through 3.55 units. Use the full moving layup package, with a safety step under the rim.
+- Dark blue through 5.05 units. Moving finishes use Eurostep, split Euro, scoop or delayed scoop. The starting band governs a straight-down hold even when the player crosses a line.
+
+Radii are estimates from the court sketch. The chimp brakes into the plant and looks up toward the hoop. See development/screenshots/zones.png for rendered sequences.

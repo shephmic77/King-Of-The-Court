@@ -51,7 +51,13 @@ var marker := ColorRect.new()
 
 @export_group("Ball handling")
 @export var cut_speed := 6.3
-const DUNK_RADIUS := 1.5
+const ChimpZones = preload("res://scripts/chimp_zones.gd")
+const Zone = ChimpZones.Zone
+const DUNK_RADIUS = ChimpZones.GREEN_RADIUS
+var gesture_zone = Zone.OUT
+var green_hold := false
+var green_start := Vector3.ZERO
+var held_zone = Zone.OUT
 var finish = preload("res://scripts/finishing.gd").new()
 var automatic := false
 const MOVE_NAMES = {"cross":"Crossover","wrap":"Behind the back","hesitate":"Hesitation","stepback":"Step back","inout":"In and out","scissor":"Scissor cross","stutter":"Stutter drive","double":"Double crossover"}
@@ -90,7 +96,7 @@ var rise := 0.
 var launched := false
 var pickup_buffer := 0.
 @export var fade_speed := 2.65
-@export var driving_range := 5.45
+const driving_range = ChimpZones.DARK_RADIUS
 @export var jump_gravity := 18.
 
 var controls = preload("res://scripts/controller.gd").new()
@@ -153,6 +159,8 @@ func _ready():
 	add_child(art)
 	ball = art.build(RIM,camera_angle)
 	art.paint.set_shader_parameter("dunk_radius",DUNK_RADIUS)
+	art.paint.set_shader_parameter("light_radius",ChimpZones.LIGHT_RADIUS)
+	art.paint.set_shader_parameter("dark_radius",ChimpZones.DARK_RADIUS)
 	add_child(player)
 	art.chimp(player,use_blender_model)
 	shadow = art.shape(art,"442c28",Vector3.ZERO,Vector3(.42,.008,.42),true)
@@ -197,6 +205,9 @@ var square_time := 0.
 var stick_release := false
 
 func reset():
+	gesture_zone = Zone.OUT
+	green_hold = false
+	held_zone = Zone.OUT
 	finish.kind = ""
 	automatic = false
 	pickup_buffer = 0.
@@ -256,7 +267,21 @@ func _physics_process(dt):
 		if not (state==State.GATHER and stick_release):
 			controls.reset_stick()
 	if not paused:
-		flick = controls.flick(dt,state==State.DRIBBLE and not posting and dunk<0. and distance()<=stick_finish_range())
+		var free = state==State.DRIBBLE and not posting and dunk<0.
+		flick = controls.flick(dt,free and distance()<=stick_finish_range())
+		held_zone = Zone.OUT
+		if controls.pending!=Vector2.ZERO:
+			gesture_zone = ChimpZones.at(player.position,RIM) if free else Zone.OUT
+			green_hold = false
+		if free and gesture_zone==Zone.GREEN and (controls.down_time>0. or controls.pending.y>.7):
+			if in_dunk_zone() and Input.is_action_pressed("sprint") and velocity.length()>=ChimpZones.SPRINT_MIN:
+				green_hold = true
+				green_start = player.position
+		if flick in ["shoot","finish"]:
+			held_zone = gesture_zone
+		elif controls.armed or not free:
+			green_hold = false
+			gesture_zone = Zone.OUT
 		square_time = maxf(0,square_time-dt)
 		if trigger_post and post_action.is_empty() and not Input.is_action_pressed("hold_post"):
 			trigger_post = false
@@ -325,12 +350,14 @@ func display():
 	if state == State.GATHER:
 		text = (finish.kind if finish.kind!="" else style)+("   /   Finish" if automatic else "   /   Release in green")
 	if not paused and controls.using_pad and state==State.DRIBBLE and not posting:
-		if distance()<=stick_finish_range():
+		if distance()<=driving_range:
 			previous_hint = true
-			if dunk_requested():
-				info.text = "Hold RS to dunk     ↑ Two hands     ← Left     → Right     ↖ ↗ Windmill     ↙ ↘ Clutch     •     Flick to dribble"
+			if in_dunk_zone():
+				info.text = "GREEN     Sprint + hold RS ↓   Dunk     •     ↑ Two hands     ← → One hand     ↖ ↗ Windmill     ↙ ↘ Clutch"
+			elif distance()>ChimpZones.LIGHT_RADIUS:
+				info.text = "DEEP BLUE     Moving finish   /   Eurostep or scoop     •     Hold RS ↓ to gather"
 			else:
-				info.text = "Hold RS   ↑ Stride    ← Scoop    → Inside    ↖ ↗ Euro    ↙ Reverse    ↘ Delay     •     RT/R2 + RS inside arc"
+				info.text = "LIGHT BLUE     Moving layup     ↑ Stride     ← Scoop     → Inside     ↖ ↗ Euro     ↙ Reverse     ↘ Delay"
 		elif previous_hint:
 			previous_hint = false
 			prompts(true)
@@ -341,14 +368,14 @@ func display():
 	hud.update_score(makes,attempts,text,clock)
 
 func in_dunk_zone():
-	return player.position.z>=RIM.z and distance()<=DUNK_RADIUS
+	return ChimpZones.at(player.position,RIM)==Zone.GREEN
 
 func dunk_requested():
 	return in_dunk_zone() and (Input.is_action_pressed("force_dunk") or Input.is_action_pressed("sprint"))
 
 func stick_finish_range():
-	# Allow for the distance covered while distinguishing a hold from a flick.
-	return driving_range+.8
+	# Match the painted outside edge.
+	return driving_range
 
 func distance():
 	return Vector2(player.position.x,player.position.z-RIM.z).length()
@@ -366,6 +393,10 @@ func move(direction: Vector3, sprint: bool, dt: float):
 		var axis = direction.normalized()
 		var slip = velocity.slide(axis)
 		velocity -= slip*(1.-exp(-dt*6.))*smoothstep(.26,.91,slip.length()/speed)
+	if green_hold and Input.is_action_pressed("sprint") and state==State.DRIBBLE:
+		# Load the plant during the hold instead of running under the board.
+		speed *= smoothstep(.65,1.58,distance())
+		response = maxf(response,58.)
 	velocity = velocity.move_toward(direction*speed,response*dt)
 	player.position += velocity*dt
 	player.position.x = clampf(player.position.x,-SIDELINE,SIDELINE)
@@ -554,6 +585,11 @@ func handle(dir,dt):
 	if Input.is_action_just_pressed("power_finish") and in_dunk_zone():
 		start_dunk()
 		return
+	if flick=="shoot" and green_hold and Input.is_action_pressed("sprint"):
+		# If the runner cleared the baseline during the hold, use the final
+		# legal plant to orient the takeoff without teleporting the player.
+		start_dunk("Left hand",-1.,true)
+		return
 	if flick=="finish":
 		var axis = controls.finish_axis
 		var diagonal = absf(axis.x)>.41 and absf(axis.y)>.41
@@ -598,6 +634,9 @@ func handle(dir,dt):
 		feedback = "Drive closer to finish"
 	var drive = velocity.dot(Vector3(-player.position.x,0,RIM.z-player.position.z).normalized())
 	var linked = link_time>0. and recent_move in COUNTERS
+	if shoot and velocity.length()>=ChimpZones.MOVE_MIN and (distance()<=driving_range or held_zone!=Zone.OUT):
+		start_layup(pick_finish(drive),turbo_finish() or stick_release)
+		return
 	if shoot and stick_release and distance()<=driving_range and (recent_cut>0. or recent_hesi>0.):
 		start_layup(pick_finish(drive),turbo_finish())
 		return
@@ -680,6 +719,9 @@ func pick_finish(drive):
 	return "Long stride" if drive>5. else "Left extension"
 
 func start_layup(kind,auto):
+	var zone = held_zone if held_zone!=Zone.OUT else ChimpZones.at(player.position,RIM)
+	if zone==Zone.DARK:
+		kind = ChimpZones.outer_finish(kind,recent_cut>0.,velocity.normalized().dot(player.basis.x))
 	link_time = 0.
 	trick = ""
 	queued = ""
@@ -804,8 +846,8 @@ func step_layup(dt):
 			rise = 0.
 			velocity *= .4
 
-func start_dunk(kind="Left hand",axis=-1.):
-	if not in_dunk_zone():
+func start_dunk(kind="Left hand",axis=-1.,from_hold=false):
+	if not in_dunk_zone() and not (from_hold and green_hold):
 		start_layup("Long stride",true)
 		return
 	dunk_kind = kind
@@ -819,7 +861,7 @@ func start_dunk(kind="Left hand",axis=-1.):
 	dunk_entry = velocity.limit_length(sprint_speed)
 	dunk_from = player.to_local(ball.position)
 	var base = Vector3(0,0,RIM.z)
-	var away = player.position-base
+	var away = (green_start if from_hold else player.position)-base
 	dunk_out = Vector3(away.x,0,maxf(.76,away.z)).normalized()
 	if dunk_out.z<.74:
 		dunk_out = Vector3(signf(dunk_out.x)*.66,0,.752).normalized()
@@ -1067,12 +1109,17 @@ func animate_player(dt):
 	if art.skinned:
 		var look = player.to_local(RIM)
 		var gaze = clampf(atan2(look.x,look.z),-.52,.52) if look.z>0. else 0.
+		var elevation = atan2(maxf(0.,RIM.y-player.position.y-1.58),maxf(.3,distance()))
+		var focus = smoothstep(.05,.85,look.normalized().z)
+		art.skinned.chin = lerpf(art.skinned.chin,minf(.39,elevation*.53)*focus,1.-exp(-9.*dt) if dt>0. else 1.)
 		art.skinned.gaze = lerpf(art.skinned.gaze,gaze,1.-exp(-12.*dt) if dt>0. else 1.)
 	art.pose(dt,player.basis.inverse()*gait,stride,lean,dip,air,reach,side,player.to_local(ball.position),state<=State.GATHER,follow,launched and style=="Fadeaway",(launched and style=="Driving layup") or dunk>=0)
 
 	ground.position = Vector3(player.position.x,.035,player.position.z)
 	art.atmosphere(dt,clock,player.position,pace)
-	art.paint.set_shader_parameter("dunk_ready",in_dunk_zone() and dunk<0. and state==State.DRIBBLE and not posting)
+	var zone = ChimpZones.at(player.position,RIM) if dunk<0. and state==State.DRIBBLE and not posting else Zone.OUT
+	art.paint.set_shader_parameter("active_zone",zone)
+	art.locator.material_override.albedo_color = ChimpZones.COLORS[zone]
 	if state==State.DRIBBLE and dunk<0:
 		ball.rotate_x(-dt*(speed*1.7+1.4))
 	framing.track(art.camera,camera_home,player.position,gait,ball.position,state>=State.FLIGHT,dt)

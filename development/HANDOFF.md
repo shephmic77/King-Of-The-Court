@@ -12,3 +12,13 @@ The playable bounds now span 18.3 by 12.85 units. The painted key is 6.4 by 6.75
 Sprint no longer triggers a dunk. Selection tests sprint through the layups and use R3 without sprint for dunks.
 Layup range now reaches the free-throw line. The selection suite covers 266 attempts, including longer RS layups. Intentional dunk range stays unchanged.
 Current build uses a 23-bone rig and a perspective camera. Sprint plus a directional RS hold and R3 plus direction dunk only in the front semicircle of radius 1.5. The zone lights up when available. Outside it both inputs select layups. The framing test checks 1,398 samples and moving sprint attempts. The selection test covers 322 assisted attempts. Physical pad feel and rapid changes of direction remain playtest targets.
+
+## Chimp finish zones
+
+The player ring matches the active band. Start moving and hold RS down for 150 ms. A quick downward flick still steps back. Sprint alone never requests a dunk.
+
+- Green semicircle within 1.5 units in front of the hoop. Sprint with RT/R2 at speed and hold RS down for a left-hand dunk. Existing directional dunk choices remain available.
+- Light blue through 3.55 units. Use the full moving layup package, with a safety step under the rim.
+- Dark blue through 5.05 units. Moving finishes use Eurostep, split Euro, scoop or delayed scoop. The starting band governs a straight-down hold even when the player crosses a line.
+
+Radii are estimates from the court sketch. The chimp brakes into the plant and looks up toward the hoop. See development/screenshots/zones.png for rendered sequences.

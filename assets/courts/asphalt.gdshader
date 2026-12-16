@@ -1,7 +1,9 @@
 shader_type spatial;
 render_mode specular_disabled;
 uniform float dunk_radius = 1.5;
-uniform bool dunk_ready = false;
+uniform float light_radius = 3.55;
+uniform float dark_radius = 5.05;
+uniform int active_zone = 0;
 varying vec2 court;
 void vertex(){court=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;}
 float hash(vec2 p){
@@ -62,13 +64,23 @@ void fragment(){
 	color*=mix(vec3(1.),vec3(.61,.66,.76),leaf);
 	color*=.73+.35*mottled+.09*grain;
 	color*=1.-.25*smoothstep(.0,1.3,bound);
-	if(p.y>=-4.25){
-		float halo = 1.-smoothstep(.0,.19,abs(radius-dunk_radius));
-		color=mix(color,vec3(.88,.45,.08),halo*.1);
-		if(dunk_ready){
-			color=mix(color,vec3(.95,.44,.04),.47*float(radius<dunk_radius));
-			EMISSION=vec3(1.,.54,.06)*halo*(.85+.15*sin(TIME*9.));
-		}
+	if(court.y>=-5.35 && radius<dark_radius+.12){
+		bool front=court.y>=-4.25;
+		int band=(front && radius<=dunk_radius)?3:(radius<=light_radius?2:1);
+		vec3 green=vec3(.22,.94,.13);
+		vec3 cyan=vec3(.08,.72,1.);
+		vec3 blue=vec3(.055,.16,.95);
+		vec3 tint=band==3?green:(band==2?cyan:blue);
+		float aa=max(fwidth(radius),.008);
+		float d=abs(radius-dark_radius);
+		vec3 ink=blue;
+		if(abs(radius-light_radius)<d){d=abs(radius-light_radius);ink=cyan;}
+		if(front && abs(radius-dunk_radius)<d){d=abs(radius-dunk_radius);ink=green;}
+		float edge_mask=1.-smoothstep(.018,.018+aa,d);
+		float lit=float(active_zone==band && radius<=dark_radius);
+		color=mix(color,tint,.14*lit);
+		color=mix(color,ink,edge_mask*.56*wear);
+		EMISSION=ink*edge_mask*.16+tint*lit*.035;
 	}
 	ALBEDO=color;
 	ROUGHNESS=1.;

@@ -76,7 +76,10 @@ func play(pos,row,slam,chain=false):
 	total+=1
 	lowest=minf(lowest,clearance)
 	board=minf(board,glass)
-	if expected!=actual or g.makes<=made or clearance<0. or glass<0. or hit:
+	var matches = actual==expected
+	if near_start>3.55:
+		matches = g.dunk<0 and actual in ["Eurostep","Split Euro","Scoop","Delayed scoop"]
+	if not matches or g.makes<=made or clearance<0. or glass<0. or hit:
 		if failures<12: print("FAIL ",pos," ",expected," got ",actual," iron ",clearance," glass ",glass," hit ",hit)
 		failures+=1
 
@@ -105,10 +108,10 @@ func _initialize():
 				play(Vector3(0,0,-2.74),row,true)
 				play(Vector3(0,0,-2.76),row,true)
 				play(Vector3(0,0,-4.33),row,true)
-				play(Vector3(0,0,1.95),row,false)
+				play(Vector3(0,0,.76),row,false)
 				play(Vector3(0,0,.6),row,false,true)
 				play(Vector3(0,0,.6),row,true,true)
-			for pos in [Vector3(0,0,-4.25),Vector3(.13,0,-5.13),Vector3(0,0,-2.92),Vector3(0,0,1.08),Vector3(-2.4,0,-4.78),Vector3(2.4,0,-4.78),Vector3(-3.,0,-1.4),Vector3(3.,0,-1.4)]:
+			for pos in [Vector3(0,0,-4.25),Vector3(.13,0,-5.13),Vector3(0,0,-2.92),Vector3(0,0,-1.08),Vector3(-2.4,0,-4.78),Vector3(2.4,0,-4.78),Vector3(-3.,0,-1.4),Vector3(3.,0,-1.4)]:
 				for row in PICKS:
 					play(pos,row,false)
 					play(pos,row,true)

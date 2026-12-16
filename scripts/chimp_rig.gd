@@ -100,6 +100,7 @@ func ankle_target(art,i,hip):
 	return target
 
 var gaze := 0.
+var chin := 0.
 
 func drive(art):
 	var angles = art.torso.rotation
@@ -118,6 +119,7 @@ func drive(art):
 	place("Chest",spine,chest)
 	var look = angles*Vector3(.35,.42,.53)
 	look.y += gaze
+	look.x -= chin
 	place("Head",spine+chest*Vector3(0,.377,.066),Basis.from_euler(look))
 	for i in 2:
 		var d = 2*i-1
