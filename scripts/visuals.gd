@@ -31,7 +31,7 @@ var paint: ShaderMaterial
 func surroundings():
 	var mural = MeshInstance3D.new()
 	mural.mesh = QuadMesh.new()
-	mural.mesh.size = Vector2(36.,10.1)
+	mural.mesh.size = Vector2(44.,12.35)
 	mural.material_override = StandardMaterial3D.new()
 	mural.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mural.material_override.albedo_texture = preload("res://assets/courts/gorge.png")
@@ -41,7 +41,8 @@ func surroundings():
 	mural.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mural)
 	mural.basis = camera.basis
-	mural.position = Vector3(0,-.06,-6.75)+camera.basis.y*5.05
+	mural.position = Vector3(0,-3.62,-13.5)+camera.basis.y*6.175
+	preload("res://scripts/riverside.gd").new().build(self)
 	var court = shape(self,"705365",Vector3(0,-.055,3.25),Vector3(44,.11,22))
 	court.material_override = ShaderMaterial.new()
 	paint = court.material_override
@@ -52,17 +53,12 @@ func surroundings():
 		for i in 2:
 			var origin = Vector3(d*10.46,0,-4.65+3.45*i)
 			for rail in 2:
-				shape(self,"96502a",origin+Vector3(.265*d,.735+.19*rail,0),Vector3(.075,.16,2.9))
+				shape(self,"804529",origin+Vector3(.265*d,.735+.19*rail,0),Vector3(.075,.16,2.9))
 			for brace in [-1,1]:
 				shape(self,"453029",origin+Vector3(.24*d,.57,brace*1.06),Vector3(.094,.85,.12))
 			for end in [-1,1]:
 				shape(self,"46312a",origin+Vector3(0,.2,end*1.05),Vector3(.42,.4,.17))
-				shape(self,"b87443",origin+Vector3(.14*end,.455,0),Vector3(.26,.11,2.9))
-		for i in 14:
-			var x = d*rng.randf_range(10.97,14.)
-			var z = rng.randf_range(-6.2,7.)
-			var rock = shape(self,["514944","524f3a","60603e"][i%3],Vector3(x,-.08,z),Vector3(rng.randf_range(.9,2.3),rng.randf_range(.6,2.4),1.9),true)
-			rock.rotation.z = rng.randf_range(-.4,.4)
+				shape(self,"955731",origin+Vector3(.14*end,.455,0),Vector3(.26,.11,2.9))
 		for i in 115:
 			var x = rng.randf_range(-8.,8.)
 			var z = d*rng.randf_range(5.56,6.7)+(2.45 if d>0 else 0.)
@@ -102,7 +98,7 @@ func build(rim,angle):
 	add_child(camera)
 	camera.projection = Camera3D.PROJECTION_PERSPECTIVE
 	camera.size = 10.7
-	camera.position = Vector3(0,2.15+18.*tan(deg_to_rad(angle)),18)
+	camera.position = Vector3(0,2.15+16.*tan(deg_to_rad(angle)),16)
 	camera.look_at(Vector3(0,2.15,0))
 	get_viewport().msaa_3d = Viewport.MSAA_4X
 	var light = DirectionalLight3D.new()
@@ -307,6 +303,7 @@ var wrong_foot := false
 var shooting := false
 var sweep := 0.
 var travel := Vector3.ZERO
+var shoulder_load := 0.
 var scoop := 0.
 var foot_history := [Vector3.ZERO, Vector3.ZERO]
 var shot_blend := 0.
@@ -331,7 +328,10 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 	var side = travel.x*run
 	shot_blend = lerpf(shot_blend,float(shooting),blend)
 	lean_body = lerpf(lean_body,lean+.34*side,blend)
-	twist = lerpf(twist,.29*sin(stride+.33)*run+.29*lean_body-.19*hand*reach+.55*sweep+.09*hand,blend)
+	# Lead a change of hand with the shoulder and let the hips trail it.
+	var load = clampf(ball_local.x,-.85,.85) if control and not shooting else 0.
+	shoulder_load = lerpf(shoulder_load,load,1.-exp(-14.*dt) if dt>0. else 1.)
+	twist = lerpf(twist,.23*sin(stride+.33)*run+.26*lean_body-.19*hand*reach+.48*sweep+.18*shoulder_load,blend)
 	torso.rotation.y = twist
 	knee = lerpf(knee,air if drive else 0.,blend)
 	torso.rotation.z = lerpf(torso.rotation.z,-lean_body*.28,blend)
@@ -389,12 +389,14 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		foot_history[i] = foot
 		bend(legs[i],torso.transform*Vector3(d*.154,.766,0),foot,Vector3(.28*d,0,1),.369)
 		legs[i][2].rotation.x = .43*smoothstep(.115,.35,foot.y)*run+.54*air*(1.-lead)
-		legs[i][2].rotation.y = d*.09+side*.25
+		legs[i][2].rotation.y = lerp_angle(legs[i][2].rotation.y,d*.09+side*.25+lean_body*.08,blend)
 		var shoulder = torso.transform*Vector3(.332*d,1.222,0)
 		var target = shoulder+Vector3(d*(.28+.22*dip),-.742+.19*run,.21-swing*(.51+.13*d))
 		# The free arm shields the drive, then opens for balance in the air.
 		if control and not shooting:
 			target += Vector3(d*.09*absf(lean_body),.14*run+.16*dip,.19*run)
+			var shield = smoothstep(.15,.73,-d*shoulder_load)*(1.-reach)
+			target += Vector3(.06*d,.18,.12)*shield
 		if attack_pose:
 			target = target.lerp(Vector3(.84*d,1.02,.07),knee)
 		var weight = clampf((1.+hand*d)*.5,0,1)

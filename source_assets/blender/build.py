@@ -17,6 +17,7 @@ def mat(name,c):
     return m
 fur=mat('Espresso fur','241E1D')
 dark=mat('Guard hair','1C191D')
+sable=mat('Sable','342A27')
 palm=mat('Warm umber','845032')
 skin=mat('Knuckles','905838')
 jersey=mat('Mesh charcoal','252326')
@@ -149,7 +150,7 @@ for d,s in [(-1,'R'),(1,'L')]:
         if z>1.24:return blend(upper,'Chest',(z-1.24)/.23)
         if z<.67:return blend(hand,lower,(z-.55)/.105)
         return blend(lower,upper,(z-.872)/.155)
-    loft('Leg '+s,side([(.11,.175,0,.045,.05),(.21,.171,.013,.048,.059),(.283,.169,.012,.071,.086),(.34,.161,.004,.073,.083),(.39,.153,-.028,.055,.062),(.426,.152,-.046,.063,.075),(.456,.15,-.05,.071,.079),(.494,.15,-.04,.072,.086),(.59,.142,-.021,.094,.119),(.68,.129,.013,.108,.122),(.76,.122,.01,.103,.133)]),fur,leg)
+    loft('Leg '+s,side([(.11,.175,0,.045,.05),(.21,.171,.013,.048,.059),(.283,.169,.012,.076,.09),(.34,.161,.004,.073,.083),(.39,.153,-.028,.055,.062),(.426,.152,-.046,.063,.075),(.456,.15,-.05,.071,.079),(.494,.15,-.04,.072,.086),(.59,.142,-.021,.101,.119),(.68,.129,.013,.108,.122),(.76,.122,.01,.103,.133)]),fur,leg)
     loft('Shorts panel '+s,side([(.493,.148,-.04,.119,.133),(.505,.147,-.04,.122,.134),(.542,.146,-.035,.117,.132),(.617,.128,-.01,.137,.152),(.716,.108,.005,.139,.175),(.795,.102,0,.115,.163),(.806,.103,0,.11,.145)]),pants,leg,28,cloth)
     loft('Ivory hem '+s,side([(.481,.149,-.04,.119,.133),(.486,.149,-.04,.122,.137),(.509,.147,-.04,.124,.138),(.515,.147,-.04,.124,.137)]),trim,leg,28,cap=False)
     tube('Side seam',[(d*.268,-.04,.5),(d*.26,-.03,.6),(d*.25,-.007,.72),(d*.219,0,.805)],.009,stitch,leg)
@@ -168,7 +169,16 @@ for d,s in [(-1,'R'),(1,'L')]:
         x=.247+.014*j
         y=-.012-.12*math.sqrt(max(.08,1-((x-.29)/.132)**2))
         z=1.305-.012*cos(j*1.1)
-        tube('Deltoid grain',[(d*(x-.024),y+.026,z+.043),(d*x,y-.002,z),(d*(x+.021),y-.004,z-.039),(d*(x+.052),y+.014,z-.09-.015*sin(j))],[.001,.004,.006,.0006],dark if j%2 else fur,arm,6)
+        tube('Deltoid grain',[(d*(x-.024),y+.026,z+.043),(d*x,y-.002,z),(d*(x+.021),y-.004,z-.039),(d*(x+.052),y+.014,z-.09-.015*sin(j))],[.001,.004,.006,.0006],dark if j%2 else sable,arm,6)
+    # Tapered wisps follow the forearm volume and wrap around the wrist.
+    for j in range(24):
+        a=2*pi*j/24
+        z=.827+.038*sin(j*2.31)
+        pts=[]
+        for t,r in [(0,.081),(.32,.095),(.64,.091),(1,.082)]:
+            h=z-.144*t
+            pts.append((d*(.554+.476*(.82-h)+r*cos(a+.17*t)), -.024-.22*(.82-h)+r*sin(a+.17*t),h))
+        tube('Sleeve fur',pts,[.001,.009,.006,.0004],sable if j%4==0 else dark,arm,6)
     # Layered forearm guard hairs catch the backlight on the silhouette.
     for j in range(7):
         z=.717+.024*j
@@ -220,9 +230,9 @@ for o in set(bpy.context.scene.objects)-before:
         # Narrow the face and soften the oversized head against the shoulders.
         for vert in o.data.vertices:
             v=vert.co
-            v.x*=.90
-            v.y=-.066+(v.y+.066)*.91
-            v.z=1.45+(v.z-1.45)*.95
+            v.x*=.855
+            v.y=-.077+(v.y+.066)*.885
+            v.z=1.45+(v.z-1.45)*.905
         weight(o,'Head')
 rigdata=bpy.data.armatures.new('Chimp')
 rig=bpy.data.objects.new('Manu',rigdata)
@@ -240,7 +250,7 @@ for o in list(bpy.context.scene.objects):
     mod.object=rig;o.parent=rig
     mod.use_deform_preserve_volume=True
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(base/'number20_sculpt.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(base/'number20_guard.blend'))
 # Keep editable parts in the saved source. Batch identical materials in memory for export.
 from collections import defaultdict
 batches=defaultdict(list)

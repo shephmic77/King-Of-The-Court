@@ -31,3 +31,9 @@ Radii are estimates from the court sketch. The chimp brakes into the plant and l
 The finish bands now stay hidden and the locator remains gold. The original number20.blend is preserved. The editable revision is source_assets/blender/number20_sculpt.blend. The new mesh has 183,130 triangles. Check performance on lower-end hardware before expanding the roster.
 
 The chimp rolls the wrist on scoops, follows the ball across the body on Euros and blends the incoming hand into dunk gathers. The ankle solver now lifts a shoe before changing its contact point. The 20 headless checks passed, including 64 transition sequences at 60 and 120 Hz. The graphical transition test also passed after moving its stepback setup closer to the rim. Physical controller feel remains untested.
+
+## Chimp guard model and riverside court
+
+The current source is source_assets/blender/number20_guard.blend. Prior revisions remain intact. The head is smaller, the eyelids lower, and the cheek, hairline and arm fur use additional tapered strands. The revised mesh has 205,234 triangles. Profile before using multiple players.
+
+Movement carries more speed through dribble exits, with shoulder rotation and off-hand protection following the ball. The court has a closer perspective camera and a layered 3D riverbank. The distant waterfall remains painted. Both wings are captured with tests/gameplay/sideline.gd. All 20 headless checks passed. The transition check covered 64 sequences. Human controller feel and low-end performance remain unverified.

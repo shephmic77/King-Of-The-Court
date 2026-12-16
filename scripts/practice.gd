@@ -401,9 +401,12 @@ func collect_ball(source: Vector3, target: Vector3, progress: float):
 	var outside = Vector3(.82*exit_side,maxf(.63,source.y),.57)
 	var corner = Vector3(exit_side*.96,source.y,source.z)
 	if u<.56:
-		var t = lerpf(u/.56,smoothstep(0.,.56,u),.32)
+		# Route behind-the-back pickups around the hip at near-constant speed.
+		var t = u/.56
+		t = t*(1.22-.22*t)
 		return source.lerp(corner,t).lerp(corner.lerp(outside,t),t)
-	var across = lerpf((u-.56)/.44,smoothstep(.56,1.,u),.55)
+	var across = (u-.56)/.44
+	across += across*across*(1.-across)*.75
 	var result = outside.lerp(target,across)
 	if target.x*exit_side<0.:
 		result.z += .18*sin(PI*across)
@@ -665,7 +668,12 @@ func handle(dir,dt):
 		target = dir*3.1+lateral*4.7*sin(TAU*phase)
 	elif trick=="stutter":
 		target = dir*(.65+1.6*pow(sin(TAU*phase),2)+5.4*smoothstep(.55,.9,phase))
-	velocity = velocity.move_toward(target,dt*62.)
+	# Let the receiving foot carry speed through the last beat.
+	var exit = smoothstep(.76,1.,phase)
+	if trick!="stepback" and dir.length_squared()>.04:
+		var pace = sprint_speed if Input.is_action_pressed("sprint") else run_speed
+		target = target.lerp(dir*pace,.74*exit)
+	velocity = velocity.move_toward(target,dt*lerpf(53.,68.,burst))
 	player.position += velocity*dt
 	player.position.x = clampf(player.position.x,-SIDELINE,SIDELINE)
 	player.position.z = clampf(player.position.z,-5.2,DEEP_LIMIT)
@@ -935,7 +943,7 @@ func animate_player(dt):
 	cut_lean = cut_lean.lerp((acceleration_dir/46.).limit_length(1.),1.-exp(-13.*dt))
 	last_velocity = velocity
 	plant = maxf(plant-dt*5.,clampf((change-.5)*1.4,0,.7))
-	var dip = .26+.085*sin(clock*3.5)+plant*.48+.64*sin(PI*landing_time/.23)
+	var dip = .29+.063*sin(clock*3.5)+plant*.48+.64*sin(PI*landing_time/.23)
 	var lean = hand*.21*sin(bounce+.3)+.14*sin(stride)*pace
 	if state==State.DRIBBLE and not posting and trick=="" and dunk<0:
 		lean += .56*player.basis.x.dot(cut_lean)
@@ -1015,7 +1023,7 @@ func animate_player(dt):
 				reach = .42*sin(PI*clampf(phase/.55,0.,1.))
 			else:
 				side = hand*(1.-2.*u)
-				lean = side*low*2.27
+				lean = side*low*2.12+.22*hand*sin(phase*TAU)
 				# Stay wide until the ball clears the hip and trailing shoe.
 				var depth = .5+.27*low
 				var width = .94
@@ -1050,7 +1058,7 @@ func animate_player(dt):
 			extension = finish.reach
 			dip = .89*absf(sin(TAU*minf(charge/finish.plant,1.)))
 			lean = clampf(finish.turn*1.15,-1.32,1.32)
-		var catch_time = .275 if gather_from.z<.24 else lerpf(.205,.145,smoothstep(.28,1.,gather_from.y))
+		var catch_time = .295 if gather_from.z<.24 else lerpf(.205,.145,smoothstep(.28,1.,gather_from.y))
 		catch_time = maxf(catch_time,minf(.24,gather_from.distance_to(pocket)*.137))
 		var gather = collect_ball(gather_from,pocket,charge/catch_time)
 		side = lerpf(clampf(gather_from.x/.45,-1.,1.),hand,smoothstep(0.,catch_time,charge))

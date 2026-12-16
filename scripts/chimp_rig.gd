@@ -37,7 +37,7 @@ void fragment(){ ALBEDO=vec3(.017,.01,.018); }
 				mat.rim = .075 if face else (.18 if source.albedo_color.v<.48 else .08)
 				mat.rim_tint = .38
 				# Keep facial details crisp without double outlines around lids and teeth.
-				if not face and source.resource_name!="Guard hair":
+				if not face and source.resource_name not in ["Guard hair","Sable"]:
 					mat.next_pass = ink
 				m.set_surface_override_material(surface,mat)
 
