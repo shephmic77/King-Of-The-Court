@@ -4,8 +4,12 @@ extends Node3D
 var skeleton: Skeleton3D
 var ids := {}
 var rest := {}
+const MODELS = ["res://assets/characters/chimpanzee/number20.glb","res://assets/characters/leopard.glb","res://assets/characters/gorilla.glb"]
+var athlete := 0
+var tail_time := 0.
+var tail_sway := 0.
 func _ready():
-	var model = preload("res://assets/characters/chimpanzee/number20.glb").instantiate()
+	var model = load(MODELS[athlete]).instantiate()
 	add_child(model)
 	skeleton = model.find_children("*","Skeleton3D",true,false)[0]
 	for i in skeleton.get_bone_count():
@@ -29,7 +33,9 @@ void fragment(){ ALBEDO=vec3(.017,.01,.018); }
 			var source = m.get_active_material(surface)
 			if source is StandardMaterial3D:
 				var mat = source.duplicate()
-				var face = source.resource_name.begins_with("Chimp")
+				if athlete==1 and source.resource_name=="Coat":
+					mat.vertex_color_use_as_albedo = true
+				var face = source.resource_name.begins_with("Chimp") or source.resource_name in ["Face","Mark","Amber","Silver"]
 				mat.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY if face or source.resource_name in ["Espresso fur","Guard hair","Mesh charcoal","Graphite twill"] else BaseMaterial3D.DIFFUSE_TOON
 				mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 				mat.roughness = .83
@@ -138,12 +144,23 @@ func drive(art):
 		var gap = Vector2(foot.x-pelvis.x-offset.x,foot.z-offset.z)
 		pelvis.y = minf(pelvis.y,foot.y+sqrt(.659*.659-gap.length_squared())-offset.y)
 	place("Pelvis",pelvis,hips)
+	if athlete==1:
+		tail_time += frame_time
+		tail_sway = lerpf(tail_sway,clampf(art.lean_body,-1.,1.),1.-exp(-7.*frame_time))
+		var root_pos = pelvis+hips*Vector3(0,-.043,-.14)
+		for j in 13:
+			var u = j/12.
+			var yaw = .56*sin(tail_time*2.8-u*2.6)+.46-tail_sway*.64
+			var pitch = -.47+1.94*smoothstep(.31,1.,u)+.15*sin(tail_time*3.2-u*3.)
+			var ray = Vector3(sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch))
+			place("Tail"+str(j),root_pos,Basis(Quaternion(Vector3.FORWARD,ray)))
+			root_pos += ray*.073
 	var spine = pelvis+hips*Vector3(0,.2,0)
 	place("Chest",spine,chest)
 	var look = angles*Vector3(.35,.42,.53)
 	look.y += gaze
 	look.x -= chin
-	place("Head",spine+chest*Vector3(0,.377,.066),Basis.from_euler(look))
+	place("Head",spine+chest*Vector3(0,.404 if athlete==2 else .377,.082 if athlete==2 else .066),Basis.from_euler(look))
 	for i in 2:
 		var d = 2*i-1
 		var suffix = "_L" if i else "_R"
@@ -151,7 +168,7 @@ func drive(art):
 		var leg = solve("Thigh"+suffix,"Shin"+suffix,"Shoe"+suffix,pelvis+hips*Vector3(d*.124,.003,0),feet[i],Vector3(.31*d,0,1))
 		place("Shoe"+suffix,leg.origin,shoe.basis.orthonormalized())
 		art.paint.set_shader_parameter("left_shoe" if i else "right_shoe",to_global(leg.origin))
-		var shoulder = spine+chest*Vector3(.249*d,.32,.012)
+		var shoulder = spine+chest*Vector3((.309 if athlete==2 else .249)*d,.32,.012)
 		var palm = art.arms[i][2]
 		var dir = (palm.position-shoulder).normalized()
 		var goal = palm.position-dir*.108

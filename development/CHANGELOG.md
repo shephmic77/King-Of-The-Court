@@ -43,3 +43,15 @@ Movement carries more speed through dribble exits, with shoulder rotation and of
 The painted backdrop has been retired from gameplay. The 3D gorge uses a two-level cascade, animated water surfaces and instanced spray driven by the practice clock. Open development/screenshots/river.html for a 3.6-second gameplay capture. The new chimp source is source_assets/blender/number20_river.blend with revised jaw, hair, cheek and calf detail. The 215,178-triangle export should be profiled before adding more players.
 
 The ball carries its local velocity into moves. A speed limit softens abrupt gathers and a forward offset protects the chest during the split Euro. All 20 headless tests passed. The 64 transition cases recorded a peak early pickup speed of 15.65 units per second. The fixed-camera render measured 5,360 changed pixels out of 7,420 sampled in the falls. Physical controller feel is unverified.
+
+## Practice roster
+
+Press 1 for Chimp, 2 for Snow Leopard or 3 for Gorilla. D-pad left and right cycle players. Switching resets possession and preserves separate session shooting tallies. These characters share a base motion rig. The following overrides apply to the two new players.
+
+- Snow Leopard #15 has a faster first step, longer gather, animated tail and a 3.18-unit dunk range. Sprint and hold RS down for the tomahawk. Sprint and hold RS diagonally up for a windmill.
+- Gorilla #36 has a heavier stance, stronger backdowns, shorter cuts, a 2.05-unit dunk range and reduced outside accuracy. Sprint and hold RS down for a two-foot power slam. Use the assisted finish in close post position to power up.
+- G requests either player's signature dunk in range. A straight-down controller dunk requires sprint speed.
+- Gorilla drills start with possession. Press J or D-pad up, move toward the rebound and press again near the peak to catch. Press K or D-pad down to launch a shot and press again just after release to block. R or Back resets the drill. These are solo practice sequences without an opposing player.
+
+To regenerate either addition, run Blender in background mode with --python source_assets/blender/build.py -- leopard or -- gorilla. Back up manual changes to the corresponding blend and GLB first. The default build still produces the chimp.
+All 21 headless checks passed. Rendered roster and signature poses are in development/screenshots. Physical gamepad feel remains unverified.

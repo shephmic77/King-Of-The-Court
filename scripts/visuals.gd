@@ -296,6 +296,8 @@ var sweep := 0.
 var travel := Vector3.ZERO
 var shoulder_load := 0.
 var scoop := 0.
+var power_plant := false
+var soaring := false
 var foot_history := [Vector3.ZERO, Vector3.ZERO]
 var shot_blend := 0.
 var lean_body := 0.
@@ -349,6 +351,10 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		if attack_pose:
 			tucked += Vector3(.045*d,.105*lead,.095*lead-.105*(1.-lead))
 		tucked += Vector3(.05*d,.29*lead,.21*lead-.18*(1.-lead))*knee
+		if power_plant:
+			tucked = Vector3(.27*d,.245+.06*air,-.19-.12*air)
+		elif soaring:
+			tucked += Vector3(.035*d,.065*lead,.085*lead-.11*(1.-lead))
 		if fade:
 			tucked.z += .28
 		foot.x = d*clampf(d*foot.x+.067*lateral,.105,.51)
@@ -362,6 +368,8 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			foot.y = .115+.24*maxf(0.,cos(beat)*d)*sin(PI*gather)
 			foot = running_foot.lerp(foot,smoothstep(0.,.23,gather))
 			foot = foot.lerp(Vector3(.285*d,.115,.075+.055*d),stop_weight)
+		if power_plant and gather>=0.:
+			foot = foot.lerp(Vector3(.29*d,.115,.065),smoothstep(.0,.38,gather))
 		if anchor_side!=0:
 			if d==anchor_side:
 				foot = Vector3(d*.24,.115,0)
@@ -388,6 +396,8 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			target += Vector3(d*.09*absf(lean_body),.14*run+.16*dip,.19*run)
 			var shield = smoothstep(.15,.73,-d*shoulder_load)*(1.-reach)
 			target += Vector3(.06*d,.18,.12)*shield
+		if soaring and control and hand*d<0:
+			target = target.lerp(Vector3(.92*d,1.26,-.13),air*.86)
 		if attack_pose:
 			target = target.lerp(Vector3(.84*d,1.02,.07),knee)
 		var weight = clampf((1.+hand*d)*.5,0,1)

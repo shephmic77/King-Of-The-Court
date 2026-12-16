@@ -175,7 +175,51 @@ func prompts(pad):
 		else:
 			info.text = "P Exit post     WASD Back down     Q Pivot     E Drop step     C Shimmy     Space Hook / pull away to fade     F Finish"
 
+enum Athlete { CHIMP, LEOPARD, GORILLA }
+var athlete := 0
+var records = [Vector3i.ZERO,Vector3i.ZERO,Vector3i.ZERO]
+var original_pace: Vector3
+
+func select_athlete(index):
+	if not art.skinned or index==athlete: return
+	records[athlete] = Vector3i(makes,attempts,hud.streak)
+	athlete = index
+	var saved = records[index]
+	makes = saved.x
+	attempts = saved.y
+	hud.score = makes
+	hud.tries = attempts
+	hud.pending = false
+	hud.streak = saved.z
+	hud.athlete = index
+	var pace = [original_pace,Vector3(5.45,8.65,42.),Vector3(4.52,6.89,30.)][index]
+	run_speed = pace.x
+	sprint_speed = pace.y
+	acceleration = pace.z
+	var old = art.skinned
+	player.remove_child(old)
+	old.queue_free()
+	art.skinned = preload("res://scripts/chimp_rig.gd").new()
+	art.skinned.athlete = index
+	player.add_child(art.skinned)
+	reset()
+	feedback = ["Playmaker","Aerial finisher","Paint protector"][index]
+	display()
+
+func _input(event):
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key = event.keycode if event.keycode else event.physical_keycode
+		if key in [KEY_1,KEY_2,KEY_3]: select_athlete(key-KEY_1)
+		if key==KEY_J: board_input()
+		if key==KEY_K: block_input()
+	if event is InputEventJoypadButton and event.pressed:
+		if event.button_index==JOY_BUTTON_DPAD_LEFT: select_athlete(posmod(athlete-1,3))
+		if event.button_index==JOY_BUTTON_DPAD_RIGHT: select_athlete((athlete+1)%3)
+		if event.button_index==JOY_BUTTON_DPAD_UP: board_input()
+		if event.button_index==JOY_BUTTON_DPAD_DOWN: block_input()
+
 func _ready():
+	original_pace = Vector3(run_speed,sprint_speed,acceleration)
 	# Interpolate rendered frames during play. Pose capture scripts advance manually.
 	if get_tree().current_scene==self:
 		get_tree().physics_interpolation = true
@@ -233,7 +277,100 @@ var trigger_post := false
 var square_time := 0.
 var stick_release := false
 
+var blocking := false
+var deflected := false
+var blocks := 0
+var board_jump := -1.
+var secured := false
+var board_side := -1.
+var boards := 0
+var catch_origin := Vector3.ZERO
+var catch_age := 0.
+
+func block_input():
+	if athlete!=Athlete.GORILLA or paused or dunk>=0 or board_jump>=0 or launched: return
+	if state==State.DRIBBLE:
+		reset()
+		blocking = true
+		board_side *= -1.
+		player.position = Vector3(0,0,-3.7)
+		player.rotation.y = 0.
+		ball.position = Vector3(1.1*board_side,1.48,.45)
+		var flight = .58
+		motion = (RIM-ball.position)/flight+Vector3.UP*gravity*flight*.5
+		age = 0.
+		state = State.FLIGHT
+		feedback = "Protect the rim   /   Press again to jump"
+		animate_player(0.)
+		reset_physics_interpolation()
+	elif blocking and state==State.FLIGHT and not deflected:
+		board_jump = 0.
+		velocity = velocity.limit_length(1.6)
+
+func board_input():
+	if athlete!=Athlete.GORILLA or paused or dunk>=0 or board_jump>=0 or launched or blocking: return
+	if state==State.DRIBBLE:
+		reset()
+		board_side *= -1.
+		player.position = Vector3(0,0,-2.1)
+		player.rotation.y = PI
+		ball.position = RIM+Vector3(.28*board_side,.18,.63)
+		motion = Vector3(1.68*board_side,3.85,1.61)
+		age = 0.
+		state = State.FLIGHT
+		feedback = "Move to the ball   /   Press again near the peak"
+		animate_player(0.)
+		reset_physics_interpolation()
+	elif state==State.FLIGHT and ball.position.y>1.3:
+		board_jump = 0.
+		velocity = velocity.limit_length(2.3)
+		feedback = "High point"
+
+func board_step(dt):
+	board_jump += dt
+	var t = clampf((board_jump-.082)/.62,0.,1.)
+	player.position += velocity*dt
+	velocity = velocity.move_toward(Vector3.ZERO,dt*7.)
+	player.position.y = .97*4.*t*(1.-t)
+	player.position = player.position.clamp(Vector3(-SIDELINE,0,-5.2),Vector3(SIDELINE,2,DEEP_LIMIT))
+	if not blocking:
+		player.rotation.y = lerp_angle(player.rotation.y,PI,1.-exp(-dt*13.))
+	var target = player.to_global(Vector3(0,2.,.38))
+	if blocking and not deflected and t>.23 and t<.74 and ball.position.distance_to(target)<.54:
+		deflected = true
+		blocks += 1
+		motion = Vector3(board_side*4.2,-3.4,5.5)
+		feedback = "Block   /   "+str(blocks)
+	if not blocking and not secured and motion.y<=0 and t>.15 and t<.88 and ball.position.distance_to(target)<.77:
+		secured = true
+		boards += 1
+		catch_age = 0.
+		catch_origin = player.to_local(ball.position)
+		eligible = false
+		motion = Vector3.ZERO
+		feedback = "Rebound   /   "+str(boards)
+	if secured:
+		catch_age += dt
+		var pocket = Vector3(0,2.,.38).lerp(Vector3(.22,1.12,.6),smoothstep(.51,1.,t))
+		ball.position = player.to_global(catch_origin.lerp(pocket,smoothstep(0.,.09,catch_age)))
+	if t>=1.:
+		if secured:
+			state = State.DRIBBLE
+			recovery_start = player.to_local(ball.position)
+			recovery_duration = .24
+			recovery_time = recovery_duration
+			bounce = 0.
+		elif not deflected:
+			feedback = "Late or out of reach"
+		secured = false
+		board_jump = -1.
+		landing_time = .23
+
 func reset():
+	blocking = false
+	deflected = false
+	board_jump = -1.
+	secured = false
 	gesture_zone = Zone.OUT
 	green_hold = false
 	held_zone = Zone.OUT
@@ -302,7 +439,7 @@ func _physics_process(dt):
 		if controls.pending!=Vector2.ZERO:
 			gesture_zone = ChimpZones.at(player.position,RIM) if free else Zone.OUT
 			green_hold = false
-		if free and gesture_zone==Zone.GREEN and (controls.down_time>0. or controls.pending.y>.7):
+		if free and (gesture_zone==Zone.GREEN or athlete!=0) and (controls.down_time>0. or controls.pending.y>.7):
 			if in_dunk_zone() and Input.is_action_pressed("sprint") and velocity.length()>=ChimpZones.SPRINT_MIN:
 				green_hold = true
 				green_start = player.position
@@ -331,7 +468,9 @@ func _physics_process(dt):
 		recent_hesi = maxf(0,recent_hesi-dt)
 		clock += dt
 		var dir = Vector3(axis.x,0,axis.y)
-		if dunk>=0:
+		if board_jump>=0.:
+			board_step(dt)
+		elif dunk>=0:
 			update_dunk(dt)
 		elif state == State.GATHER or launched:
 			shot_step(dt)
@@ -359,7 +498,7 @@ func _physics_process(dt):
 			elif not held or charge>=.88:
 				release()
 		animate_player(dt)
-		if state >= State.FLIGHT:
+		if state >= State.FLIGHT and not secured:
 			for substep in 4:
 				advance_ball(dt/4)
 				if state == State.DRIBBLE:
@@ -380,12 +519,17 @@ func display():
 		text = (finish.kind if finish.kind!="" else style)+("   /   Finish" if automatic else "   /   Release in green")
 	if paused and controls.using_pad:
 		info.text = "RS flick to dribble   /   Hold for layup   /   Dunk RT/R2 + RS   ↑ Two hands   ← → One hand   ↖ ↗ Windmill   ↙ ↘ Clutch"
+	if paused and athlete==1:
+		info.text = "Explosive first step     RT/R2 + hold RS down or G    Tomahawk     RS diagonal up with sprint    Windmill"
+	if paused and athlete==2:
+		info.text = "Power slam  RT/R2 + hold RS down or G      Boards  D-pad up / J      Blocks  D-pad down / K      Press twice to toss and jump"
 	if paused:
 		text = "Paused   /   Menu or Options to resume" if controls.using_pad else "Paused   /   Esc to resume"
+	hud.pad = controls.using_pad
 	hud.update_score(makes,attempts,text,clock)
 
 func in_dunk_zone():
-	return ChimpZones.at(player.position,RIM)==Zone.GREEN
+	return distance()<=[DUNK_RADIUS,3.18,2.05][athlete] and player.position.z>=RIM.z
 
 func dunk_requested():
 	return in_dunk_zone() and (Input.is_action_pressed("force_dunk") or Input.is_action_pressed("sprint"))
@@ -559,12 +703,19 @@ func post_play(dir: Vector3,dt: float):
 			if slam:
 				request = .35
 				if action=="Drop step":
+					if athlete==2 and in_dunk_zone():
+						start_dunk()
+						return
 					velocity = -outward*3.
 			return
 	if shoot:
 		gather_post(dir,false)
 		return
 	if slam:
+		if athlete==2 and in_dunk_zone():
+			set_post(false)
+			start_dunk()
+			return
 		if distance()<=1.35 and player.position.z>RIM.z-.1:
 			set_post(false)
 			start_layup("Scoop",true)
@@ -573,7 +724,7 @@ func post_play(dir: Vector3,dt: float):
 		return
 	var backing = dir.dot(outward)<-.25
 	var beat = .5-.5*cos(bounce*2.)
-	var target = dir*backdown_speed*(.62+.68*beat if backing else .87)
+	var target = dir*backdown_speed*(1.48 if athlete==2 else 1.)*(.62+.68*beat if backing else .87)
 	if distance()<.95 and backing:
 		target -= outward*target.dot(outward)
 	velocity = velocity.move_toward(target,dt*24.)
@@ -686,7 +837,7 @@ func handle(dir,dt):
 	phase = minf(1,phase+dt/MOVE_TIMES[trick])
 	var lateral = player.basis.x*(-hand)
 	var burst = sin(PI*smoothstep(.24,1.,phase))
-	var target = dir*3.9+lateral*cut_speed*burst
+	var target = dir*[3.9,4.6,3.1][athlete]+lateral*cut_speed*burst*[1.,1.09,.76][athlete]
 	if trick=="stepback":
 		player.rotation.y = lerp_angle(player.rotation.y,atan2(-back_dir.x,-back_dir.z),1-exp(-turn_speed*dt))
 		target = back_dir*7.6*sin(phase*PI)+dir*1.1
@@ -726,6 +877,8 @@ func handle(dir,dt):
 			feedback = MOVE_NAMES[recent_move]+"  /  "+COUNTERS[recent_move] if recent_move in COUNTERS and distance()<=driving_range else "Ready"
 
 func pick_finish(drive):
+	if athlete==1 and drive>3.6 and distance()>1.8: return "Long stride"
+	if athlete==2 and drive>1. and distance()>1.4: return "Stride stop"
 	if link_time>0. and recent_move in COUNTERS:
 		return COUNTERS[recent_move]
 	if recent_cut>0 and distance()>1.55:
@@ -747,7 +900,7 @@ func pick_finish(drive):
 func start_layup(kind,auto):
 	pickup_speed = carry_speed
 	var zone = held_zone if held_zone!=Zone.OUT else ChimpZones.at(player.position,RIM)
-	if zone==Zone.DARK:
+	if zone==Zone.DARK and athlete==Athlete.CHIMP:
 		kind = ChimpZones.outer_finish(kind,recent_cut>0.,velocity.normalized().dot(player.basis.x))
 	link_time = 0.
 	trick = ""
@@ -813,6 +966,8 @@ func lock_difficulty():
 			balance = .9
 		"Jump hook":
 			balance = 1.1
+	if athlete==2 and distance()>4.: balance *= .68
+	if athlete==2 and style=="Jump hook": balance *= 1.12
 	shot_factor = maxf(.24,balance*lerpf(1.,deep_multiplier,range_cost)*lerpf(1.,moving_multiplier,movement))
 
 func shot_step(dt):
@@ -835,7 +990,7 @@ func shot_step(dt):
 		if charge>=ideal-.24 and charge<ideal-.14:
 			launched = true
 			velocity = drift
-			rise = 5.35 if style=="Driving layup" else 4.4
+			rise = 5.35 if style=="Driving layup" else [4.4,4.92,4.15][athlete]
 	if launched:
 		player.position.y += rise*dt-jump_gravity*dt*dt*.5
 		rise -= jump_gravity*dt
@@ -862,7 +1017,7 @@ func step_layup(dt):
 	if t>=finish.plant and not finish.airborne:
 		finish.airborne = true
 		launched = true
-		rise = 4.25 if finish.kind=="Scoop" else 4.72
+		rise = 4.25 if finish.kind=="Scoop" else [4.72,5.18,4.55][athlete]
 	if launched:
 		player.position.y += rise*dt-jump_gravity*dt*dt*.5
 		rise -= jump_gravity*dt
@@ -878,6 +1033,8 @@ func start_dunk(kind="Left hand",axis=-1.,from_hold=false):
 		start_layup("Long stride",true)
 		return
 	pickup_speed = carry_speed
+	if athlete==1 and kind=="Left hand": kind = "Tomahawk"
+	if athlete==2 and kind in ["Left hand","Two hands"]: kind = "Power slam"
 	dunk_kind = kind
 	hand = -1. if kind=="Right hand" or (kind=="Windmill" and axis>0.) else 1.
 	finish.kind = ""
@@ -895,7 +1052,7 @@ func start_dunk(kind="Left hand",axis=-1.,from_hold=false):
 	if dunk_out.z<.74:
 		dunk_out = Vector3(signf(dunk_out.x)*.66,0,.752).normalized()
 	landing = base+dunk_out*.68
-	takeoff = base+dunk_out*clampf(away.length(),.94,DUNK_RADIUS)
+	takeoff = base+dunk_out*clampf(away.length(),.94,[DUNK_RADIUS,2.46,1.59][athlete])
 	var run = approach_start.distance_to(takeoff)
 	approach_time = run/6.35 if run>.09 else 0.
 	if dunk_from.z<.24:
@@ -912,7 +1069,7 @@ func update_dunk(dt):
 	var t = dunk-approach_time
 	var yaw = atan2(-dunk_out.x,-dunk_out.z)
 	player.rotation.y += clampf(angle_difference(player.rotation.y,yaw)*(1.-exp(-21.*dt)),-15.*dt,15.*dt)
-	var carry = Vector3(.12*hand if dunk_kind in ["Two hands","Clutch dunk"] else .37*hand,1.07,.58)
+	var carry = Vector3(.12*hand if dunk_kind in ["Two hands","Clutch dunk","Power slam"] else .37*hand,1.07,.58)
 	if t<0.:
 		var u = dunk/approach_time
 		player.position = approach_start.lerp(takeoff,smoothstep(0.,1.,u))+dunk_entry*dunk*(1.-u)*(1.-u)+(landing-takeoff)*(1.55/.56)*approach_time*u*u*(u-1.)
@@ -921,12 +1078,21 @@ func update_dunk(dt):
 		var approach = 1.-pow(1.-minf(t/.56,1.),1.55)
 		player.position = takeoff.lerp(landing,approach)
 		var lift = clampf((t-.13)/.73,0,1)
-		player.position.y = 1.12*4*lift*(1.-lift)
+		player.position.y = [1.12,1.36,1.04][athlete]*4*lift*(1.-lift)
 	if t<.54:
 		var local = receive_ball(dunk_from,carry,dunk,dunk_catch)
 		var rise_mix = smoothstep(maxf(.12,dunk_catch*.78-approach_time),.435,t)
 		var high = Vector3(.47*hand,2.14,.125)
-		if dunk_kind=="Two hands":
+		if dunk_kind=="Tomahawk":
+			var wind = smoothstep(.015,.29,t)*(1.-smoothstep(.29,.44,t))
+			local = local.lerp(Vector3(.51,1.945,-.16),wind)
+			high = Vector3(.49,1.96,.22)
+			rise_mix = smoothstep(.29,.435,t)
+		elif dunk_kind=="Power slam":
+			local.y -= .22*sin(PI*clampf(t/.24,0.,1.))
+			high = Vector3(0,2.21,.21)
+			rise_mix = smoothstep(.15,.37,t)
+		elif dunk_kind=="Two hands":
 			high = Vector3(0,2.155,.105)
 		elif dunk_kind=="Clutch dunk":
 			high = Vector3(0,2.155,.105)
@@ -985,9 +1151,9 @@ func animate_player(dt):
 	var side = hand
 	var reach = 0.
 	var follow = smoothstep(.06,.28,jump)
-	art.two_hands = dunk>=0 and dunk_kind in ["Two hands","Clutch dunk"]
+	art.two_hands = dunk>=0 and dunk_kind in ["Two hands","Clutch dunk","Power slam"]
 	if dunk>=0:
-		air = player.position.y/1.12
+		air = player.position.y/[1.12,1.36,1.04][athlete]
 		var beat = dunk-approach_time
 		dip = sin(PI*clampf(beat/.16,0,1))+.8*sin(PI*clampf((beat-.81)/.18,0,1))
 		var secure = smoothstep(0.,dunk_catch,dunk)
@@ -1003,6 +1169,12 @@ func animate_player(dt):
 		var stance = stance_weight
 		dip += stance*.37
 		var local = Vector3((.75+.06*stance+.085*sin(bounce*1.37))*hand,.18+(.79+.095*sin(clock*3.)-.13*stance-.09*pace)*h,.39+.13*h+pace*(.4-.17*h))
+		if athlete==1:
+			local.z += .085*pace*h
+			local.y += .085*h
+		elif athlete==2:
+			local.x += hand*.083
+			local.y -= .11*h
 		if recovery_time>0.:
 			recovery_time = maxf(0.,recovery_time-dt)
 			var mix = smoothstep(0.,1.,1.-recovery_time/recovery_duration)
@@ -1135,6 +1307,15 @@ func animate_player(dt):
 	art.scoop = smoothstep(.12,.36,charge)*(1.-smoothstep(.55,.72,charge)) if state==State.GATHER and finish.kind in ["Scoop","Delayed scoop"] else 0.
 	art.attack_pose = state==State.GATHER and finish.kind!="" or (launched and finish.kind!="")
 	art.shooting = state==State.GATHER and finish.kind=="" and not post_shot
+	if athlete==1:
+		if dunk_kind=="Tomahawk" and dunk>=0.:
+			lean -= .68*sin(PI*clampf((dunk-approach_time)/.55,0.,1.))
+		elif trick!="":
+			lean *= 1.15
+			dip += .16*sin(PI*phase)
+	elif athlete==2:
+		dip += (.28+.15*float(posting))*(1.-air)
+		lean *= .72
 	art.sweep = sin(phase*TAU)*hand if trick=="wrap" else 0.
 	if trick in ["inout","double","scissor","stutter"]:
 		art.sweep = hand*sin(phase*TAU)*(.95 if trick=="inout" else .61)
@@ -1151,10 +1332,22 @@ func animate_player(dt):
 		var focus = smoothstep(.05,.85,look.normalized().z)
 		art.skinned.chin = lerpf(art.skinned.chin,minf(.39,elevation*.53)*focus,1.-exp(-9.*dt) if dt>0. else 1.)
 		art.skinned.gaze = lerpf(art.skinned.gaze,gaze,1.-exp(-12.*dt) if dt>0. else 1.)
+	art.power_plant = athlete==2 and (dunk>=0 or board_jump>=0. or posting)
+	art.soaring = athlete==1 and (dunk>=0 or launched)
 	var current_control = player.to_local(ball.position)
 	carry_speed = ((current_control-previous_control)/dt).limit_length(5.4) if dt>0. and state==State.DRIBBLE and dunk<0. else Vector3.ZERO
 	previous_control = current_control
-	art.pose(dt,player.basis.inverse()*gait,stride,lean,dip,air,reach,side,player.to_local(ball.position),state<=State.GATHER,follow,launched and style=="Fadeaway",(launched and style=="Driving layup") or dunk>=0)
+	if board_jump>=0.:
+		art.two_hands = not blocking
+		if blocking:
+			side = board_side
+			lean = board_side*.41*sin(PI*board_jump/.71)
+			art.attack_pose = true
+		art.stop_weight = 1.
+		dip = .9*(1.-smoothstep(.06,.18,board_jump))
+		reach = 1.
+		follow = 0. if secured else smoothstep(.03,.24,board_jump)*(1.-smoothstep(.48,.7,board_jump))
+	art.pose(dt,player.basis.inverse()*gait,stride,lean,dip,air,reach,side,player.to_local(ball.position),state<=State.GATHER or secured,follow,launched and style=="Fadeaway",(launched and style=="Driving layup") or dunk>=0)
 
 	ground.position = Vector3(player.position.x,.035,player.position.z)
 	art.atmosphere(dt,clock,player.position,pace)
@@ -1255,7 +1448,8 @@ func advance_ball(dt: float):
 		if absf(ball.position[axis])>limit:
 			ball.position[axis] = signf(ball.position[axis])*limit
 			motion[axis] *= -.58
-	if age>.45 and ball.position.y<1.3 and motion.y<=0 and ball.position.distance_to(player.position+Vector3.UP*.65)<1.1:
+	if board_jump<0. and age>.45 and ball.position.y<1.3 and motion.y<=0 and ball.position.distance_to(player.position+Vector3.UP*.65)<1.1:
+		blocking = false
 		state = State.DRIBBLE
 		hand = 1.
 		finish.kind = ""

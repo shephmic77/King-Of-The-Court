@@ -5,6 +5,9 @@ from math import sin,cos,pi
 from pathlib import Path
 base=Path(__file__).resolve().parent
 root=base.parents[1]
+species=sys.argv[-1] if '--' in sys.argv else 'chimp'
+assert species in ('chimp','leopard','gorilla')
+number={'chimp':'20','leopard':'15','gorilla':'36'}[species]
 bpy.ops.wm.read_factory_settings(use_empty=True)
 def mat(name,c):
     m=bpy.data.materials.new(name)
@@ -121,10 +124,14 @@ for x,y,z in [(.135,-.181,1.226),(0,.151,1.24)]:
     tube('Crown patch',[(x+u,y,z+v) for u,v in [(-.034,.013),(-.024,-.016),(.024,-.016),(.034,.013),(.014,.002),(0,.023),(-.014,.002),(-.034,.013)]],.005,amber,'Chest')
 # Curved varsity applique, quads conform to the chest.
 for face in [-1,1]:
-    for digit,x0 in [('2',-.057),('0',.057)]:
+    for digit,x0 in zip(number,[-.057,.057]):
         # Flat ink bands follow the jersey section instead of raised cord lettering.
         bands=[(-.04,.04,.042,.068),(-.04,.04,-.068,-.042)]
         bands+= [(-.04,-.014,-.046,.046),(.014,.04,-.046,.046)] if digit=='0' else [(.014,.04,0,.046),(-.04,.04,-.013,.013),(-.04,-.014,-.046,0)]
+        if species!='chimp':
+            bars=[(-.039,.039,.047,.068),(.016,.039,.0,.052),(.016,.039,-.051,0),(-.039,.039,-.068,-.047),(-.039,-.016,-.051,0),(-.039,-.016,0,.052),(-.039,.039,-.011,.011)]
+            bands=[bars[i] for i in {'1':[1,2],'5':[0,5,6,2,3],'3':[0,1,2,3,6],'6':[0,5,6,4,3,2]}[digit]]
+            if digit=='1':bands=[(-.012,.012,-.068,.068),(-.03,0,.043,.068),(-.03,.03,-.068,-.05)]
         for x1,x2,z1,z2 in bands:
             vs=[]
             for z in [z1,z2]:
@@ -132,7 +139,7 @@ for face in [-1,1]:
                     x=(x0+x1+(x2-x1)*j/5+.024*z)*(-face)
                     y=-.016-z*.099+face*(.175+z*.186-x*x*1.48)
                     vs.append((x,y,z+1.12))
-            make('Varsity 20',vs,[(k,k+1,k+7,k+6) for k in range(5)],trim,'Chest',0)
+            make('Varsity '+number,vs,[(k,k+1,k+7,k+6) for k in range(5)],trim,'Chest',0)
     for d in [-1,1]:
         tube('Neck piping',[(-.008*d,face*.175-.03,1.23 if face<0 else 1.307),(.064*d,face*.165-.027,1.27 if face<0 else 1.32),(.135*d,face*.115-.018,1.349),(.15*d,face*.069-.013,1.389),(.148*d,-.014,1.397)],.014,trim,'Chest')
 for d,s in [(-1,'R'),(1,'L')]:
@@ -228,12 +235,13 @@ for ob in bpy.context.scene.objects:
         pair=[ob.data.vertices[i].co for i in edge.vertices]
         if sum(v.y for v in pair)>.015:continue
         edges.append([[round(v.x,5),round(v.z,5),round(-v.y,5)] for v in pair])
-(root/'development'/'screenshots'/'character'/'cage.json').write_text(json.dumps(edges,separators=(',',':')))
+if species=='chimp': (root/'development'/'screenshots'/'character'/'cage.json').write_text(json.dumps(edges,separators=(',',':')))
 before=set(bpy.context.scene.objects)
 exec(compile((base/'head.py').read_text(encoding='utf-8-sig'),'head.py','exec'),globals())
-build_head()
+if species=='chimp':build_head()
+else:exec(compile((base/'roster.py').read_text(encoding='utf-8-sig'),'roster.py','exec'),globals())
 for o in set(bpy.context.scene.objects)-before:
-    if o.type=='MESH':
+    if species=='chimp' and o.type=='MESH':
         # Narrow the face and soften the oversized head against the shoulders.
         for vert in o.data.vertices:
             v=vert.co
@@ -257,7 +265,7 @@ for o in list(bpy.context.scene.objects):
     mod.object=rig;o.parent=rig
     mod.use_deform_preserve_volume=True
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(base/'number20_river.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(base/('number20_river.blend' if species=='chimp' else species+'.blend')))
 # Keep editable parts in the saved source. Batch identical materials in memory for export.
 from collections import defaultdict
 batches=defaultdict(list)
@@ -279,4 +287,15 @@ for name,parts in batches.items():
     parts[0].data.validate()
     parts[0].data.update()
     assert not parts[0].data.validate(), name
-bpy.ops.export_scene.gltf(filepath=str(root/'assets/characters/chimpanzee/number20.glb'),export_format='GLB',export_apply=True,export_animations=False,export_yup=True,export_skins=True)
+if species=='leopard':
+    for part in bpy.context.scene.objects:
+        if part.type!='MESH' or part.data.materials[0].name!='Coat':continue
+        attr=part.data.color_attributes.new(name='Rosettes',type='FLOAT_COLOR',domain='POINT')
+        part.data.color_attributes.active_color=attr
+        for v in part.data.vertices:
+            x,y,z=v.co
+            a=sin(56*x+26*y+1.16*cos(z*38))
+            b=cos(68*z+19*x+.83*sin(43*y))
+            value=.041 if a*b>.42 and (z<1.45 or y>-.09) and y<.23 else 1.
+            attr.data[v.index].color=(value,value,value,1)
+bpy.ops.export_scene.gltf(filepath=str(root/'assets/characters'/('chimpanzee/number20.glb' if species=='chimp' else species+'.glb')),export_vertex_color='ACTIVE' if species=='leopard' else 'MATERIAL',export_format='GLB',export_apply=True,export_animations=False,export_yup=True,export_skins=True)

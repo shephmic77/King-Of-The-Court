@@ -2,6 +2,17 @@
 
 Double-click Play.cmd on this PC, or import project.godot into Godot 4.7.2 and press F5. The launcher expects the current Godot download location. The project itself needs no add-ons.
 
+## Practice roster
+
+Press 1 for Chimp, 2 for Snow Leopard or 3 for Gorilla. D-pad left and right cycle players. Switching resets possession and preserves separate session shooting tallies. These characters share a base motion rig. The following overrides apply to the two new players.
+
+- Snow Leopard #15 has a faster first step, longer gather, animated tail and a 3.18-unit dunk range. Sprint and hold RS down for the tomahawk. Sprint and hold RS diagonally up for a windmill.
+- Gorilla #36 has a heavier stance, stronger backdowns, shorter cuts, a 2.05-unit dunk range and reduced outside accuracy. Sprint and hold RS down for a two-foot power slam. Use the assisted finish in close post position to power up.
+- G requests either player's signature dunk in range. A straight-down controller dunk requires sprint speed.
+- Gorilla drills start with possession. Press J or D-pad up, move toward the rebound and press again near the peak to catch. Press K or D-pad down to launch a shot and press again just after release to block. R or Back resets the drill. These are solo practice sequences without an opposing player.
+
+To regenerate either addition, run Blender in background mode with --python source_assets/blender/build.py -- leopard or -- gorilla. Back up manual changes to the corresponding blend and GLB first. The default build still produces the chimp.
+
 Move with WASD and hold Shift to sprint. Hold Space and release as the white marker enters green. Try it inside 2.2 court units for a close finish. Approach a low descending ball to recover it. R restores possession at the start and preserves the session tally. Esc pauses or resumes. Restart to clear the tally.
 
 Select Practice in scenes/prototype/court.tscn to tune running, sprinting, acceleration, braking, turning, release time, timing tolerance, close range and gravity. Edit bindings under Project Settings → Input Map. scripts/practice.gd contains the controller and ball simulation. scripts/visuals.gd builds the court, camera and pose targets at runtime. The editor view is empty until play.
