@@ -37,3 +37,9 @@ The chimp rolls the wrist on scoops, follows the ball across the body on Euros a
 The current source is source_assets/blender/number20_guard.blend. Prior revisions remain intact. The head is smaller, the eyelids lower, and the cheek, hairline and arm fur use additional tapered strands. The revised mesh has 205,234 triangles. Profile before using multiple players.
 
 Movement carries more speed through dribble exits, with shoulder rotation and off-hand protection following the ball. The court has a closer perspective camera and a layered 3D riverbank. The distant waterfall remains painted. Both wings are captured with tests/gameplay/sideline.gd. All 20 headless checks passed. The transition check covered 64 sequences. Human controller feel and low-end performance remain unverified.
+
+## River court and pickup motion
+
+The painted backdrop has been retired from gameplay. The 3D gorge uses a two-level cascade, animated water surfaces and instanced spray driven by the practice clock. Open development/screenshots/river.html for a 3.6-second gameplay capture. The new chimp source is source_assets/blender/number20_river.blend with revised jaw, hair, cheek and calf detail. The 215,178-triangle export should be profiled before adding more players.
+
+The ball carries its local velocity into moves. A speed limit softens abrupt gathers and a forward offset protects the chest during the split Euro. All 20 headless tests passed. The 64 transition cases recorded a peak early pickup speed of 15.65 units per second. The fixed-camera render measured 5,360 changed pixels out of 7,420 sampled in the falls. Physical controller feel is unverified.

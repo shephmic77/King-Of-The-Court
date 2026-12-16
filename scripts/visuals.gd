@@ -27,21 +27,9 @@ func rod(parent,color,a,b,width):
 	return m
 
 var paint: ShaderMaterial
+var cascade = preload("res://scripts/cascade.gd").new()
 
 func surroundings():
-	var mural = MeshInstance3D.new()
-	mural.mesh = QuadMesh.new()
-	mural.mesh.size = Vector2(44.,12.35)
-	mural.material_override = StandardMaterial3D.new()
-	mural.material_override.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mural.material_override.albedo_texture = preload("res://assets/courts/gorge.png")
-	mural.material_override.uv1_scale = Vector3(1.,1.48,1.)
-	mural.material_override.uv1_offset = Vector3(0.,-.48,0.)
-	mural.material_override.texture_repeat = false
-	mural.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mural)
-	mural.basis = camera.basis
-	mural.position = Vector3(0,-3.62,-13.5)+camera.basis.y*6.175
 	preload("res://scripts/riverside.gd").new().build(self)
 	var court = shape(self,"705365",Vector3(0,-.055,3.25),Vector3(44,.11,22))
 	court.material_override = ShaderMaterial.new()
@@ -80,6 +68,7 @@ var leaves = []
 var locator = MeshInstance3D.new()
 
 func atmosphere(dt,clock,player,pace):
+	cascade.advance(clock)
 	net_time = minf(1.,net_time+dt)
 	var wave = sin(net_time*19.)*exp(-net_time*5.)*(1.-net_time)
 	net.scale = Vector3(1.-.15*wave,1.+.65*wave,1.-.15*wave)
@@ -107,6 +96,8 @@ func build(rim,angle):
 	var env = WorldEnvironment.new()
 	add_child(env)
 	env.environment = Environment.new()
+	env.environment.background_mode = Environment.BG_COLOR
+	env.environment.background_color = Color("b6d8e9")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color.WHITE
 	env.environment.ambient_light_energy = .68

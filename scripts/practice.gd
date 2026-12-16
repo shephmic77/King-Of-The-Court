@@ -74,6 +74,37 @@ var phase := 0.
 var hand := 1.
 var origin := Vector3.ZERO
 var gather_from := Vector3.ZERO
+var previous_control := Vector3.ZERO
+var carry_speed := Vector3.ZERO
+var pickup_speed := Vector3.ZERO
+
+# Preserve the outgoing dribble tangent briefly, then settle into the authored grip.
+func follow_pickup(world_target,t,dt):
+	# Avoid dragging the ball across the whole body in one or two frames
+	# when a hard cut and a change of hand happen together.
+	if dt<=0. or t>=.22:
+		return world_target
+	var step = world_target-ball.position
+	var soft_limit = 15.5+9.*smoothstep(.09,.22,t)
+	var filtered = player.to_local(ball.position+step.limit_length(soft_limit*dt).lerp(step,smoothstep(.115,.22,t)))
+	# Keep the pickup in front of the bent chest even when the hips outrun it.
+	if filtered.z>0. and player.to_local(world_target).z>.32:
+		var cross_body = 1.-smoothstep(.16,.53,absf(filtered.x))
+		var chest_height = smoothstep(.52,.96,filtered.y)
+		filtered.z = maxf(filtered.z,.665*cross_body*chest_height*smoothstep(.01,.09,t))
+	return player.to_global(filtered)
+
+func receive_ball(source,goal,t,duration):
+	var u = clampf(t/duration,0.,1.)
+	var result = collect_ball(source,goal,u)
+	var lead = pickup_speed*t*pow(1.-u,3.)
+	if source.z<.24:
+		lead *= .35
+	result += lead
+	result.y = maxf(RADIUS,result.y)
+	if source.z>=.24:
+		result.z = maxf(minf(source.z,.46),result.z)
+	return result
 var dunk := -1.
 var dunk_kind := ""
 var approach_time := 0.
@@ -421,6 +452,7 @@ func begin(name_: String):
 		recent_cut = .95
 	if name_=="hesitate":
 		recent_hesi = .94
+	pickup_speed = carry_speed
 	trick = name_
 	fake = 0
 	back_dir = Vector3(player.position.x,0,player.position.z-RIM.z).normalized()
@@ -713,6 +745,7 @@ func pick_finish(drive):
 	return "Long stride" if drive>5. else "Left extension"
 
 func start_layup(kind,auto):
+	pickup_speed = carry_speed
 	var zone = held_zone if held_zone!=Zone.OUT else ChimpZones.at(player.position,RIM)
 	if zone==Zone.DARK:
 		kind = ChimpZones.outer_finish(kind,recent_cut>0.,velocity.normalized().dot(player.basis.x))
@@ -844,6 +877,7 @@ func start_dunk(kind="Left hand",axis=-1.,from_hold=false):
 	if not in_dunk_zone() and not (from_hold and green_hold):
 		start_layup("Long stride",true)
 		return
+	pickup_speed = carry_speed
 	dunk_kind = kind
 	hand = -1. if kind=="Right hand" or (kind=="Windmill" and axis>0.) else 1.
 	finish.kind = ""
@@ -889,7 +923,7 @@ func update_dunk(dt):
 		var lift = clampf((t-.13)/.73,0,1)
 		player.position.y = 1.12*4*lift*(1.-lift)
 	if t<.54:
-		var local = collect_ball(dunk_from,carry,dunk/dunk_catch)
+		var local = receive_ball(dunk_from,carry,dunk,dunk_catch)
 		var rise_mix = smoothstep(maxf(.12,dunk_catch*.78-approach_time),.435,t)
 		var high = Vector3(.47*hand,2.14,.125)
 		if dunk_kind=="Two hands":
@@ -911,7 +945,7 @@ func update_dunk(dt):
 				safe = safe.normalized()*.67
 			lifted += (safe-radial)*smoothstep(.13,.27,t)
 		var over = smoothstep(.435,.54,t)
-		ball.position = lifted.lerp(RIM+Vector3.UP*.195,over)
+		ball.position = follow_pickup(lifted.lerp(RIM+Vector3.UP*.195,over),dunk,dt)
 		ball.position.y += .095*sin(PI*over)
 	elif state==State.DRIBBLE:
 		ball.position = RIM+Vector3.UP*.195
@@ -1032,7 +1066,7 @@ func animate_player(dt):
 					width += .21*low
 				local = Vector3(width*side,RADIUS+.83*absf(cos(phase*PI)),depth)
 			var pickup = .31 if origin.y<.55 else .225
-			local = collect_ball(origin,local,phase/pickup)
+			local = receive_ball(origin,local,phase*MOVE_TIMES[trick],pickup*MOVE_TIMES[trick])
 			# Short floor contact at either end of a fast bounce.
 			if trick in ["double","stutter","inout","scissor","wrap","cross","stepback"]:
 				var beats = 2. if trick in ["double","stutter"] else 1.
@@ -1060,7 +1094,7 @@ func animate_player(dt):
 			lean = clampf(finish.turn*1.15,-1.32,1.32)
 		var catch_time = .295 if gather_from.z<.24 else lerpf(.205,.145,smoothstep(.28,1.,gather_from.y))
 		catch_time = maxf(catch_time,minf(.24,gather_from.distance_to(pocket)*.137))
-		var gather = collect_ball(gather_from,pocket,charge/catch_time)
+		var gather = receive_ball(gather_from,pocket,charge,catch_time) if finish.kind!="" else collect_ball(gather_from,pocket,charge/catch_time)
 		side = lerpf(clampf(gather_from.x/.45,-1.,1.),hand,smoothstep(0.,catch_time,charge))
 		if gather_from.z<.24:
 			reach *= smoothstep(.1,.22,charge)
@@ -1077,7 +1111,7 @@ func animate_player(dt):
 				held_ball.z += crossing*pickup*maxf(0.,.694-held_ball.z)
 		if finish.kind=="Reverse":
 			held_ball.z += .2*sin(PI*extension)
-		ball.position = player.to_global(held_ball)
+		ball.position = follow_pickup(player.to_global(held_ball),charge,dt) if finish.kind!="" else player.to_global(held_ball)
 	if launched:
 		lean = clampf(player.basis.x.dot(drift)*.28,-.7,.7)*air
 		if finish.kind!="":
@@ -1117,6 +1151,9 @@ func animate_player(dt):
 		var focus = smoothstep(.05,.85,look.normalized().z)
 		art.skinned.chin = lerpf(art.skinned.chin,minf(.39,elevation*.53)*focus,1.-exp(-9.*dt) if dt>0. else 1.)
 		art.skinned.gaze = lerpf(art.skinned.gaze,gaze,1.-exp(-12.*dt) if dt>0. else 1.)
+	var current_control = player.to_local(ball.position)
+	carry_speed = ((current_control-previous_control)/dt).limit_length(5.4) if dt>0. and state==State.DRIBBLE and dunk<0. else Vector3.ZERO
+	previous_control = current_control
 	art.pose(dt,player.basis.inverse()*gait,stride,lean,dip,air,reach,side,player.to_local(ball.position),state<=State.GATHER,follow,launched and style=="Fadeaway",(launched and style=="Driving layup") or dunk>=0)
 
 	ground.position = Vector3(player.position.x,.035,player.position.z)

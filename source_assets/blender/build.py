@@ -129,7 +129,7 @@ for face in [-1,1]:
             vs=[]
             for z in [z1,z2]:
                 for j in range(6):
-                    x=(x0+x1+(x2-x1)*j/5+.052*z)*(-face)
+                    x=(x0+x1+(x2-x1)*j/5+.024*z)*(-face)
                     y=-.016-z*.099+face*(.175+z*.186-x*x*1.48)
                     vs.append((x,y,z+1.12))
             make('Varsity 20',vs,[(k,k+1,k+7,k+6) for k in range(5)],trim,'Chest',0)
@@ -194,6 +194,13 @@ for d,s in [(-1,'R'),(1,'L')]:
         bone(digit,(d*.675,y,.457),(d*.634,y-.003,.46-h),hand)
         tube('Finger '+s+str(j),pts,[.015,.022,.019,.017,.016,.009],skin,lambda z:blend(hand,digit,(.477-z)/.044),10)
     tube('Opposable thumb '+s,[(d*.64,-.13,.554),(d*.608,-.153,.506),(d*.598,-.17,.487),(d*.592,-.166,.454)],[.029,.027,.021,.015],skin,hand,10)
+    # Fine calf guard hairs taper down toward the socks.
+    for j in range(16):
+        a=j*pi/8
+        pts=[]
+        for z,rad,depth in [(.365,.054,0),(.329,.078,.005),(.298,.081,.011),(.255-.014*cos(j),.072,.014)]:
+            pts.append((d*(.166+cos(a)*rad),depth+sin(a)*rad*1.12,z))
+        tube('Calf grain',pts,[.0005,.006,.005,.0004],dark if j%4 else sable,shin,6)
     # Double braid and narrow piping along the outside of the shorts.
     tube('Shorts piping',[(d*.245,-.114,.515),(d*.247,-.106,.564),(d*.233,-.109,.65),(d*.199,-.128,.79)],.008,trim,leg)
     tube('Shorts braid',[(d*.255,-.094,.517),(d*.259,-.086,.564),(d*.247,-.084,.65),(d*.21,-.078,.79)],.012,black,leg)
@@ -250,7 +257,7 @@ for o in list(bpy.context.scene.objects):
     mod.object=rig;o.parent=rig
     mod.use_deform_preserve_volume=True
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(base/'number20_guard.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(base/'number20_river.blend'))
 # Keep editable parts in the saved source. Batch identical materials in memory for export.
 from collections import defaultdict
 batches=defaultdict(list)

@@ -45,7 +45,7 @@ Practice exports camera_angle (25.5 degrees), deep_multiplier and moving_multipl
 
 ## Character assets and review
 
-Open source_assets/blender/number20_guard.blend for the editable rig and meshes. The runtime export is assets/characters/chimpanzee/number20.glb. Back up manual edits before running build.py because it regenerates the blend and GLB. After a fresh checkout import project.godot in Godot 4.7.2 before using Play.cmd. Uncheck Use Blender Model on the Practice node to use the original procedural fallback.
+Open source_assets/blender/number20_river.blend for the editable rig and meshes. The runtime export is assets/characters/chimpanzee/number20.glb. Back up manual edits before running build.py because it regenerates the blend and GLB. After a fresh checkout import project.godot in Godot 4.7.2 before using Play.cmd. Uncheck Use Blender Model on the Practice node to use the original procedural fallback.
 
 See development/screenshots/character/review.png for the comparison sheet and development/CHARACTER_REVIEW.md for notes. Run tests/gameplay/rig.gd, under_rim.gd and chains.gd headlessly. Run review.gd and layups.gd with graphics. Use --fixed-fps 60 for reproducible captures.
 

@@ -116,6 +116,8 @@ func build(world):
 		world.crown(p+Vector3(0,-.33,.065))
 		for part in range(first,world.get_child_count()):
 			world.get_child(part).material_override.albedo_color = Color("f1c484")
+	world.add_child(world.cascade)
+	world.cascade.build(self)
 	var mesh = MeshInstance3D.new()
 	mesh.mesh = surface.commit()
 	var mat = ShaderMaterial.new()
