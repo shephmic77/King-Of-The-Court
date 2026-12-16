@@ -45,7 +45,7 @@ Practice exports camera_angle (25.5 degrees), deep_multiplier and moving_multipl
 
 ## Character assets and review
 
-Open source_assets/blender/number20.blend for the editable rig and meshes. The runtime export is assets/characters/chimpanzee/number20.glb. Back up manual edits before running build.py because it regenerates the blend and GLB. After a fresh checkout import project.godot in Godot 4.7.2 before using Play.cmd. Uncheck Use Blender Model on the Practice node to use the original procedural fallback.
+Open source_assets/blender/number20_sculpt.blend for the editable rig and meshes. The runtime export is assets/characters/chimpanzee/number20.glb. Back up manual edits before running build.py because it regenerates the blend and GLB. After a fresh checkout import project.godot in Godot 4.7.2 before using Play.cmd. Uncheck Use Blender Model on the Practice node to use the original procedural fallback.
 
 See development/screenshots/character/review.png for the comparison sheet and development/CHARACTER_REVIEW.md for notes. Run tests/gameplay/rig.gd, under_rim.gd and chains.gd headlessly. Run review.gd and layups.gd with graphics. Use --fixed-fps 60 for reproducible captures.
 
@@ -72,7 +72,7 @@ Run tests/gameplay/routes.gd and tests/gameplay/plants.gd headlessly to check co
 
 ## Choose a finish with the right stick
 
-Within 5.05 units of the hoop, flick and recenter in under 150 ms to dribble. Hold a direction for 150 ms to select an assisted finish. Dunks require the highlighted semicircle in front of the rim, within 1.5 units. Hold sprint (RT/R2) or click and hold R3 with the direction. The game checks the player’s center when the hold registers. Outside the semicircle the same input selects a layup. Straight down uses the chimp zone rules below.
+Within 5.05 units of the hoop, flick and recenter in under 150 ms to dribble. Hold a direction for 150 ms to select an assisted finish. Dunks require the semicircle in front of the rim, within 1.5 units. Hold sprint (RT/R2) or click and hold R3 with the direction. The game checks the player’s center when the hold registers. Outside the semicircle the same input selects a layup. Straight down uses the chimp zone rules below.
 
 | RS hold | Layup | Inside arc with sprint or R3 |
 | --- | --- | --- |
@@ -90,10 +90,10 @@ Run tests/gameplay/selection.gd headlessly to check the direction mapping, clean
 
 ## Chimp finish zones
 
-The player ring matches the active band. Start moving and hold RS down for 150 ms. A quick downward flick still steps back. Sprint alone never requests a dunk.
+The finish ranges are hidden. The ring stays gold. Start moving and hold RS down for 150 ms. A quick downward flick still steps back. Sprint alone never requests a dunk.
 
 - Green semicircle within 1.5 units in front of the hoop. Sprint with RT/R2 at speed and hold RS down for a left-hand dunk. Existing directional dunk choices remain available.
 - Light blue through 3.55 units. Use the full moving layup package, with a safety step under the rim.
 - Dark blue through 5.05 units. Moving finishes use Eurostep, split Euro, scoop or delayed scoop. The starting band governs a straight-down hold even when the player crosses a line.
 
-Radii are estimates from the court sketch. The chimp brakes into the plant and looks up toward the hoop. See development/screenshots/zones.png for rendered sequences.
+Radii are estimates from the court sketch. The chimp brakes into the plant and looks up toward the hoop. See development/screenshots/transitions.png for rendered sequences.

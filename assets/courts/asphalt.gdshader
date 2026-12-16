@@ -1,9 +1,12 @@
 shader_type spatial;
 render_mode specular_disabled;
 uniform float dunk_radius = 1.5;
-uniform float light_radius = 3.55;
-uniform float dark_radius = 5.05;
-uniform int active_zone = 0;
+uniform vec3 left_shoe = vec3(0.,10.,0.);
+uniform vec3 right_shoe = vec3(0.,10.,0.);
+float contact_shadow(vec3 shoe, vec2 point){
+	vec2 gap=(point-shoe.xz)/vec2(.24,.29);
+	return exp(-dot(gap,gap)*1.8)*exp(-8.*max(0.,shoe.y-.11));
+}
 varying vec2 court;
 void vertex(){court=(MODEL_MATRIX*vec4(VERTEX,1.)).xz;}
 float hash(vec2 p){
@@ -43,7 +46,7 @@ void fragment(){
 	float apron=1.-smoothstep(.03,.06,abs(bound-.19));
 	color=mix(color,vec3(.68,.293,.092),apron*wear);
 	color=mix(color,vec3(.425,.197,.147),float(key<0.)*(.25+.75*wear));
-	color=mix(color,vec3(.53,.255,.16),float(radius<dunk_radius && p.y>=-4.25)*.6);
+
 	// Worn gold crown at the top of the arc.
 	vec2 mark=(p-vec2(0.,6.5))*vec2(.84,1.34);
 	mark.x=abs(mark.x+mark.y*.2);
@@ -64,24 +67,8 @@ void fragment(){
 	color*=mix(vec3(1.),vec3(.61,.66,.76),leaf);
 	color*=.73+.35*mottled+.09*grain;
 	color*=1.-.25*smoothstep(.0,1.3,bound);
-	if(court.y>=-5.35 && radius<dark_radius+.12){
-		bool front=court.y>=-4.25;
-		int band=(front && radius<=dunk_radius)?3:(radius<=light_radius?2:1);
-		vec3 green=vec3(.22,.94,.13);
-		vec3 cyan=vec3(.08,.72,1.);
-		vec3 blue=vec3(.055,.16,.95);
-		vec3 tint=band==3?green:(band==2?cyan:blue);
-		float aa=max(fwidth(radius),.008);
-		float d=abs(radius-dark_radius);
-		vec3 ink=blue;
-		if(abs(radius-light_radius)<d){d=abs(radius-light_radius);ink=cyan;}
-		if(front && abs(radius-dunk_radius)<d){d=abs(radius-dunk_radius);ink=green;}
-		float edge_mask=1.-smoothstep(.018,.018+aa,d);
-		float lit=float(active_zone==band && radius<=dark_radius);
-		color=mix(color,tint,.14*lit);
-		color=mix(color,ink,edge_mask*.56*wear);
-		EMISSION=ink*edge_mask*.16+tint*lit*.035;
-	}
+	float contact=max(contact_shadow(left_shoe,court),contact_shadow(right_shoe,court));
+	color*=1.-.46*contact;
 	ALBEDO=color;
 	ROUGHNESS=1.;
 }

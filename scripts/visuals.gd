@@ -116,7 +116,8 @@ func build(rim,angle):
 	env.environment.ambient_light_energy = .68
 	light.shadow_enabled = true
 	light.shadow_opacity = .62
-	light.directional_shadow_max_distance = 50
+	light.directional_shadow_max_distance = 29
+	light.shadow_blur = 1.25
 	light.light_color = Color("ffe5c3")
 	light.rotation_degrees = Vector3(-47,139,0)
 	light.light_energy = 1.04
@@ -126,7 +127,7 @@ func build(rim,angle):
 	add_child(edge_light)
 	edge_light.rotation_degrees = Vector3(-24,-34,0)
 	edge_light.light_color = Color("ffca83")
-	edge_light.light_energy = .42
+	edge_light.light_energy = .54
 	surroundings()
 	for i in 14:
 		var leaf = shape(self,["ec932e","c04817","e1b338"][i%3],Vector3.ZERO,Vector3(.075,.012,.126))
@@ -306,6 +307,7 @@ var wrong_foot := false
 var shooting := false
 var sweep := 0.
 var travel := Vector3.ZERO
+var scoop := 0.
 var foot_history := [Vector3.ZERO, Vector3.ZERO]
 var shot_blend := 0.
 var lean_body := 0.
@@ -363,9 +365,11 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		foot.z += .097*d*shot_blend-.082*low_stance*d*hand
 		if gather>=0.:
 			var beat = gather*TAU+(PI if wrong_foot else 0.)
+			var running_foot = foot
 			foot.z = .075+.327*sin(beat)*d
 			foot.x = d*(.215+.13*absf(sin(beat)))
 			foot.y = .115+.24*maxf(0.,cos(beat)*d)*sin(PI*gather)
+			foot = running_foot.lerp(foot,smoothstep(0.,.23,gather))
 			foot = foot.lerp(Vector3(.285*d,.115,.075+.055*d),stop_weight)
 		if anchor_side!=0:
 			if d==anchor_side:
@@ -406,6 +410,8 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 				grip = ball_local+(Vector3(.038,-.135,-.042) if d==1 else Vector3(-.164,.006,0))
 			elif drive and ball_local.y>1.36:
 				grip = ball_local+Vector3(.061*d,-.18,-.06)
+			if scoop>0.:
+				grip = grip.lerp(ball_local+Vector3(.05*d,-.192,-.072),scoop*weight)
 			grip.y = maxf(grip.y,.57-.17*dip)
 			target = target.lerp(grip,maxf(weight,reach))
 		if follow>0:
@@ -416,7 +422,7 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 				extension = Vector3(.65*d,.93,.26)
 			target = target.lerp(extension,follow)
 		arms[i][2].rotation.x = lerpf(arms[i][2].rotation.x,(-1.25*follow-.53*weight if control else -1.35*follow*weight),blend)
-		arms[i][2].rotation.z = -.42*d*weight
+		arms[i][2].rotation.z = lerpf(arms[i][2].rotation.z,(-.42+1.38*scoop)*d*weight,blend)
 		var tracking = 0.
 		if control:
 			tracking = maxf(weight,reach)*smoothstep(.42,.84,ball_local.y)
@@ -436,4 +442,5 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			palm = ball_local+.208*(radial+inside*.48).normalized()
 		bend(arms[i],shoulder,palm,Vector3(.42*d,-.7,-.48),.51)
 	if skinned:
+		skinned.frame_time = dt
 		skinned.drive(self)

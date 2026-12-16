@@ -4,9 +4,9 @@ from math import sin, cos, pi, exp, sqrt
 from mathutils import Vector
 
 def build_head():
-    palette = dict(fur="28222a",deep="17151b",lit="373039",mid="302a33",
-                   skin="955c41",glow="af724e",light="e7a879",shade="884328",
-                   socket="592e21",line="30191a",ear="ab6046",white="ffe2b4",
+    palette = dict(fur="211d1d",deep="141215",lit="342b28",mid="282122",
+                   skin="815035",glow="99613f",light="bd865b",shade="673924",
+                   socket="592e21",line="30191a",ear="91533c",white="b08461",
                    iris="82431d",black="150e10",spark="fff6e1")
     mats={}
     for key,h in palette.items():
@@ -36,6 +36,10 @@ def build_head():
         for f in data.polygons: f.use_smooth=True
         obj=bpy.data.objects.new(name,data)
         bpy.context.collection.objects.link(obj)
+        # Round the sculpted forms while retaining crisp, tapered crease lines.
+        if name not in ("Mouth crease","Nostril","Catchlight","Brow accent","Expression crease","Cheek line"):
+            sub=obj.modifiers.new("Soft silhouette","SUBSURF")
+            sub.levels=sub.render_levels=1
         return obj
     def loft(name,mat,profile,n=32,shape=None):
         rows=[]
@@ -82,7 +86,7 @@ def build_head():
          (1598,0,284,114,83),(1624,0,279,105,83),(1648,0,275,91,80),
          (1664,0,274,70,71),(1676,0,269,33,45)],40)
     def mouth(t):
-        return (t*99,363-40*t*t,1572+12*t*t+10*t**3,3.2-1.6*abs(t))
+        return (t*97,365-37*t*t,1572+6*t*t+4*t**3,2.5-1.4*abs(t))
     stroke("Mouth crease","line",[mouth(i/10) for i in range(-10,11)],1.2)
     loft("Nasal pad","skin",[(1642,0,339,8,16),(1652,0,341,29,20),(1666,0,344,49,23),
         (1678,0,341,50,23),(1690,0,333,34,19),(1704,0,310,19,19)],24)
@@ -91,14 +95,16 @@ def build_head():
             stroke(name,mat,[(d*x,y,z,r) for x,y,z,r in pts],ratio,n)
         curve("Nostril","line",[(10,363,1657,1),(16,365,1664,5),(25,363,1671,6),(34,358,1675,3),(39,355,1673,1)],.82)
         oval("Orbit","socket",d*67,265,1722,57,26,33)
-        oval("Eye","white",d*66,282,1722,41,16,16)
-        oval("Iris","iris",d*59,294,1723,15,7,15)
-        oval("Pupil","black",d*58,299,1723,10,4,12)
+        oval("Eye","white",d*66,282,1721,40,16,13)
+        oval("Iris","iris",d*59,294,1723,16,7,14)
+        oval("Pupil","black",d*58,299,1723,10,4,11)
         oval("Catchlight","spark",d*58-4,303,1729,3.2,2,3.2,10)
         curve("Upper lid","line",[(24,299,1721,1),(38,300,1730,4),(57,301,1736,4),(80,296,1735,5),(98,291,1731,4),(112,277,1721,1)])
         curve("Lower lid","skin",[(25,296,1718,2),(43,295,1709,5),(67,291,1706,7),(86,285,1709,6),(112,270,1721,1)])
         curve("Brow ridge","skin",[(0,301,1762,8),(22,307,1763,17),(55,305,1766,21),(87,292,1771,22),(119,269,1768,19),(143,243,1749,12),(151,220,1724,2)],1.12,14)
-        curve("Brow accent","socket",[(8,322,1752,1),(31,320,1757,4),(63,319,1761,6),(89,306,1767,5),(120,282,1763,2),(142,255,1752,.4)])
+        curve("Orbital fold","shade",[(27,293,1711,1),(48,298,1700,2),(76,290,1697,2.1),(97,279,1703,1),(118,264,1716,.4)])
+        curve("Lid hood","skin",[(24,297,1726,2),(40,300,1734,6),(65,299,1739,8),(92,289,1735,8),(113,273,1724,2)])
+        curve("Brow accent","shade",[(8,319,1755,1),(31,326,1759,3),(63,325,1764,5),(89,314,1769,4),(120,288,1765,2),(142,255,1752,.4)])
         curve("Cheek line","shade",[(64,282,1688,1),(93,274,1693,2),(119,257,1708,.5)])
         # Ear shell with folded helix and bowl.
         rows=[]
@@ -115,10 +121,10 @@ def build_head():
         for j in range(6):
             x=144+7*j
             y=214-11*j
-            curve("Temple lock",["mid","fur","lit"][j%3],[(x-19,y-14,1798-j*9,8),(x-2,y,1740-j*11,22),(x+6,y+12,1676-j*13,21),(x+18,y+5,1639-j*14,12),(x+28,y-3,1614-j*14,.9)],1.25)
-        for j in range(5):
-            x=117+10*j
-            curve("Cheek tuft",["fur","mid"][j%2],[(x+8,245-13*j,1661,7),(x+5,238-13*j,1602,19),(x-3,238-12*j,1540,14),(x-14,232-9*j,1482+6*j+(j%3)*15,1)],1.35)
+            curve("Temple lock",["mid","fur","lit"][j%3],[(x-19,y-14,1798-j*9,8),(x-2,y,1740-j*11,22),(x+6,y+12,1676-j*13,21),(x+18,y+5,1639-j*14,12),(x+41,y-31,1609-j*12,.6)],1.25)
+        for j in range(9):
+            x=117+5*j
+            curve("Cheek tuft",["fur","mid"][j%2],[(x+8,245-6*j,1661,7),(x+7,238-6*j,1602,16),(x-3,238-6*j,1540,12),(x-24,223-5*j,1482+4*j+(j%3)*9,.6)],1.35)
         for j in range(5):
             curve("Nape lock","mid",[(152-21*j,-1-17*j,1685,12),(164-20*j,-12-16*j,1613,30),(150-21*j,-9-16*j,1542,19),(167-24*j,-28-17*j,1490+4*j,1)])
         for j in range(9):
@@ -129,10 +135,14 @@ def build_head():
         curve("Expression crease","shade",[(16,311,1779,1),(43,312,1787,2),(77,295,1791,2),(103,277,1787,.5)])
     for j in range(-7,8):
         x=j*20
-        z=1848-.0023*x*x+6*sin(j*2.7)
-        stroke("Swept crown",["mid","fur","lit","fur"][j%4],[(x,206-abs(j)*6,z-33,9),(x-4,175,z+1,19),(x+6,112,z+24,23),(x+23,49,z+29,17),(x+41,-46,z+57+(j%4)*7,1)],1.18)
+        z=1847-.0025*x*x+7*sin(j*2.7)
+        stroke("Swept crown",["mid","fur","lit","fur"][j%4],[(x,206-abs(j)*6,z-33,9),(x-9,175,z+6,23),(x-3,119,z+32,25),(x+13,64,z+42,19),(x+34,8,z+37,12),(x+41,-64,z+22+(j%4)*7,.6)],1.18)
     for j in range(-7,8):
         x=j*19
         loss=abs(j)*abs(j)*1.55
         stroke("Back sweep",["fur","mid","deep"][j%3],[(x,50,1840-loss,9),(x-6,-36+loss*.53,1829-loss,25),(x+6,-97+loss*.72,1751-loss,29),(x+9,-121+loss*.88,1678-loss,23),(x+18,-115+loss*.79,1611-loss-j%3*15,1)],1.04)
+    for j in range(-11,12):
+        x=j*12
+        z=1856-.0026*x*x+7*sin(j*1.8)
+        stroke("Crown strand",["lit","mid","deep","fur"][j%4],[(x-6,203-abs(j)*4,z-30,1),(x-10,181,z+8,6),(x-4,136,z+43,7),(x+11,69,z+51,5),(x+42,-22,z+46+9*sin(j),.4)],.68,6)
     return None

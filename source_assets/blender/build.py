@@ -15,15 +15,15 @@ def mat(name,c):
     p.inputs['Base Color'].default_value=col
     p.inputs['Roughness'].default_value=.83
     return m
-fur=mat('Espresso fur','2B2526')
+fur=mat('Espresso fur','241E1D')
 dark=mat('Guard hair','1C191D')
-palm=mat('Warm umber','AB6543')
-skin=mat('Knuckles','B97955')
-jersey=mat('Mesh charcoal','302E32')
-pants=mat('Graphite twill','403D40')
-trim=mat('Bone piping','F0E4D3')
+palm=mat('Warm umber','845032')
+skin=mat('Knuckles','905838')
+jersey=mat('Mesh charcoal','252326')
+pants=mat('Graphite twill','322F31')
+trim=mat('Bone piping','C6AF93')
 black=mat('Rubber','19191C')
-grey=mat('Suede','59555A')
+grey=mat('Suede','454141')
 stitch=mat('Bindings','C3AA92')
 amber=mat('Burnished gold','DF903C')
 bones={}
@@ -54,7 +54,7 @@ def make(name,vs,fs,m,weights,sub=1):
     else:weight(o,weights)
     if sub:
         mod=o.modifiers.new('Silhouette subdivision','SUBSURF')
-        mod.levels=mod.render_levels=sub
+        mod.levels=mod.render_levels=2 if name.startswith(('Sleeveless arm','Palm ','Leg ','Jersey','Torso and neck','Shorts panel')) else sub
     return o
 def loft(n,rows,m,w,N=20,detail=None,cap=True,sub=1):
     # Ordered from bottom to top. Each row carries a local cross-section and blend.
@@ -94,7 +94,7 @@ def center(rows):return [(z,0,y,xr,yr) for z,y,xr,yr in rows]
 def cloth(x,y,z,a,i):
     ripple=.0045*sin(10*a+z*7)+.003*cos(17*a-z*8)
     return x+ripple*sin(a),y-ripple*cos(a),z+.005*sin(3*a+i*.7)
-loft('Torso and neck',center([(.77,0,.16,.134),(.92,0,.161,.121),(1.16,-.02,.217,.145),(1.29,-.024,.276,.143),(1.34,-.02,.262,.127),(1.4,-.01,.161,.125),(1.47,-.065,.112,.118),(1.57,-.08,.114,.11)]),fur,torso,28)
+loft('Torso and neck',center([(.77,0,.16,.134),(.92,0,.161,.121),(1.16,-.02,.217,.145),(1.29,-.024,.276,.143),(1.34,-.02,.262,.127),(1.4,-.01,.161,.125),(1.47,-.065,.099,.11),(1.57,-.08,.114,.11)]),fur,torso,28)
 loft('Jersey',center([(.803,0,.183,.151),(.823,0,.204,.159),(.851,0,.202,.164),(.878,0,.215,.162),(.891,0,.193,.151),(.946,0,.192,.145),(1.04,-.009,.188,.147),(1.165,-.019,.235,.172),(1.22,-.027,.247,.179),(1.285,-.028,.251,.17),(1.35,-.017,.239,.143),(1.387,-.016,.205,.113),(1.4,-.013,.126,.101)]),jersey,torso,40,cloth)
 loft('Waistband',center([(.75,0,.206,.16),(.792,0,.21,.161),(.83,0,.195,.159),(.855,0,.2,.154)]),black,'Pelvis',32)
 loft('Shorts yoke',center([(.586,.01,.188,.114),(.639,.008,.215,.135),(.706,.014,.229,.144),(.8,.004,.217,.169),(.822,.002,.2,.154)]),pants,'Pelvis',36,cloth)
@@ -128,12 +128,12 @@ for face in [-1,1]:
             vs=[]
             for z in [z1,z2]:
                 for j in range(6):
-                    x=(x0+x1+(x2-x1)*j/5+.135*z)*(-face)
+                    x=(x0+x1+(x2-x1)*j/5+.052*z)*(-face)
                     y=-.016-z*.099+face*(.175+z*.186-x*x*1.48)
                     vs.append((x,y,z+1.12))
             make('Varsity 20',vs,[(k,k+1,k+7,k+6) for k in range(5)],trim,'Chest',0)
     for d in [-1,1]:
-        tube('Neck piping',[(0,face*.175-.03,1.23 if face<0 else 1.307),(.064*d,face*.165-.027,1.27 if face<0 else 1.32),(.135*d,face*.115-.018,1.349),(.15*d,face*.069-.013,1.389),(.148*d,-.014,1.397)],.014,trim,'Chest')
+        tube('Neck piping',[(-.008*d,face*.175-.03,1.23 if face<0 else 1.307),(.064*d,face*.165-.027,1.27 if face<0 else 1.32),(.135*d,face*.115-.018,1.349),(.15*d,face*.069-.013,1.389),(.148*d,-.014,1.397)],.014,trim,'Chest')
 for d,s in [(-1,'R'),(1,'L')]:
     hip='Thigh_'+s;shin='Shin_'+s;shoe='Shoe_'+s
     upper='Arm_'+s;lower='Forearm_'+s;hand='Hand_'+s
@@ -153,7 +153,7 @@ for d,s in [(-1,'R'),(1,'L')]:
     loft('Shorts panel '+s,side([(.493,.148,-.04,.119,.133),(.505,.147,-.04,.122,.134),(.542,.146,-.035,.117,.132),(.617,.128,-.01,.137,.152),(.716,.108,.005,.139,.175),(.795,.102,0,.115,.163),(.806,.103,0,.11,.145)]),pants,leg,28,cloth)
     loft('Ivory hem '+s,side([(.481,.149,-.04,.119,.133),(.486,.149,-.04,.122,.137),(.509,.147,-.04,.124,.138),(.515,.147,-.04,.124,.137)]),trim,leg,28,cap=False)
     tube('Side seam',[(d*.268,-.04,.5),(d*.26,-.03,.6),(d*.25,-.007,.72),(d*.219,0,.805)],.009,stitch,leg)
-    loft('Sleeveless arm '+s,side([(.55,.647,-.068,.046,.055),(.599,.637,-.062,.048,.063),(.638,.622,-.052,.055,.066),(.716,.586,-.045,.07,.082),(.802,.552,-.026,.089,.099),(.86,.523,-.009,.088,.093),(.902,.498,0,.075,.077),(.934,.484,.01,.069,.073),(.954,.477,.015,.073,.077),(.984,.457,.01,.081,.088),(1.05,.415,-.007,.092,.103),(1.123,.376,-.018,.101,.104),(1.18,.34,-.022,.09,.097),(1.242,.306,-.019,.115,.112),(1.306,.281,-.013,.122,.124),(1.355,.257,-.007,.109,.097),(1.383,.238,0,.066,.054),(1.39,.232,.002,.02,.02)]),fur,arm,24)
+    loft('Sleeveless arm '+s,side([(.55,.647,-.068,.046,.055),(.599,.637,-.062,.048,.063),(.638,.622,-.052,.055,.066),(.716,.586,-.045,.07,.082),(.782,.56,-.03,.083,.096),(.815,.546,-.022,.091,.101),(.86,.523,-.009,.088,.093),(.902,.498,0,.075,.077),(.934,.484,.01,.069,.073),(.954,.477,.015,.073,.077),(.984,.457,.01,.081,.088),(1.05,.415,-.007,.092,.103),(1.123,.376,-.018,.101,.104),(1.18,.34,-.022,.096,.104),(1.214,.322,-.022,.106,.109),(1.252,.306,-.019,.122,.121),(1.306,.281,-.013,.123,.125),(1.355,.257,-.007,.109,.097),(1.383,.238,0,.066,.054),(1.39,.232,.002,.02,.02)]),fur,arm,24)
     tube('Armhole',[(d*.206,-.113,1.135),(d*.219,-.135,1.235),(d*.214,-.127,1.31),(d*.202,-.093,1.38),(d*.2,-.008,1.393),(d*.208,.072,1.37),(d*.219,.101,1.266),(d*.211,.083,1.167)],.013,trim,'Chest')
     for j in range(8):
         z=.755+j*.019;x=.538+(.823-z)*.46
@@ -163,6 +163,12 @@ for d,s in [(-1,'R'),(1,'L')]:
         y=-.088+.031*j
         z=1.251-.023*j
         tube('Shoulder tuft',[(d*x,y,z+.05),(d*(x+.049),y,z),(d*(x+.076),y,z-.064)],[.016,.029,.001],dark if j%2 else fur,arm,7)
+    # Directional strands follow the deltoid into the upper arm.
+    for j in range(11):
+        x=.247+.014*j
+        y=-.012-.12*math.sqrt(max(.08,1-((x-.29)/.132)**2))
+        z=1.305-.012*cos(j*1.1)
+        tube('Deltoid grain',[(d*(x-.024),y+.026,z+.043),(d*x,y-.002,z),(d*(x+.021),y-.004,z-.039),(d*(x+.052),y+.014,z-.09-.015*sin(j))],[.001,.004,.006,.0006],dark if j%2 else fur,arm,6)
     # Layered forearm guard hairs catch the backlight on the silhouette.
     for j in range(7):
         z=.717+.024*j
@@ -210,7 +216,14 @@ before=set(bpy.context.scene.objects)
 exec(compile((base/'head.py').read_text(encoding='utf-8-sig'),'head.py','exec'),globals())
 build_head()
 for o in set(bpy.context.scene.objects)-before:
-    if o.type=='MESH':weight(o,'Head')
+    if o.type=='MESH':
+        # Narrow the face and soften the oversized head against the shoulders.
+        for vert in o.data.vertices:
+            v=vert.co
+            v.x*=.90
+            v.y=-.066+(v.y+.066)*.91
+            v.z=1.45+(v.z-1.45)*.95
+        weight(o,'Head')
 rigdata=bpy.data.armatures.new('Chimp')
 rig=bpy.data.objects.new('Manu',rigdata)
 bpy.context.collection.objects.link(rig)
@@ -227,7 +240,7 @@ for o in list(bpy.context.scene.objects):
     mod.object=rig;o.parent=rig
     mod.use_deform_preserve_volume=True
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(base/'number20.blend'))
+bpy.ops.wm.save_as_mainfile(filepath=str(base/'number20_sculpt.blend'))
 # Keep editable parts in the saved source. Batch identical materials in memory for export.
 from collections import defaultdict
 batches=defaultdict(list)

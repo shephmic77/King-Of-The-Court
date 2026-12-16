@@ -22,3 +22,9 @@ The player ring matches the active band. Start moving and hold RS down for 150 m
 - Dark blue through 5.05 units. Moving finishes use Eurostep, split Euro, scoop or delayed scoop. The starting band governs a straight-down hold even when the player crosses a line.
 
 Radii are estimates from the court sketch. The chimp brakes into the plant and looks up toward the hoop. See development/screenshots/zones.png for rendered sequences.
+
+## Chimp sculpt and finish transitions
+
+The finish bands now stay hidden and the locator remains gold. The original number20.blend is preserved. The editable revision is source_assets/blender/number20_sculpt.blend. The new mesh has 183,130 triangles. Check performance on lower-end hardware before expanding the roster.
+
+The chimp rolls the wrist on scoops, follows the ball across the body on Euros and blends the incoming hand into dunk gathers. The ankle solver now lifts a shoe before changing its contact point. The 20 headless checks passed, including 64 transition sequences at 60 and 120 Hz. The graphical transition test also passed after moving its stepback setup closer to the rim. Physical controller feel remains untested.

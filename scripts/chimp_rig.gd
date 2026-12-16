@@ -20,7 +20,7 @@ func _ready():
 	ink.shader.code = """
 shader_type spatial;
 render_mode unshaded,cull_front;
-void vertex(){ VERTEX+=NORMAL*.0068; }
+void vertex(){ VERTEX+=NORMAL*.0042; }
 void fragment(){ ALBEDO=vec3(.017,.01,.018); }
 """
 	for m in model.find_children("*","MeshInstance3D",true,false):
@@ -29,13 +29,15 @@ void fragment(){ ALBEDO=vec3(.017,.01,.018); }
 			var source = m.get_active_material(surface)
 			if source is StandardMaterial3D:
 				var mat = source.duplicate()
-				mat.diffuse_mode = BaseMaterial3D.DIFFUSE_TOON
+				var face = source.resource_name.begins_with("Chimp")
+				mat.diffuse_mode = BaseMaterial3D.DIFFUSE_BURLEY if face or source.resource_name in ["Espresso fur","Guard hair","Mesh charcoal","Graphite twill"] else BaseMaterial3D.DIFFUSE_TOON
+				mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 				mat.roughness = .83
 				mat.rim_enabled = true
-				mat.rim = .18
-				mat.rim_tint = .62
+				mat.rim = .075 if face else (.18 if source.albedo_color.v<.48 else .08)
+				mat.rim_tint = .38
 				# Keep facial details crisp without double outlines around lids and teeth.
-				if not source.resource_name.begins_with("Chimp") or source.resource_name.ends_with("fur"):
+				if not face and source.resource_name!="Guard hair":
 					mat.next_pass = ink
 				m.set_surface_override_material(surface,mat)
 
@@ -70,6 +72,9 @@ func solve(upper,lower,end,start,goal,pole):
 
 var plants := [Vector3.ZERO,Vector3.ZERO]
 var planted := [false,false]
+var recovery := [0.,0.]
+var toe_off := [Vector3.ZERO,Vector3.ZERO]
+var frame_time := 0.
 
 func ankle_target(art,i,hip):
 	var shoe = art.legs[i][2]
@@ -88,14 +93,32 @@ func ankle_target(art,i,hip):
 		target.x = hip.x+span.x
 		target.z = hip.z+span.y
 	# Cache the reachable position, not the longer proxy stride.
-	if contact:
+	if frame_time<=0. or global_position.y>.001:
+		recovery[i] = 0.
+		planted[i] = false
+	if contact and recovery[i]<=0.:
 		target.y = .111
 		var fixed = to_local(plants[i])
 		var reach = Vector2(fixed.x-hip.x,fixed.z-hip.z).length()
-		if planted[i] and reach<.44 and absf(fixed.x)>.094 and fixed.x*target.x>0. and fixed.distance_to(target)<.22:
+		if planted[i] and reach<.44 and absf(fixed.x)>.094 and fixed.x*target.x>0. and fixed.distance_to(target)<.36:
 			target = fixed
+		elif planted[i]:
+			# A planted ankle must unload before it can move to another contact.
+			recovery[i] = .074
+			toe_off[i] = fixed
 		else:
 			plants[i] = to_global(target)
+	if recovery[i]>0.:
+		var u = minf(1.,1.-(recovery[i]-frame_time)/.074)
+		var from = hip+(toe_off[i]-hip).slide(Vector3.UP).limit_length(.425)
+		from.y = .111
+		target = from.lerp(target,smoothstep(0.,1.,u))
+		target.y += .042*sin(PI*u)
+		recovery[i] = maxf(0.,recovery[i]-frame_time)
+		contact = target.y<.113
+		if contact:
+			plants[i] = to_global(target)
+			recovery[i] = 0.
 	planted[i] = contact
 	return target
 
@@ -127,6 +150,7 @@ func drive(art):
 		var shoe = art.legs[i][2]
 		var leg = solve("Thigh"+suffix,"Shin"+suffix,"Shoe"+suffix,pelvis+hips*Vector3(d*.124,.003,0),feet[i],Vector3(.31*d,0,1))
 		place("Shoe"+suffix,leg.origin,shoe.basis.orthonormalized())
+		art.paint.set_shader_parameter("left_shoe" if i else "right_shoe",to_global(leg.origin))
 		var shoulder = spine+chest*Vector3(.249*d,.32,.012)
 		var palm = art.arms[i][2]
 		var dir = (palm.position-shoulder).normalized()
@@ -138,7 +162,7 @@ func drive(art):
 		pole = pole.lerp(shot_pole,support)
 		goal = goal.lerp(palm.position-Vector3(.025*d,.111,.025),high)
 		var arm = solve("Arm"+suffix,"Forearm"+suffix,"Hand"+suffix,shoulder,goal,pole)
-		var wrist = arm.basis*Basis(Vector3.RIGHT,palm.rotation.x*.47)
+		var wrist = arm.basis*Basis(Vector3.RIGHT,palm.rotation.x*.47)*Basis(Vector3.BACK,palm.rotation.z*.54)
 		place("Hand"+suffix,arm.origin,wrist)
 		for j in 4:
 			var key = "Digit"+str(j)+suffix
