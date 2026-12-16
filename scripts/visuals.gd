@@ -296,6 +296,8 @@ var sweep := 0.
 var travel := Vector3.ZERO
 var shoulder_load := 0.
 var scoop := 0.
+var shot_side := 1.
+var defending := false
 var power_plant := false
 var soaring := false
 var foot_history := [Vector3.ZERO, Vector3.ZERO]
@@ -305,7 +307,11 @@ var twist := 0.
 var knee := 0.
 
 # Keep stance travel within the leg chain's reach at running speed.
+var aerial_guard := false
+var center_build := false
 func step_length(speed,lateral):
+	if aerial_guard: return lerpf(.55+.19*smoothstep(.1,6.4,speed),.38,lateral)
+	if center_build: return lerpf(.49+.13*smoothstep(.1,5.2,speed),.31,lateral)
 	return lerpf(lerpf(.51,.69,smoothstep(.1,5.5,speed)),.333,lateral)
 
 func stance_fraction(speed,lateral):
@@ -313,7 +319,7 @@ func stance_fraction(speed,lateral):
 
 func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,follow,fade,drive):
 	var speed = local_motion.length()
-	var blend = 1.0 if dt==0 else 1-exp(-24*dt)
+	var blend = 1.0 if dt==0 else 1-exp(-(27. if aerial_guard else (19. if center_build else 24.))*dt)
 	driving_weight = lerpf(driving_weight,1. if control and not shooting and not drive else 0.,blend)
 	var run = minf(speed/6.5,1.)
 	travel = travel.lerp(local_motion.normalized(),1.-exp(-20.*dt) if dt>0 else 1.)
@@ -325,16 +331,23 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 	var load = clampf(ball_local.x,-.85,.85) if control and not shooting else 0.
 	shoulder_load = lerpf(shoulder_load,load,1.-exp(-14.*dt) if dt>0. else 1.)
 	twist = lerpf(twist,.23*sin(stride+.33)*run+.26*lean_body-.19*hand*reach+.48*sweep+.18*shoulder_load,blend)
-	torso.rotation.y = twist
+	var plant_load = sin(PI*clampf(gather,0.,1.))
+	# Open the scoring shoulder on the rise, or square both shoulders over the base.
+	if aerial_guard:
+		torso.rotation.y = twist+.18*hand*plant_load-.29*hand*knee+.13*shot_blend
+	elif center_build:
+		torso.rotation.y = twist*.72+.12*hand*plant_load
+	else:
+		torso.rotation.y = twist
 	knee = lerpf(knee,air if drive else 0.,blend)
 	torso.rotation.z = lerpf(torso.rotation.z,-lean_body*.28,blend)
 	torso.rotation.x = lerpf(torso.rotation.x,-.33*air if fade else .05+.095*driving_weight+.22*run*travel.z+.21*dip-.11*air,blend)
-	torso.position.x = lean_body*.135
+	torso.position.x = lean_body*(.148 if aerial_guard else (.101 if center_build else .135))
 	var low_stance = clampf(driving_weight*(1.-run)*(1.-absf(lean_body)),0.,1.)
 	torso.position.y = lerpf(torso.position.y,-.165*dip-.055*low_stance+.043*pow(sin(stride),2)*run+.012*sin(stride*.42)*run,blend)
 	for i in 2:
 		var d = i*2-1
-		var swing = sin(stride)*run*d
+		var swing = sin(stride)*run*d*(1.16 if aerial_guard else (.69 if center_build else 1.))
 		# Feet sweep back during stance and recover above the court.
 		var cycle = fposmod(stride/TAU+.5*i,1.)
 		var stance = stance_fraction(speed,lateral)
@@ -346,6 +359,11 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		var lift = .24*sin(PI*swing_time)+.76*pow(sin(PI*swing_time),3)
 		var foot = Vector3(d*(.19+.07*dip+.045*absf(side)),.115+.235*lift*run,.075)
 		foot += travel*sweep*step_length(speed,lateral)*smoothstep(0.,1.1,speed)
+		if center_build:
+			foot.x += .052*d*(1.-.54*run)
+			foot.y -= .055*lift*run
+		elif aerial_guard:
+			foot.y += .047*lift*run
 		var lead = float(hand*d>0 if not wrong_foot else hand*d<0)
 		var tucked = Vector3(.21*d,.18+.13*lead,-.22+.41*lead)
 		if attack_pose:
@@ -354,12 +372,13 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		if power_plant:
 			tucked = Vector3(.27*d,.245+.06*air,-.19-.12*air)
 		elif soaring:
-			tucked += Vector3(.035*d,.065*lead,.085*lead-.11*(1.-lead))
+			tucked += Vector3(.035*d,.091*lead,.105*lead-.13*(1.-lead))
+			if shooting: tucked.z += .16
 		if fade:
 			tucked.z += .28
 		foot.x = d*clampf(d*foot.x+.067*lateral,.105,.51)
 		foot.z = clampf(foot.z,-.48,.57)
-		foot.z += .097*d*shot_blend-.082*low_stance*d*hand
+		foot.z += .097*d*shot_side*shot_blend-.082*low_stance*d*hand
 		if gather>=0.:
 			var beat = gather*TAU+(PI if wrong_foot else 0.)
 			var running_foot = foot
@@ -368,6 +387,8 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			foot.y = .115+.24*maxf(0.,cos(beat)*d)*sin(PI*gather)
 			foot = running_foot.lerp(foot,smoothstep(0.,.23,gather))
 			foot = foot.lerp(Vector3(.285*d,.115,.075+.055*d),stop_weight)
+		if aerial_guard and gather>=0.:
+			foot.z += .094*d*plant_load
 		if power_plant and gather>=0.:
 			foot = foot.lerp(Vector3(.29*d,.115,.065),smoothstep(.0,.38,gather))
 		if anchor_side!=0:
@@ -396,6 +417,12 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			target += Vector3(d*.09*absf(lean_body),.14*run+.16*dip,.19*run)
 			var shield = smoothstep(.15,.73,-d*shoulder_load)*(1.-reach)
 			target += Vector3(.06*d,.18,.12)*shield
+		if center_build:
+			target += Vector3(.092*d,.105,.084)
+		elif aerial_guard:
+			target += Vector3(.045*d,.13*run,.065*run)
+		if defending and not control:
+			target = target.lerp(Vector3(.87*d,1.17+.12*run,.33),1.-follow)
 		if soaring and control and hand*d<0:
 			target = target.lerp(Vector3(.92*d,1.26,-.13),air*.86)
 		if attack_pose:
@@ -410,7 +437,7 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			if two_hands:
 				grip = ball_local+Vector3(.184*d,-.048,-.065)
 			elif shooting:
-				grip = ball_local+(Vector3(.038,-.135,-.042) if d==1 else Vector3(-.164,.006,0))
+				grip = ball_local+(Vector3(.038*d,-.135,-.042) if d==shot_side else Vector3(.164*d,.006,0))
 			elif drive and ball_local.y>1.36:
 				grip = ball_local+Vector3(.061*d,-.18,-.06)
 			if scoop>0.:
@@ -419,6 +446,12 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			target = target.lerp(grip,maxf(weight,reach))
 		if follow>0:
 			var extension = Vector3(.21*d,1.97,.46) if d*hand>0 else Vector3(.4*d,1.65,.54)
+			if aerial_guard and not drive:
+				extension.y += .19*weight
+				extension.z -= .11*weight
+			if center_build and not drive:
+				extension.x += .09*d
+				extension.y += .16*weight
 			if two_hands:
 				extension = Vector3(.235*d,1.97,.5)
 			elif drive and d*hand<0:

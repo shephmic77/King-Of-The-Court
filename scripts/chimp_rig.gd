@@ -9,6 +9,7 @@ var athlete := 0
 var tail_time := 0.
 var tail_sway := 0.
 func _ready():
+	scale = Vector3.ONE*[1.,1.045,1.095][athlete]
 	var model = load(MODELS[athlete]).instantiate()
 	add_child(model)
 	skeleton = model.find_children("*","Skeleton3D",true,false)[0]
@@ -84,7 +85,7 @@ var frame_time := 0.
 
 func ankle_target(art,i,hip):
 	var shoe = art.legs[i][2]
-	var target = shoe.position-Vector3(0,0,.075)
+	var target = shoe.position/scale.x-Vector3(0,0,.075)
 	# Blender outsole bottom is 109 mm below the ankle. Protect the
 	# toe through pitch changes, particularly as gathers override the gait.
 	var pitch = shoe.rotation.x
@@ -170,14 +171,15 @@ func drive(art):
 		art.paint.set_shader_parameter("left_shoe" if i else "right_shoe",to_global(leg.origin))
 		var shoulder = spine+chest*Vector3((.309 if athlete==2 else .249)*d,.32,.012)
 		var palm = art.arms[i][2]
-		var dir = (palm.position-shoulder).normalized()
-		var goal = palm.position-dir*.108
+		var palm_target = palm.position/scale.x
+		var dir = (palm_target-shoulder).normalized()
+		var goal = palm_target-dir*.108
 		var pole = Vector3(.54*d,-.65,-.65)
-		var high = smoothstep(1.21,1.84,palm.position.y)
+		var high = smoothstep(1.21,1.84,palm_target.y)
 		var support = maxf(art.shot_blend,high)
-		var shot_pole = Vector3(.18,-1.,.76) if d>0 else Vector3(-.67,-1.,.31)
+		var shot_pole = Vector3(.18*d,-1.,.76) if d==art.shot_side else Vector3(.67*d,-1.,.31)
 		pole = pole.lerp(shot_pole,support)
-		goal = goal.lerp(palm.position-Vector3(.025*d,.111,.025),high)
+		goal = goal.lerp(palm_target-Vector3(.025*d,.111,.025),high)
 		var arm = solve("Arm"+suffix,"Forearm"+suffix,"Hand"+suffix,shoulder,goal,pole)
 		var wrist = arm.basis*Basis(Vector3.RIGHT,palm.rotation.x*.47)*Basis(Vector3.BACK,palm.rotation.z*.54)
 		place("Hand"+suffix,arm.origin,wrist)

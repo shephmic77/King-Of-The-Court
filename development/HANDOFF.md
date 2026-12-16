@@ -52,3 +52,9 @@ Press 1 for Chimp, 2 for Snow Leopard or 3 for Gorilla. D-pad left and right cyc
 
 To regenerate either addition, run Blender in background mode with --python source_assets/blender/build.py -- leopard or -- gorilla. Back up manual changes to the corresponding blend and GLB first. The default build still produces the chimp.
 All 21 headless checks passed. Rendered roster and signature poses are in development/screenshots. Physical gamepad feel remains unverified.
+
+## Individual finish profiles
+
+Dunk ranges are 1.50, 4.25 and 2.65 for chimp, leopard and gorilla. Only the chimp has the outer layup band. The leopard has a right-handed high release and one-foot extension. The gorilla has a compact right-hand shot, uses either hand near the rim and loads both feet for power finishes.
+
+The leopard and gorilla use 1.045 and 1.095 rig scale relative to the chimp plus different torso, shorts and limb proportions. These are visual proportions. Hand and foot targets compensate for scale. See tests/gameplay/finish_ranges.gd and styles.gd for boundary and handedness checks. All 23 automated tests passed. Physical gamepad feel is unverified.

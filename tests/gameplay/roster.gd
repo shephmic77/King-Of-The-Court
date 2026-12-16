@@ -1,5 +1,14 @@
 extends "res://tests/gameplay/handles.gd"
 
+# Keep the replay independent of physical gamepad events during rendering.
+func axis(id,value):
+	var event = InputEventJoypadMotion.new()
+	event.device = 7
+	event.axis = id
+	event.axis_value = value
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
 func defense(button,key,hz):
 	if hz==60:
 		var event = InputEventKey.new()
@@ -22,7 +31,7 @@ func preview(index):
 	for i in 2:
 		var target = g.player.position+Vector3.UP*.97
 		camera.position = target+Vector3(1.35 if i==0 else -4.5,.33,4.8 if i==0 else -2.3)
-		camera.fov = 30.
+		camera.fov = 34.
 		camera.look_at(target)
 		await RenderingServer.frame_post_draw
 		var frame = root.get_texture().get_image().get_region(Rect2i(320,0,640,800))
@@ -36,6 +45,13 @@ func _initialize():
 	await process_frame
 	g=load("res://scenes/prototype/court.tscn").instantiate()
 	root.add_child(g)
+	for action in g.controls.AXES:
+		var event = InputEventJoypadMotion.new()
+		event.device = 7
+		event.axis = g.controls.AXES[action][0]
+		event.axis_value = g.controls.AXES[action][1]
+		InputMap.action_erase_events(action)
+		InputMap.action_add_event(action,event)
 	g.set_physics_process(false)
 	live=DisplayServer.get_name()!="headless"
 	sheet = Image.create(1200,1000,false,Image.FORMAT_RGB8)
@@ -125,16 +141,18 @@ func _initialize():
 				defense(JOY_BUTTON_DPAD_UP,KEY_J,roundi(1./dt))
 				tick(11)
 				axis(JOY_AXIS_LEFT_X,g.board_side)
-				tick(12)
+				tick(13)
 				axis(JOY_AXIS_LEFT_X,0.)
 				defense(JOY_BUTTON_DPAD_UP,KEY_J,roundi(1./dt))
 			else:
 				defense(JOY_BUTTON_DPAD_DOWN,KEY_K,roundi(1./dt))
 				tick(7)
 				defense(JOY_BUTTON_DPAD_DOWN,KEY_K,roundi(1./dt))
+			var counted = g.blocks+g.boards
 			for col in 4:
 				tick([8,10,8,9][col])
 				await snap(col,row)
+			if row>=2: check(g.blocks+g.boards==counted+1,"capture drill "+str(row))
 	var pad = InputEventJoypadButton.new()
 	pad.pressed=true
 	pad.button_index=JOY_BUTTON_DPAD_RIGHT

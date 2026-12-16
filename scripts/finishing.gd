@@ -17,7 +17,9 @@ var clearance_step := Vector3.ZERO
 var turn := 0.
 var reach := 0.
 
-func plan(name_: String, pos: Vector3, hoop: Vector3):
+var athlete := 0
+func plan(name_: String, pos: Vector3, hoop: Vector3, profile=0):
+	athlete = profile
 	kind = name_
 	start = pos
 	entry_velocity = Vector3.ZERO
@@ -41,6 +43,12 @@ func plan(name_: String, pos: Vector3, hoop: Vector3):
 		plant = .37
 	clock = 0.
 	hand = -side if kind=="Inside hand" else 1.
+	if athlete==1:
+		if kind!="Inside hand": hand = -1.
+		plant -= .039
+	elif athlete==2:
+		hand = -side if kind=="Inside hand" else (-1. if pos.x>=0 else 1.)
+		plant += .032
 	turn = 0.
 	reach = 0.
 	airborne = false
@@ -96,6 +104,14 @@ func authored_path(t):
 			lateral = -.47*side*second
 		"High arc":
 			return start+forward*minf(length,maxf(0.,(start.z+2.22)/maxf(.1,-forward.z)))*progress
+	if athlete==1:
+		# One-foot takeoff with forward travel through the release.
+		progress = lerpf(progress,.71*clampf(t/plant,0.,1.)+.29*smoothstep(plant,.73,t),.36)
+		lateral *= .84
+	elif athlete==2:
+		# Gather the second foot under the hips before going up.
+		progress = lerpf(progress,.93*smoothstep(.0,plant-.045,t)+.07*smoothstep(plant,.73,t),.6)
+		lateral *= .55
 	return start+forward*length*progress+left*lateral
 
 func pose(t):
@@ -114,6 +130,13 @@ func pose(t):
 		"Off balance": turn = .61*side*reach
 		_: turn = -.37*sin(PI*clampf(t/.63,0.,1.))
 
+	if athlete==1:
+		turn = turn*.8+.38*sin(PI*clampf(t/.66,0.,1.))
+		if kind!="Delayed scoop": reach = smoothstep(plant-.055,.61,t)
+	elif athlete==2:
+		turn = turn*.48-.26*hand*sin(PI*clampf(t/.61,0.,1.))
+		reach = smoothstep(plant-.07,.65,t)
+
 func pocket(t):
 	var carry = Vector3(.44,.91,.69)
 	match kind:
@@ -125,9 +148,24 @@ func pocket(t):
 		"Scoop": carry = Vector3(.81,.47,.53)
 		"Reverse": carry = Vector3(-.42,.86,.6)
 		"Inside hand": carry.x = -.53*hand
+	if athlete==1:
+		if kind!="Inside hand": carry.x *= -1.
+		carry.y += .09*smoothstep(.12,.28,t)
+	elif athlete==2:
+		carry = carry.lerp(Vector3(.18*hand,1.15,.74),.6)
 	return carry
 
 func release_point():
+	var point = base_release()
+	if athlete==1:
+		if kind!="Inside hand": point.x = -absf(point.x)
+		point.y += .085
+		point.z += .055
+	elif athlete==2:
+		point = Vector3(hand*clampf(absf(point.x)*.71,.27,.52),maxf(2.03,point.y+.1),maxf(.47,point.z))
+	return point
+
+func base_release():
 	match kind:
 		"Long stride": return Vector3(.42,1.92,.71)
 		"Under rim": return Vector3(.77,1.77,.33)

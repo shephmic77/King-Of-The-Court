@@ -4,10 +4,10 @@ Double-click Play.cmd on this PC, or import project.godot into Godot 4.7.2 and p
 
 ## Practice roster
 
-Press 1 for Chimp, 2 for Snow Leopard or 3 for Gorilla. D-pad left and right cycle players. Switching resets possession and preserves separate session shooting tallies. These characters share a base motion rig. The following overrides apply to the two new players.
+Press 1 for Chimp, 2 for Snow Leopard or 3 for Gorilla. D-pad left and right cycle players. Switching resets possession and preserves separate session shooting tallies. The shared skeleton uses separate movement and finish profiles. The chimp leads left and keeps the outer layup band through 5.05 units. The leopard and gorilla both stop at 3.55 units for layups. Their hidden dunk ranges are independent.
 
-- Snow Leopard #15 has a faster first step, longer gather, animated tail and a 3.18-unit dunk range. Sprint and hold RS down for the tomahawk. Sprint and hold RS diagonally up for a windmill.
-- Gorilla #36 has a heavier stance, stronger backdowns, shorter cuts, a 2.05-unit dunk range and reduced outside accuracy. Sprint and hold RS down for a two-foot power slam. Use the assisted finish in close post position to power up.
+- Snow Leopard #15 has a right-hand jumper and tomahawk, faster first step, extended one-foot flight, animated tail and a 4.25-unit dunk range. Sprint and hold RS down for the tomahawk. Sprint and hold RS diagonally up for a windmill.
+- Gorilla #36 has a right-hand set shot, side-dependent layups, two-foot gathers, stronger backdowns, shorter cuts, a 2.65-unit dunk range and reduced outside accuracy. Sprint and hold RS down for a two-foot power slam. Use the assisted finish in close post position to power up.
 - G requests either player's signature dunk in range. A straight-down controller dunk requires sprint speed.
 - Gorilla drills start with possession. Press J or D-pad up, move toward the rebound and press again near the peak to catch. Press K or D-pad down to launch a shot and press again just after release to block. R or Back resets the drill. These are solo practice sequences without an opposing player.
 
@@ -29,9 +29,9 @@ Run the automated sprint, shot and reset sequence with the following command.
 
 ## Movement and finishing experiments
 
-Q crosses to the other hand. E wraps behind the back. C hesitates and bursts in your movement direction. Queue one move during another. Space gathers immediately out of a dribble. Hold and release in green. Begin while moving away for a fadeaway, sideways for a leaning jumper or toward the hoop for a pull-up, floater or driving layup as distance decreases. Start inside 5.05 units with forward momentum for the layup.
+Q crosses to the other hand. E wraps behind the back. C hesitates and bursts in your movement direction. Queue one move during another. Space gathers immediately out of a dribble. Hold and release in green. Begin while moving away for a fadeaway, sideways for a leaning jumper or toward the hoop for a pull-up, floater or driving layup as distance decreases. Start inside your layup range with forward momentum.
 
-F or Y/Triangle requests an assisted layup within 5.05 units, even at full sprint. Press G inside the small semicircle for an intentional keyboard dunk.
+F or Y/Triangle requests an assisted layup inside the selected player range, even at full sprint. Press G inside the small semicircle for an intentional keyboard dunk.
 
 Try a crossover immediately before finishing from 1.55–5.05 units for the Eurostep. A recent hesitation cues the wrong-foot takeoff. Approach across the baseline for a reverse, from a diagonal for a high arc or inside hand, slowly for a scoop. The angle and pace also select off-balance, long-stride and reaching finishes. Inside 1.23 units the chimp steps out from below the cylinder before releasing. You can still miss with poor timing.
 
@@ -71,7 +71,7 @@ Return the stick to center between flicks. Repeat a side or up flick while the f
 | Up twice | Stutter drive | Delayed scoop | C twice |
 | Side twice | Double crossover | Split Euro | Q twice |
 
-Within 5.05 court units, hold RS straight down during the move or just after it, for an assisted moving finish. Start the hold within about 0.45 seconds of the move ending to allow for the 150 ms shot threshold. Space also works. A single side flick sets up the standard Eurostep beyond 1.55 units and a single up flick sets up a wrong-foot finish. Inside 1.23 units the under-rim safety step takes priority. Hold sprint on a controller while starting the linked shot to assist its release.
+Within your layup range, hold RS straight down during the move or just after it, for an assisted moving finish. Start the hold within about 0.45 seconds of the move ending to allow for the 150 ms shot threshold. Space also works. A single side flick sets up the standard Eurostep beyond 1.55 units and a single up flick sets up a wrong-foot finish. Inside 1.23 units the under-rim safety step takes priority. Hold sprint on a controller while starting the linked shot to assist its release.
 
 Run tests/gameplay/handles.gd with the Godot --script option to check the four chains at 60 and 120 simulation steps per second. With rendering enabled it produces development/screenshots/handles.png in the table order.
 
@@ -83,7 +83,7 @@ Run tests/gameplay/routes.gd and tests/gameplay/plants.gd headlessly to check co
 
 ## Choose a finish with the right stick
 
-Within 5.05 units of the hoop, flick and recenter in under 150 ms to dribble. Hold a direction for 150 ms to select an assisted finish. Dunks require the semicircle in front of the rim, within 1.5 units. Hold sprint (RT/R2) or click and hold R3 with the direction. The game checks the player’s center when the hold registers. Outside the semicircle the same input selects a layup. Straight down uses the chimp zone rules below.
+For the chimp within 5.05 units of the hoop, flick and recenter in under 150 ms to dribble. Hold a direction for 150 ms to select an assisted finish. Dunks require the semicircle in front of the rim, within 1.5 units. Hold sprint (RT/R2) or click and hold R3 with the direction. The game checks the player’s center when the hold registers. Outside the semicircle the same input selects a layup. Straight down uses the chimp zone rules below.
 
 | RS hold | Layup | Inside arc with sprint or R3 |
 | --- | --- | --- |
