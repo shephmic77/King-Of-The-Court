@@ -1,6 +1,8 @@
 extends Node3D
 const Tracks = preload('res://scripts/signature_motion.gd')
 
+@export var vertical_solo := false
+var illustrated_guard
 @export var advanced_pad := false
 var team
 var defense
@@ -263,10 +265,19 @@ func _ready():
 	ball = art.build(RIM,camera_angle)
 	art.paint.set_shader_parameter("dunk_radius",DUNK_RADIUS)
 	add_child(player)
-	art.chimp(player,use_blender_model)
+	if vertical_solo:
+		illustrated_guard=preload("res://scripts/river_sprite.gd").new()
+		player.add_child(illustrated_guard)
+		art.add_child(art.torso)
+		hud.solo=true
+	else:
+		art.chimp(player,use_blender_model)
 	shadow = art.shape(art,"442c28",Vector3.ZERO,Vector3(.42,.008,.42),true)
 	camera_home = art.camera.position+art.camera.basis.y*.42
 	ground = art.shape(art,"241729",Vector3.ZERO,Vector3(1.25,.01,.77),true)
+	if vertical_solo:
+		ground.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		shadow.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ground.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	ground.material_override.albedo_color = Color(.08,.04,.1,.28)
 	shadow.material_override.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -439,7 +450,7 @@ func reset():
 	drift = Vector3.ZERO
 	rise = 0
 	player.position = START
-	player.rotation.y = 0
+	player.rotation.y = PI if vertical_solo else 0
 	state = State.DRIBBLE
 	velocity = Vector3.ZERO
 	motion = Vector3.ZERO
@@ -468,7 +479,7 @@ func _physics_process(dt):
 		if not (state==State.GATHER and stick_release):
 			controls.reset_stick()
 	if not paused:
-		if not advanced_pad and use_blender_model and Input.is_action_just_pressed("team_mode"):
+		if not vertical_solo and not advanced_pad and use_blender_model and Input.is_action_just_pressed("team_mode"):
 			if team==null:
 				team = load("res://scripts/team_drill.gd").new()
 				defense = load("res://scripts/defense_drill.gd").new()
@@ -608,6 +619,8 @@ func display():
 	if paused:
 		text = "Paused   /   Menu or Options to resume" if controls.using_pad else "Paused   /   Esc to resume"
 	hud.team_mode = team!=null and team.enabled
+	if vertical_solo:
+		info.text=info.text.replace("Click RS Team drill   ","").replace("Y Dunk / Board","Y Dunk").replace("Click RS Team drill","")
 	hud.pad = controls.using_pad
 	hud.update_score(makes,attempts,text,clock)
 
@@ -1318,6 +1331,12 @@ func animate_player(dt):
 		local.x += (.06*stance+.045*sin(bounce*1.37))*hand
 		local.y = RADIUS+maxf(0.,(.79+.075*sin(clock*3.)-.13*stance-.09*pace)*local.y)
 		local.z += pace*(.31-.16*h)
+		if vertical_solo:
+			# Present the bounce alongside the drawn hand in camera space.
+			var facing_axis=player.basis.z.x
+			var carry_sign=signf(facing_axis) if absf(facing_axis)>.4 else signf(player.basis.x.x*hand)
+			var pocket=Vector3(.82*carry_sign,local.y,.13)
+			local=player.basis.inverse()*pocket
 		if recovery_time>0.:
 			recovery_time = maxf(0.,recovery_time-dt)
 			var mix = smoothstep(0.,1.,1.-recovery_time/recovery_duration)
@@ -1539,7 +1558,10 @@ func animate_player(dt):
 		dip = .9*(1.-smoothstep(.06,.18,board_jump))
 		reach = 1.
 		follow = 0. if secured else smoothstep(.03,.24,board_jump)*(1.-smoothstep(.48,.7,board_jump))
-	art.pose(dt,player.basis.inverse()*gait,stride,lean,dip,air,reach,side,player.to_local(ball.position),state<=State.GATHER or secured,follow,launched and style=="Fadeaway",(launched and style=="Driving layup") or dunk>=0)
+	if vertical_solo:
+		illustrated_guard.sync(self,dt)
+	else:
+		art.pose(dt,player.basis.inverse()*gait,stride,lean,dip,air,reach,side,player.to_local(ball.position),state<=State.GATHER or secured,follow,launched and style=="Fadeaway",(launched and style=="Driving layup") or dunk>=0)
 
 	ground.position = Vector3(player.position.x,.035,player.position.z)
 	art.atmosphere(dt,clock,player.position,pace)

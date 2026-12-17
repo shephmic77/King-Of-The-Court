@@ -6,6 +6,7 @@ const PAPER = Color("fff2d8")
 const MINT = Color("54f3bf")
 var heading := FontVariation.new()
 var number := FontVariation.new()
+var solo=false
 var athlete := 0
 var pad := false
 var team_mode := false
@@ -58,9 +59,10 @@ func _draw():
 	draw_line(Vector2(37,57),Vector2(58,57),INK,2.6,true)
 	draw_string(heading,Vector2(87,44),"RUN IT BACK",0,-1,22,PAPER)
 	draw_string(heading,Vector2(86,62),["20   /   THE CHIMP","15   /   SNOW LEOPARD","36   /   GORILLA"][athlete],0,-1,12,GOLD)
-	panel(272,18,296 if athlete==2 else 164,32,INK,6.)
+	panel(272,18,296 if athlete==2 else (190 if solo else 164),32,INK,6.)
 	var hint = "D-PAD  ◀ ▶   PLAYER" if pad else "1   2   3    /    PLAYER"
 	if athlete==2: hint = "◀ ▶  PLAYER    ↑  BOARDS    ↓  BLOCK" if pad else "1 2 3   PLAYER    J  BOARDS    K  BLOCK"
+	if solo:hint="SOLO    /    HALF COURT"
 	if team_mode: hint = "↓ DEFEND   /   RS SOLO"
 	draw_string(heading,Vector2(285,39),hint,0,-1,12,PAPER)
 	# Made/attempted, with a live hot streak.
