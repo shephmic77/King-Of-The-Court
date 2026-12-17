@@ -29,7 +29,7 @@ func _initialize():
 	start()
 	g.player.position=Vector3(0,0,-1.)
 	m.swipe_cooldown=10.
-	for i in 200:g._physics_process(1./60.)
+	for i in 210:g._physics_process(1./60.)
 	verify(m.phase==m.Phase.ATTACK,"paint allowed")
 	start()
 	g.player.position.x=8.86

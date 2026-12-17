@@ -16,7 +16,9 @@ const SHEETS=[
 	preload("res://assets/characters/ink_push.png"),
 	preload("res://assets/characters/ink_brake.png"),
 	preload("res://assets/characters/ink_cut.png"),
-	preload("res://assets/characters/ink_team.png")]
+	preload("res://assets/characters/ink_team.png"),
+	preload("res://assets/characters/ink_run.png"),
+	preload("res://assets/characters/ink_shot.png")]
 const CELLS=[
 	Rect2(12,17,293,283),Rect2(362,34,241,267),Rect2(694,10,206,291),Rect2(1010,12,219,289),
 	Rect2(18,326,277,278),Rect2(369,348,230,261),Rect2(681,319,230,290),Rect2(1000,326,240,278),
@@ -237,16 +239,64 @@ const CELLS=[
 	Rect2(1293,283,234,222),
 	Rect2(2,526,250,218),
 	Rect2(259,526,253,216),
-	Rect2(503,526,265,218),
-	Rect2(764,529,259,213),
+	Rect2(512,526,253,218),
+	Rect2(768,529,252,213),
 	Rect2(1018,530,263,211),
 	Rect2(1283,530,250,213),
 	Rect2(3,776,255,233),
 	Rect2(265,777,247,231),
-	Rect2(499,775,271,232),
-	Rect2(760,776,261,231),
+	Rect2(510,775,254,232),
+	Rect2(770,776,251,231),
 	Rect2(1024,776,261,230),
-	Rect2(1290,779,242,228)]
+	Rect2(1290,779,242,228),
+	Rect2(61,9,157,245),
+	Rect2(324,11,156,242),
+	Rect2(578,11,161,242),
+	Rect2(828,8,172,244),
+	Rect2(1094,13,155,239),
+	Rect2(1336,13,171,236),
+	Rect2(24,271,207,237),
+	Rect2(312,272,171,232),
+	Rect2(557,270,194,235),
+	Rect2(802,270,209,236),
+	Rect2(1087,271,166,238),
+	Rect2(1333,271,181,236),
+	Rect2(27,525,210,234),
+	Rect2(288,527,175,229),
+	Rect2(542,525,187,234),
+	Rect2(790,526,223,233),
+	Rect2(1064,530,162,230),
+	Rect2(1314,530,189,231),
+	Rect2(43,776,173,240),
+	Rect2(301,778,169,238),
+	Rect2(558,775,166,234),
+	Rect2(810,776,167,240),
+	Rect2(1068,781,165,235),
+	Rect2(1326,779,171,232),
+	Rect2(53,43,165,203),
+	Rect2(311,41,153,205),
+	Rect2(570,34,146,211),
+	Rect2(828,11,135,233),
+	Rect2(1087,3,144,232),
+	Rect2(1312,46,186,200),
+	Rect2(43,301,172,201),
+	Rect2(307,296,158,206),
+	Rect2(562,286,156,216),
+	Rect2(811,264,167,237),
+	Rect2(1071,254,167,240),
+	Rect2(1303,301,198,202),
+	Rect2(51,557,170,201),
+	Rect2(313,551,156,207),
+	Rect2(574,543,158,215),
+	Rect2(812,522,163,233),
+	Rect2(1063,512,157,229),
+	Rect2(1303,556,200,202),
+	Rect2(51,814,171,200),
+	Rect2(312,809,152,204),
+	Rect2(573,801,142,212),
+	Rect2(832,775,130,233),
+	Rect2(1066,765,151,226),
+	Rect2(1298,815,213,199)]
 const VIEWS=[3,3,2,1,0,1,2,3]
 var sector=-1
 var step=0.
@@ -289,6 +339,8 @@ func show_cel(sheet,row,column,mirror):
 
 const HEIGHTS=[1.93,1.8,1.56,1.88,1.93,1.93,1.8,1.56,1.88,1.93,1.9,1.82,1.62,1.86,1.74,1.89,1.74,1.88,1.83,1.96,2.01,2.13,2.34,2.35,1.99,1.92,1.81,1.88,1.82,1.94,2.01,2.19,2.26,2.33,2.37,2.31,2.27,2.05,1.85,1.79,1.8]
 func atlas_index(id):
+	if id>=313:return 15
+	if id>=289:return 14
 	if id>=265:return 13
 	if id>=241:return 12
 	if id>=217:return 11
@@ -306,14 +358,18 @@ func pose_frame(id):
 	var rect=CELLS[id]
 	region_rect=rect
 	offset=Vector2(-rect.size.x*.5,-2)
-	if id>=265:
-		pixel_size=.00785
+	if id>=313:
+		pixel_size=[1.74,1.8,1.91,2.12,2.24,1.76][(id-313)%6]/(rect.size.y-4.)
+	elif id>=289:
+		pixel_size=1.87/(rect.size.y-4.)
+	elif id>=265:
+		pixel_size=(1.76 if id>=277 else 1.85)/(rect.size.y-4.)
 	elif id>=217:
-		pixel_size=.00794 if id<241 else .00835
+		pixel_size=1.78/(rect.size.y-4.)
 	elif id>=185:
 		pixel_size=1.84/(rect.size.y-4.)
 	elif id>=121:
-		pixel_size=.00636 if id>=169 else .0081
+		pixel_size=1.87/(rect.size.y-4.)
 	else:pixel_size=HEIGHTS[id-80]/(rect.size.y-4.)
 
 func sequence(ids,phase):
@@ -377,7 +433,23 @@ func handle_pose(g):
 			var dest=259 if left else 253
 			sequence([source+1,source+2,source+3,source+4,238,239,dest+4,dest+3,dest+5,dest],u)
 
+var shot_x=0.
+var fade=false
+
+func empty_run(direction,stride):
+	var base=[307,295,295,295,289,301,301,301][posmod(direction,8)]
+	sequence([base,base+1,base+2,base+3,base+4,base+5],stride)
+
+func jump_pose(x,lean,u):
+	var start=313 if absf(x)<1.65 else (319 if x<0. else 325)
+	if lean and start==313:start=331
+	var key=[.15,.39,.68,.92,1.1].bsearch(u)
+	pose_frame(start+key)
+	if lean and start!=331:
+		rotation.z=signf(x)*-.14*smoothstep(.22,.93,u)*(1.-smoothstep(1.,1.2,u))
+
 func sync(g,dt):
+	rotation.z=0.
 	var p=g.player.position
 	run_dt=dt
 	var travel=p-last
@@ -416,7 +488,10 @@ func sync(g,dt):
 	var t=g.dunk-g.approach_time
 	hop=0.
 	var collecting=g.dunk>=0. or g.state==g.State.GATHER
-	if collecting and not gathering:pickup_origin=leather.position-p
+	if collecting and not gathering:
+		pickup_origin=leather.position-p
+		shot_x=p.x
+		fade=g.style.contains("Fade")
 	gathering=collecting
 	if g.state<=g.State.GATHER:following_layup=g.state==g.State.GATHER and g.finish.kind!=""
 	if g.dunk>=0.:
@@ -444,12 +519,9 @@ func sync(g,dt):
 		if finish_side<0.:sequence([102,103,104],g.age/.27)
 		else:sequence([114,115,116,117,118],g.age/.32)
 	elif g.state==g.State.GATHER:
-		if g.charge<.07:show_cel(4,angle,0,false)
-		elif g.charge<.14:show_cel(4,angle,1,false)
-		elif g.charge<.21:show_cel(4,angle,2,false)
-		elif h<1.49 and p.y<.21:show_cel(2,row,0,mirror)
-		else:show_cel(2,row,1,mirror)
-	elif g.launched and p.y>.04:show_cel(2,row,2 if g.finish.kind!="" else 1,mirror)
+		jump_pose(shot_x,fade,minf(1.,g.charge/maxf(.1,g.ideal)))
+	elif g.launched and p.y>.04:jump_pose(shot_x,fade,1.)
+	elif not following_layup and g.landing_time>.04:jump_pose(shot_x,fade,1.2)
 	elif following_layup and g.landing_time>.04:
 		sequence([119,120,108],1.-g.landing_time/.23)
 	elif g.fake>0.:show_cel(4,angle,[1,2,2,1,0][clampi(int((.24-g.fake)*21.),0,4)],false)
@@ -487,6 +559,8 @@ func sync(g,dt):
 		var signed_phase=u-.06 if u<.56 else u-1.06
 		var stride_length=clampf(.75+delta/maxf(.001,dt)*.20,1.,2.25)
 		plant_shift=-travel.normalized()*stride_length*signed_phase*(1.-smoothstep(.09,.3,absf(signed_phase)))
+	elif moving and g.state>=g.State.FLIGHT:
+		empty_run(sector,step)
 	elif moving:
 		var index=int(step*6.)
 		if index==1 or index==4:show_cel(0,row,2 if index==1 else 3,mirror)
@@ -724,7 +798,55 @@ const PALMS=[
 	Vector2(-80.5,118),
 	Vector2(-87.5,127),
 	Vector2(-91.5,114),
-	Vector2(-86,104)]
+	Vector2(-86,104),
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2(0.5,50),
+	Vector2(56.5,134),
+	Vector2(41,178),
+	Vector2(40.5,216),
+	Vector2(51,215),
+	Vector2(77,59),
+	Vector2(3,41),
+	Vector2(61,132),
+	Vector2(44,188),
+	Vector2(68.5,222),
+	Vector2(60.5,225),
+	Vector2(78,63),
+	Vector2(0,42),
+	Vector2(-62,133),
+	Vector2(-48,188),
+	Vector2(-67.5,219),
+	Vector2(-57.5,213),
+	Vector2(-83,70),
+	Vector2(-0.5,44),
+	Vector2(49,144),
+	Vector2(30,190),
+	Vector2(28,214),
+	Vector2(54.5,205),
+	Vector2(-82.5,67)]
 var leather:MeshInstance3D
 var release_offset=Vector3.ZERO
 var contact=Vector3.ZERO
@@ -738,7 +860,7 @@ func align_ball(g):
 	var t=g.dunk-g.approach_time
 	global_position=p+Vector3.UP*hop+plant_shift
 	# Hold a planted whole drawing until the next stride, without delaying controls.
-	if cel>=217 and g.state==g.State.DRIBBLE and run_dt>0. and (cel-217)%6 in [1,2,3,4]:
+	if cel>=217 and cel<265 and g.state==g.State.DRIBBLE and run_dt>0. and (cel-217)%6 in [1,2,3,4]:
 		if foot_cel!=cel:foot_plant=p
 		foot_cel=cel
 		global_position=p+(foot_plant-p).limit_length(.13)
@@ -766,6 +888,9 @@ func align_ball(g):
 	elif g.state==g.State.GATHER:
 		var grip=contact+cam.z*.14+cam.y*(.09 if g.charge>.42 else .015)
 		target=pickup.lerp(grip,smoothstep(.0,.08,g.charge))
+		if cel>=313 and run_dt>0.:
+			var eased=leather.position.lerp(target,1.-exp(-43.*run_dt))
+			target=contact+(eased-contact).limit_length(.19)
 	elif g.state==g.State.DRIBBLE:
 		var strength=smoothstep(.33,.85,original.y)
 		if cel in [82,87]:strength=0.

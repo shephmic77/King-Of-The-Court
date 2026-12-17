@@ -30,7 +30,7 @@ func _initialize():
 		m.enabled=true
 		m.reset(g,false)
 	advance(45)
-	check(absf(g.clock-45.*.85/60.)<.001,"85 percent court speed")
+	check(absf(g.clock-45.*.79/60.)<.001,"79 percent court speed")
 	await capture("attack")
 	for body in m.bots:
 		check(body.visible and body.get_child(0).texture!=null,"visible chimp")
@@ -49,7 +49,7 @@ func _initialize():
 	g.start_dunk()
 	advance(105)
 	check(m.score.x==1,"score")
-	advance(45)
+	advance(60)
 	check(m.phase==m.Phase.DEFEND,"change ends")
 	await capture("defense")
 	await tap("team_pass")
@@ -64,7 +64,7 @@ func _initialize():
 	m.bots[m.carrier].set_meta("speed",Vector3.ZERO)
 	advance(1)
 	check(m.phase==m.Phase.SHOT and m.shot_good,"uncontested short shot")
-	advance(140)
+	advance(150)
 	check(m.phase==m.Phase.ATTACK and m.score.y==1,"return possession")
 	g.reset()
 	m.reset(g,true)

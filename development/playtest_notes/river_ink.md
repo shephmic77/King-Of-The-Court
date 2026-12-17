@@ -1,3 +1,11 @@
+## 2026-12-17 · Off-ball movement and shooting
+
+Court pace is 0.79 with another 0.89 multiplier during player shot gathers. Real possession clocks are unchanged. Teammates cut, plant screens and roll. Red evaluates room, pass risk and distance on each catch. Help defenders recover toward the lane. Contact weight stays independent of sprite scale.
+
+The two new ink_run and ink_shot sheets contain 48 generated whole-body drawings based on ink_team. Run cycles use four directions and six poses each. Jumpers use center, wing and fade poses. Compare development/screenshots/shot_angles.png from gather through landing. Diagonal off-ball movement shares side views. Some pose proportions and shooting hand details still vary.
+
+Godot 4.7.2 passed shot_angles, offense, scrimmage_test, half_rules, river_test, context_pad, pace_drill, input and check. Physical controller feel needs playtesting.
+
 ## Arcade half court · 2026-12-17
 
 First to 11 with ones and twos. New possession gets 14 seconds. Offensive rebounds after rim contact reset to 10. Only a defensive rebound after rim contact requires clearing the glowing cyan arc. Airballs and steals can go straight back up. No three seconds, fouls, goaltending or out-of-bounds turnovers. Players are pushed in and loose balls bounce back. Late swats require a narrow window near peak jump.

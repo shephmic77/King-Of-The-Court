@@ -479,7 +479,8 @@ func reset():
 	reset_physics_interpolation()
 	display()
 
-const COURT_SPEED:=.85
+const COURT_SPEED:=.79
+const GATHER_SPEED:=.89
 
 func _physics_process(dt):
 	var input_dt=dt
@@ -584,13 +585,13 @@ func _physics_process(dt):
 		elif dunk>=0:
 			update_dunk(dt)
 		elif state == State.GATHER or launched:
-			shot_step(dt)
+			shot_step(dt*GATHER_SPEED if vertical_solo and state==State.GATHER else dt)
 		elif state == State.DRIBBLE:
 			handle(dir,dt)
 		else:
 			move(dir,Input.is_action_pressed("sprint"),dt)
 		if state == State.GATHER:
-			charge += dt
+			charge += dt*GATHER_SPEED if vertical_solo else dt
 			var held = controls.stick_shoot if stick_release else Input.is_action_pressed("shoot")
 			if automatic:
 				if charge>=ideal:
