@@ -1,3 +1,11 @@
+## 2026-12-17 · Half-court rules and harder defense
+
+First to 11. Inside the arc counts one and outside counts two. The 12-second clock runs in real time. A defensive board or steal requires clearing past the white arc before shooting. Offensive rebounds stay live. Three seconds applies to the ball handler in the key. The game calls boundary violations, high reach-ins and late defensive goaltending. There are no free throws, team foul bonuses, travel or double-dribble calls yet.
+
+Call a pick with LB or L and wait for the screener to plant. B or H passes and sets a screen on offense and boxes out on defense. Time Y or J for a block or rebound. LT guards the lane. Red reads spacing, strips idle handlers, intercepts passes, helps on drives and challenges releases. Reset with View or R.
+
+Godot 4.7.2 passed the rendered scrimmage, half_rules, check, input, river_test, pace_drill and context_pad. Test difficulty and close contact with a physical controller next.
+
 ## 2026-12-17 · Court pace and team animation
 
 Solo and 3v3 run at 85% speed. Stick recognition stays on real time. The new ink_team sheet adds 24 pass, catch and shuffle drawings. Bots use ten running poses per cycle and track stride by distance. Jump shots and pump fakes have staged gathers.

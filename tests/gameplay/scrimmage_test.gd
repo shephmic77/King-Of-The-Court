@@ -54,13 +54,15 @@ func _initialize():
 	await capture("defense")
 	await tap("team_pass")
 	advance(35)
-	advance(370)
+	for tick in 370:
+		advance(1)
+		if m.phase==m.Phase.ATTACK:break
 	check(m.phase==m.Phase.ATTACK and m.score.y==1,"return possession")
 	m.reset(g,true)
 	g.player.position=m.bots[2].position+Vector3.FORWARD*1.29
 	g.ball.position.y=.6
 	await tap("shoot")
-	check(m.phase==m.Phase.CHECK and not m.next_red,"steal")
+	check(m.phase==m.Phase.ATTACK and m.clear_needed,"steal")
 	advance(52)
 	check(m.phase==m.Phase.ATTACK,"steal recovery")
 	await tap("team_mode")

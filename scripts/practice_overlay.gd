@@ -7,6 +7,7 @@ const MINT = Color("54f3bf")
 var heading := FontVariation.new()
 var number := FontVariation.new()
 var match_score=Vector2i(-1,-1)
+var match_status=""
 var red_ball=false
 var solo=false
 var athlete := 0
@@ -65,7 +66,7 @@ func _draw():
 	var hint = "D-PAD  ◀ ▶   PLAYER" if pad else "1   2   3    /    PLAYER"
 	if athlete==2: hint = "◀ ▶  PLAYER    ↑  BOARDS    ↓  BLOCK" if pad else "1 2 3   PLAYER    J  BOARDS    K  BLOCK"
 	if solo:hint="SOLO   /   RS CLICK OR T   3v3"
-	if match_score.x>=0:hint="3v3    /    RED BALL" if red_ball else "3v3    /    BLUE BALL"
+	if match_score.x>=0:hint="3v3   /   "+match_status
 	if team_mode: hint = "↓ DEFEND   /   RS SOLO"
 	draw_string(heading,Vector2(285,39),hint,0,-1,12,PAPER)
 	# Made/attempted, with a live hot streak.
