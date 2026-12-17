@@ -1,6 +1,9 @@
 extends Node3D
 const Tracks = preload('res://scripts/signature_motion.gd')
 
+@export var advanced_pad := false
+var team
+var defense
 @export var use_blender_model := true
 @export_group("Movement")
 @export var run_speed := 5.0
@@ -13,7 +16,7 @@ const Tracks = preload('res://scripts/signature_motion.gd')
 @export var window := .085
 @export_range(.2,1.) var deep_multiplier := .42
 @export_range(.2,1.) var moving_multiplier := .64
-@export_range(25.,50.) var camera_angle := 25.5
+@export_range(16.,50.) var camera_angle := 20.5
 var shot_factor := 1.
 @export var layup_range := 2.2
 @export var gravity := 17.0
@@ -225,6 +228,11 @@ func select_athlete(index):
 	display()
 
 func _input(event):
+	if team!=null and team.enabled and event is InputEventKey and event.pressed and event.keycode in [KEY_1,KEY_2,KEY_3,KEY_K,KEY_J]: return
+	if team!=null and team.enabled and event is InputEventJoypadButton and event.pressed:
+		if event.button_index==JOY_BUTTON_DPAD_DOWN and not paused and team.receiver<0:
+			defense.start(self)
+		return
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key = event.keycode if event.keycode else event.physical_keycode
 		if key in [KEY_1,KEY_2,KEY_3]: select_athlete(key-KEY_1)
@@ -247,6 +255,8 @@ func _ready():
 			var key = InputEventKey.new()
 			key.physical_keycode = MOVE_KEYS[action]
 			InputMap.action_add_event(action,key)
+	advanced_pad = advanced_pad or "--advanced-pad" in OS.get_cmdline_user_args()
+	controls.advanced = advanced_pad
 	add_child(controls)
 	controls.scheme_changed.connect(prompts)
 	add_child(art)
@@ -351,7 +361,7 @@ func board_step(dt):
 	var t = clampf((board_jump-.082)/.62,0.,1.)
 	player.position += velocity*dt
 	velocity = velocity.move_toward(Vector3.ZERO,dt*7.)
-	player.position.y = .97*4.*t*(1.-t)
+	player.position.y = [.81,1.13,.97][athlete]*4.*t*(1.-t)
 	player.position = player.position.clamp(Vector3(-SIDELINE,0,-5.2),Vector3(SIDELINE,2,DEEP_LIMIT))
 	if not blocking:
 		player.rotation.y = lerp_angle(player.rotation.y,PI,1.-exp(-dt*13.))
@@ -448,6 +458,9 @@ func reset():
 func _physics_process(dt):
 	if Input.is_action_just_pressed("reset"):
 		reset()
+		if team!=null and team.enabled:
+			defense.toggle(self)
+			team.reset(self)
 		return
 	if Input.is_action_just_pressed("pause"):
 		paused = not paused
@@ -455,6 +468,18 @@ func _physics_process(dt):
 		if not (state==State.GATHER and stick_release):
 			controls.reset_stick()
 	if not paused:
+		if not advanced_pad and use_blender_model and Input.is_action_just_pressed("team_mode"):
+			if team==null:
+				team = load("res://scripts/team_drill.gd").new()
+				defense = load("res://scripts/defense_drill.gd").new()
+			reset()
+			team.toggle(self)
+			framing.players = team.mates
+			defense.toggle(self)
+			feedback = "Team drill  /  D-pad down to defend" if team.enabled else "Solo practice"
+			prompts(true)
+			display()
+			return
 		var free = state==State.DRIBBLE and not posting and dunk<0.
 		flick = controls.flick(dt,free and distance()<=stick_finish_range())
 		held_zone = Zone.OUT
@@ -491,6 +516,28 @@ func _physics_process(dt):
 		recent_hesi = maxf(0,recent_hesi-dt)
 		clock += dt
 		var dir = Vector3(axis.x,0,axis.y)
+		if team!=null and team.enabled:
+			if team.step(self,dir,dt) or defense.step(self,dir,dt):
+				display()
+				return
+		elif not advanced_pad and (Input.is_action_just_pressed("team_pass") or Input.is_action_just_pressed("target_pass") or Input.is_action_just_pressed("set_screen") or Input.is_action_just_pressed("call_screen")):
+			feedback = "Click RS to practice with teammates"
+		if not advanced_pad and Input.is_action_just_pressed("jump_play") and not launched and dunk<0 and board_jump<0:
+			if state==State.DRIBBLE:
+				if in_dunk_zone():
+					set_post(false)
+					start_dunk()
+				else:
+					feedback = "Move closer to dunk"
+			elif state>=State.FLIGHT:
+				if blocking and not deflected and motion.y>0:
+					board_jump = 0.
+					velocity = velocity.limit_length(1.6)
+				else:
+					blocking = false
+					tracking_board = true
+					board_jump = 0.
+					velocity = velocity.limit_length(2.3)
 		if board_jump>=0.:
 			board_step(dt)
 		elif dunk>=0:
@@ -540,14 +587,27 @@ func display():
 	var text = feedback
 	if state == State.GATHER:
 		text = (finish.kind if finish.kind!="" else style)+("   /   Finish" if automatic else "   /   Release in green")
-	if paused and controls.using_pad:
+	if controls.using_pad and not advanced_pad:
+		if paused:
+			info.text = "RS ← → Cross   ↑ Hesitate   ↓ Behind back     Tap X Fake     Hold X Shoot     Y Dunk / Rebound     Click RS Team drill"
+		elif team!=null and team.enabled:
+			if defense.active or blocking or state>=State.FLIGHT:
+				info.text = "A Switch   RB Target switch   X Steal   Y Block / Board   B Box out   LT Stance   RT Sprint   Click RS Solo"
+			else:
+				info.text = "A Pass   RB Target pass   X Shoot   Y Dunk   B Screen   LB Call screen   LT Post   RT Sprint   ↓ Defend   Click RS Solo"
+		elif posting:
+			info.text = "LT Back down   RS ← → Pivot   ↓ Drop step   ↑ Shimmy   X Hook / Fade   Y Dunk"
+		else:
+			info.text = "LS Move   RT Sprint   LT Post   RS Dribble   X Shoot / Layup   Y Dunk / Board   Click RS Team drill   Menu Pause"
+	if paused and controls.using_pad and advanced_pad:
 		info.text = "RS flick to dribble   /   Hold for layup   /   Dunk RT/R2 + RS   ↑ Two hands   ← → One hand   ↖ ↗ Windmill   ↙ ↘ Clutch"
-	if paused and athlete==1:
+	if paused and advanced_pad and athlete==1:
 		info.text = "Explosive first step     RT/R2 + hold RS down or G    Tomahawk     RS diagonal up with sprint    Windmill"
-	if paused and athlete==2:
+	if paused and advanced_pad and athlete==2:
 		info.text = "Power slam  RT/R2 + hold RS down or G      Boards  D-pad up / J      Blocks  D-pad down / K      Press twice to toss and jump"
 	if paused:
 		text = "Paused   /   Menu or Options to resume" if controls.using_pad else "Paused   /   Esc to resume"
+	hud.team_mode = team!=null and team.enabled
 	hud.pad = controls.using_pad
 	hud.update_score(makes,attempts,text,clock)
 
@@ -766,7 +826,16 @@ func shot_pressed():
 	return false
 
 func turbo_finish():
-	return controls.using_pad and Input.is_action_pressed("sprint")
+	return advanced_pad and controls.using_pad and Input.is_action_pressed("sprint")
+
+# The next move owns the receiving hand before a sprint can cancel recovery.
+# Wraps must clear the hips and doubles must finish their second bounce.
+func receive_phase():
+	match trick:
+		"wrap","double","stutter": return [.835,.86,.89][athlete]
+		"hesitate": return [.46,.48,.61][athlete]
+		"stepback": return [.8,.83,.88][athlete]
+	return [.675,.72,.795][athlete]
 
 func handle(dir,dt):
 	if Input.is_action_just_pressed("hold_post"):
@@ -839,16 +908,17 @@ func handle(dir,dt):
 		feedback = "Drive closer to finish"
 	var drive = velocity.dot(Vector3(-player.position.x,0,RIM.z-player.position.z).normalized())
 	var linked = link_time>0. and recent_move in COUNTERS
+	var simple_x = controls.using_pad and not advanced_pad
 	var can_layup = distance()<=driving_range
 	if athlete!=Athlete.CHIMP and flick=="shoot":
 		can_layup = held_zone!=Zone.OUT
 	if shoot and velocity.length()>=ChimpZones.MOVE_MIN and (can_layup or held_zone!=Zone.OUT):
-		start_layup(pick_finish(drive),turbo_finish() or stick_release)
+		start_layup(pick_finish(drive),simple_x or turbo_finish() or stick_release)
 		return
 	if shoot and stick_release and can_layup and (recent_cut>0. or recent_hesi>0.):
 		start_layup(pick_finish(drive),turbo_finish())
 		return
-	if shoot and linked and can_layup:
+	if shoot and linked and can_layup and not simple_x:
 		start_layup(COUNTERS[recent_move],turbo_finish())
 		return
 	# Sprint may assist timing, but only a deliberate dunk input changes the finish.
@@ -876,7 +946,7 @@ func handle(dir,dt):
 	if athlete==Athlete.LEOPARD:
 		burst = sin(PI*smoothstep(.29,.96,phase))
 	elif athlete==Athlete.GORILLA:
-		burst = pow(sin(PI*smoothstep(.15,1.,phase)),.78)
+		burst = pow(maxf(0.,sin(PI*smoothstep(.15,1.,phase))),.78)
 	var target = dir*[3.9,4.6,3.1][athlete]+lateral*cut_speed*burst*[1.,1.09,.76][athlete]
 	if trick=="stepback":
 		player.rotation.y = lerp_angle(player.rotation.y,atan2(-back_dir.x,-back_dir.z),1-exp(-turn_speed*dt))
@@ -896,21 +966,31 @@ func handle(dir,dt):
 		target += dir*1.52*sin(PI*smoothstep(.46,1.,phase))
 	elif athlete==Athlete.GORILLA:
 		target *= .86
-	var exit = smoothstep(.76,1.,phase)
+	var receive = receive_phase()
+	var driving = Input.is_action_pressed("sprint") and dir.length_squared()>.49 and queued=="" and not green_hold and trick!="stepback"
+	var exit_start = receive-.12 if driving else .76
+	var exit_end = receive+.075 if driving else 1.
+	var exit = smoothstep(exit_start,exit_end,phase)
 	if trick!="stepback" and dir.length_squared()>.04:
-		var pace = sprint_speed if Input.is_action_pressed("sprint") else run_speed
-		target = target.lerp(dir*pace,.74*exit)
-	velocity = velocity.move_toward(target,dt*lerpf(53.,68.,burst))
+		var pace = sprint_speed if driving else run_speed
+		target = target.lerp(dir*pace,exit if driving else .74*exit)
+	# Chimp cuts across his plant, leopard accelerates along the lane,
+	# gorilla carries more of the initial direction into a change of line.
+	var response = lerpf(53.,68.,burst)
+	if driving:
+		var alignment = velocity.normalized().dot(dir.normalized())
+		var push = [74.,lerpf(48.,89.,smoothstep(.15,.85,alignment)),41.][athlete]
+		response = lerpf(response,push,exit)
+	velocity = velocity.move_toward(target,dt*response)
 	player.position += velocity*dt
 	player.position.x = clampf(player.position.x,-SIDELINE,SIDELINE)
 	player.position.z = clampf(player.position.z,-5.2,DEEP_LIMIT)
 	# Link at the receiving hand, avoiding a return to the idle bounce.
-	var receive = .87 if trick in ["wrap","double","stutter"] else .78
-	if phase>=1. or (queued!="" and phase>=receive):
+	if phase>=1. or (queued!="" and phase>=receive) or (driving and phase>=exit_end):
 		if trick in ["cross","wrap","scissor"]:
 			hand *= -1
 		trick = ""
-		recovery_duration = .095
+		recovery_duration = [.125,.115,.145][athlete] if driving else .095
 		recovery_time = recovery_duration
 		recovery_start = player.to_local(ball.position)
 		bounce = 0
@@ -962,6 +1042,7 @@ func start_layup(kind,auto):
 	lock_difficulty()
 
 func choose_shot(dir: Vector3,allow_layup=true):
+	pickup_speed = carry_speed
 	if distance()<1.23:
 		start_layup("Under rim",false)
 		return
@@ -1368,7 +1449,7 @@ func animate_player(dt):
 			dip += .24*sin(PI*clampf(charge/.38,0.,1.))
 		var catch_time = .295 if gather_from.z<.24 else lerpf(.205,.145,smoothstep(.28,1.,gather_from.y))
 		catch_time = maxf(catch_time,minf(.24,gather_from.distance_to(pocket)*.137))
-		var gather = receive_ball(gather_from,pocket,charge,catch_time) if finish.kind!="" else collect_ball(gather_from,pocket,charge/catch_time)
+		var gather = receive_ball(gather_from,pocket,charge,catch_time) if finish.kind!="" or jumper else collect_ball(gather_from,pocket,charge/catch_time)
 		side = lerpf(clampf(gather_from.x/.45,-1.,1.),hand,smoothstep(0.,catch_time,charge))
 		if gather_from.z<.24:
 			reach *= smoothstep(.1,.22,charge)
@@ -1385,7 +1466,7 @@ func animate_player(dt):
 				held_ball.z += crossing*pickup*maxf(0.,.694-held_ball.z)
 		if finish.kind=="Reverse":
 			held_ball.z += .2*sin(PI*extension)
-		ball.position = follow_pickup(player.to_global(held_ball),charge,dt) if finish.kind!="" else player.to_global(held_ball)
+		ball.position = follow_pickup(player.to_global(held_ball),charge,dt) if finish.kind!="" or jumper else player.to_global(held_ball)
 	if launched:
 		lean = clampf(player.basis.x.dot(drift)*.28,-.7,.7)*air
 		if finish.kind!="":

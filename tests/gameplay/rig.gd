@@ -21,6 +21,9 @@ func run():
 			if model.skeleton.get_bone_count()!=23:
 				return false
 			var meshes=model.find_children("*","MeshInstance3D",true,false)
+			if model.cutout and (not meshes.is_empty() or model.find_children("*","Sprite3D",true,false).size()!=16):
+				push_error("Expected 16 drawn parts with no character mesh")
+				return false
 			var triangles=0
 			for m in meshes:
 				if m.skin==null:
@@ -33,5 +36,5 @@ func run():
 				if not pose.is_finite() or absf(pose.basis.determinant()-1.)>.005:
 					return false
 		game.free()
-	print("Skinned and fallback model checks passed")
+	print("Illustrated and fallback model checks passed")
 	return true

@@ -1,0 +1,27 @@
+extends RefCounted
+# Positions in local court units. No model is needed at runtime.
+const BIND = {
+	"Pelvis":Vector3(0.0, 0.77, 0.0),
+	"Chest":Vector3(0.0, 0.97, 0.0),
+	"Arm_L":Vector3(0.249, 1.29, 0.012),
+	"Forearm_L":Vector3(0.48, 0.948, -0.007),
+	"Hand_L":Vector3(0.637, 0.6, 0.062),
+	"Digit0_L":Vector3(0.675, 0.457, 0.151),
+	"Digit1_L":Vector3(0.675, 0.457, 0.107),
+	"Digit2_L":Vector3(0.675, 0.457, 0.063),
+	"Digit3_L":Vector3(0.675, 0.457, 0.019),
+	"Arm_R":Vector3(-0.249, 1.29, 0.012),
+	"Forearm_R":Vector3(-0.48, 0.948, -0.007),
+	"Hand_R":Vector3(-0.637, 0.6, 0.062),
+	"Digit0_R":Vector3(-0.675, 0.457, 0.151),
+	"Digit1_R":Vector3(-0.675, 0.457, 0.107),
+	"Digit2_R":Vector3(-0.675, 0.457, 0.063),
+	"Digit3_R":Vector3(-0.675, 0.457, 0.019),
+	"Head":Vector3(0.0, 1.38, 0.045),
+	"Thigh_L":Vector3(0.124, 0.773, 0.0),
+	"Shin_L":Vector3(0.153, 0.436, 0.047),
+	"Shoe_L":Vector3(0.175, 0.119, -0.0),
+	"Thigh_R":Vector3(-0.124, 0.773, 0.0),
+	"Shin_R":Vector3(-0.153, 0.436, 0.047),
+	"Shoe_R":Vector3(-0.175, 0.119, -0.0),
+}

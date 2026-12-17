@@ -219,10 +219,14 @@ void fragment(){
 	float line=min(abs(v.z),min(abs(v.x),abs(abs(v.x)-.47-.38*v.y*v.y)));
 	float aa=clamp(fwidth(line)*.43,.008,.055);
 	float seam=smoothstep(.034-aa,.034+aa,line);
-	ALBEDO=mix(vec3(.028,.009,.006),vec3(.89,.205,.024),seam);
-	ROUGHNESS=.82;
+	ALBEDO=mix(vec3(.028,.009,.006),vec3(.65,.176,.042),seam);
+	ROUGHNESS=.96;
 }
 """
+	var edge = ShaderMaterial.new()
+	edge.shader = preload("res://scripts/contour.gdshader")
+	edge.set_shader_parameter("weight",.72)
+	leather.next_pass = edge
 	ball.material_override = leather
 	return ball
 
@@ -362,9 +366,62 @@ func step_length(speed,lateral):
 func stance_fraction(speed,lateral):
 	return lerpf(lerpf(.44,.241,smoothstep(1.8,7.6,speed)),lerpf(.266,.155,smoothstep(3.,7.6,speed)),lateral)
 
+# Editable AnimationLibrary value tracks, sampled against the simulation clock.
+# Angles in degrees around local XYZ. Guard hand offsets in centimetres.
+# Ball contact and feet remain constrained by the rig after posing.
+const PERFORMANCE = [
+	preload("res://assets/characters/chimp_poses.tres"),
+	preload("res://assets/characters/leopard_poses.tres"),
+	preload("res://assets/characters/gorilla_poses.tres")
+]
+var chest_angles := Vector3.ZERO
+var guard_offset := Vector3.ZERO
+
+func sample_performance(blend:float):
+	var game = get_parent()
+	var clip:Animation
+	var cursor := 0.
+	var mirror := 1.
+	if game and game.has_method("choose_shot"):
+		var library:AnimationLibrary = PERFORMANCE[game.athlete]
+		mirror = game.hand
+		if game.dunk>=0.:
+			clip = library.get_animation(&"dunk")
+			cursor = maxf(0.,game.dunk-game.approach_time)
+		elif game.athlete==0 and game.board_jump>=0.:
+			clip = library.get_animation(&"contest")
+			cursor = game.board_jump
+			mirror = game.board_side
+		elif game.athlete==0 and game.team!=null and game.team.enabled and game.team.receiver>=0:
+			clip = library.get_animation(&"pass")
+			cursor = game.team.flight
+		elif game.athlete==0 and game.defense!=null and game.defense.active and game.defense.reach_lock>0.:
+			clip = library.get_animation(&"reach")
+			cursor = .68-game.defense.reach_lock
+		elif game.athlete==0 and game.posting:
+			clip = library.get_animation(&"backdown")
+			cursor = fposmod(game.bounce/PI,1.)
+		elif game.athlete==0 and game.trick in ["wrap","hesitate"]:
+			clip = library.get_animation(game.trick)
+			cursor = game.phase
+		elif game.athlete==0 and game.finish.kind!="" and (game.launched or game.state==game.State.GATHER):
+			clip = library.get_animation(&"euro" if game.finish.kind in ["Eurostep","Split Euro"] else &"scoop")
+			cursor = clampf(game.charge/game.ideal*.76 if not game.launched else .76+.24*(1.-game.jump/.46),0.,1.)
+		elif game.trick=="cross":
+			clip = library.get_animation(&"cross")
+			cursor = game.phase
+		elif shooting or (game.jump>0. and not attack_pose and not game.post_shot):
+			clip = library.get_animation(&"shot")
+			cursor = minf(.65,.65*game.charge/game.ideal) if shooting else .65+.35*(1.-game.jump/.46)
+	var angles:Vector3 = clip.value_track_interpolate(0,cursor) if clip else Vector3.ZERO
+	var offset:Vector3 = clip.value_track_interpolate(1,cursor) if clip else Vector3.ZERO
+	chest_angles = chest_angles.lerp(angles*Vector3(1,mirror,mirror)*(PI/180.),blend)
+	guard_offset = guard_offset.lerp(offset*.01,blend)
+
 func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,follow,fade,drive):
 	var speed = local_motion.length()
 	var blend = 1.0 if dt==0 else 1-exp(-(27. if aerial_guard else (19. if center_build else 24.))*dt)
+	sample_performance(blend)
 	driving_weight = lerpf(driving_weight,1. if control and not shooting and not drive else 0.,blend)
 	var run = minf(speed/6.5,1.)
 	travel = travel.lerp(local_motion.normalized(),1.-exp(-20.*dt) if dt>0 else 1.)
@@ -377,9 +434,10 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 	shoulder_load = lerpf(shoulder_load,load,1.-exp(-14.*dt) if dt>0. else 1.)
 	var phase = stride/TAU
 	var gait_weight = run*(1.-air)*(1.-shot_blend)
+	var burst = smoothstep(4.8,7.6,speed)*(1.-air) if not center_build and not aerial_guard and not defending and not attack_pose and not shooting else 0.
 	var chest_pose = cycle_pose(BOUND_CHEST if aerial_guard else (POWER_CHEST if center_build else SKIP_CHEST),phase)*gait_weight
 	var hand_keys = BOUND_HAND if aerial_guard else (POWER_HAND if center_build else SKIP_HAND)
-	twist = lerpf(twist,chest_pose.y+.26*lean_body-.19*hand*reach+.48*sweep+.18*shoulder_load,blend)
+	twist = lerpf(twist,chest_angles.y+chest_pose.y+.26*lean_body-.19*hand*reach+.48*sweep+.18*shoulder_load,blend)
 	var plant_load = sin(PI*clampf(gather,0.,1.))
 	# Open the scoring shoulder on the rise, or square both shoulders over the base.
 	if aerial_guard:
@@ -389,8 +447,11 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 	else:
 		torso.rotation.y = twist
 	knee = lerpf(knee,air if drive else 0.,blend)
-	torso.rotation.z = lerpf(torso.rotation.z,-lean_body*.28+chest_pose.z,blend)
-	torso.rotation.x = lerpf(torso.rotation.x,-.33*air if fade else .05+.095*driving_weight+chest_pose.x*travel.z+.21*dip-.11*air,blend)
+	torso.rotation.z = lerpf(torso.rotation.z,-lean_body*.28+chest_pose.z+chest_angles.z,blend)
+	# Load the hips in live possession, releasing the crouch as the feet accelerate.
+	var set_weight = (1.-smoothstep(.05,.76,run))*(1.-air)*(1.-reach) if control and not shooting and not drive else 0.
+	dip += set_weight*(.44 if center_build else (.3 if aerial_guard else .34))
+	torso.rotation.x = lerpf(torso.rotation.x,-.33*air if fade else chest_angles.x+.05+.185*burst+set_weight*(.17 if center_build else .12)+.095*driving_weight+chest_pose.x*travel.z+.21*dip-.11*air,blend)
 	torso.position.x = lean_body*(.148 if aerial_guard else (.101 if center_build else .135))
 	var low_stance = clampf(driving_weight*(1.-run)*(1.-absf(lean_body)),0.,1.)
 	torso.position.y = lerpf(torso.position.y,-.165*dip-.055*low_stance+.043*pow(sin(stride),2)*run+.012*sin(stride*.42)*run,blend)
@@ -415,6 +476,7 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 		elif aerial_guard:
 			foot.y += .115*lift*run
 			foot.z -= .11*sin(TAU*swing_time)*lift*run*travel.z
+		foot.y += .07*lift*burst*smoothstep(.4,.85,lift)
 		var lead = float(hand*d>0 if not wrong_foot else hand*d<0)
 		var tucked = Vector3(.21*d,.18+.13*lead,-.22+.41*lead)
 		if attack_pose:
@@ -475,10 +537,15 @@ func pose(dt,local_motion,stride,lean,dip,air,reach,hand,ball_local,control,foll
 			target += Vector3(.045*d,.04*run,0.)
 		if defending and not control:
 			target = target.lerp(Vector3(.87*d,1.17+.12*run,.33),1.-follow)
+			if not aerial_guard and not center_build and d>0.:
+				target += guard_offset*(1.-follow)
+		if not control and not defending and two_hands and follow==0.:
+			target = Vector3(.22*d,1.22,.86)+guard_offset*Vector3(d,1.,1.)
 		if soaring and control and hand*d<0:
 			target = target.lerp(Vector3(.92*d,1.26,-.13),air*.86)
 		if attack_pose:
 			target = target.lerp(Vector3(.84*d,1.02,.07),knee)
+		target += guard_offset*Vector3(d,1,1)
 		var weight = clampf((1.+hand*d)*.5,0,1)
 		var contact = maxf(weight,reach)*smoothstep(.39,.91,ball_local.y) if control else 0.
 		var curl = lerpf(.08,-.24,weight) if control else .16

@@ -59,6 +59,7 @@ func finish_shot(expected):
 func _initialize():
 	await process_frame
 	g = load("res://scenes/prototype/court.tscn").instantiate()
+	g.advanced_pad = true
 	root.add_child(g)
 	g.set_physics_process(false)
 	for rate in [60,120]:

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Run It Back · Chimp pose study</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#18151a;color:#fff1de;font:16px/1.5 system-ui}main{width:min(1440px,94%);margin:3vh auto 8vh}header,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}h1,h2{font:italic 950 clamp(24px,3vw,46px)/1 system-ui;text-transform:uppercase;letter-spacing:-.04em;margin:16px 0}h2{font-size:26px;margin-top:36px}em,a{color:#ffb641}a{font-weight:700;text-underline-offset:4px}button{background:#342d33;color:inherit;border:none;padding:10px 14px;border-radius:4px;cursor:pointer;font:inherit;font-weight:650}button[aria-pressed=true]{background:#ffb641;color:#241b1d}button:hover{box-shadow:inset 0 0 0 1px #ffb641}section{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-top:20px}figure{margin:0}figure a{display:grid;aspect-ratio:1;align-items:center;background:#393039;overflow:hidden;border-radius:5px}img{display:block;width:100%}.crop{display:block;overflow:hidden}.crop img{width:300%;transform:translate(var(--x),var(--y))}figcaption{padding:12px 0;color:#d3c6bf;font-size:14px}b{display:block;font-size:17px;color:#fff1de}p{color:#d3c6bf}.court{grid-template-columns:1fr 1fr}.court a{aspect-ratio:auto}#pose{color:#ffb641;font-weight:750}small{color:#d3c6bf}@media(max-width:950px){section{grid-template-columns:1fr 1fr}button{font-size:14px;padding:7px}}@media(max-width:600px){.court{grid-template-columns:1fr}figcaption{font-size:13px}b{font-size:15px}}
+</style>
+<main>
+<header><h1>Run It Back <em>/</em> Chimp #20</h1><a href="chimp.html">Watch the movement study ↗</a></header>
+<p>Choose a pose to compare the three treatments. The approved artwork stays fixed. Open any image to inspect the full sheet.</p>
+<nav aria-label="Choose pose"></nav>
+<section>
+<figure><a href="approved.png"><img src="approved.png" alt="Approved chimp illustration"></a><figcaption><b>Approved reference</b>Look for the forward lean, swept cheek fur, broad hands and warm highlights.</figcaption></figure>
+<figure><a href="drawn.png"><span class="crop"><img src="drawn.png" alt="Live 2D sprites"></span></a><figcaption><b>Playable 2D</b>Compare the shoes, shoulder line, neck and hand contact with the <a style="display:inline" href="animation_target.png">animation sheet</a>.</figcaption></figure>
+<figure><a href="classic.png"><span class="crop"><img src="classic.png" alt="Classic Godot model"></span></a><figcaption><b>Classic 3D</b>The rig supports continuous movement and camera rotation. Check the silhouette around the shoulders and wrists.</figcaption></figure>
+<figure><a href="hybrid.png"><span class="crop"><img src="hybrid.png" alt="Hybrid Godot model"></span></a><figcaption><b>Hybrid</b>Compare the facial planes and fur edges from the front, side and back. Check whether those shapes stay consistent through a turn.</figcaption></figure>
+<figure><a href="../../assets/characters/poses.png"><span class="crop"><img src="../../assets/characters/poses.png" alt="Illustrated pose"></span></a><figcaption><b>2D sprites</b>Illustration preserves drawn details at specific angles. These nine drawings include the ball in action poses and need more frames for continuous motion.</figcaption></figure>
+</section>
+<div id="pose" aria-live="polite"></div>
+<small>Use ← and → to change pose. These are stills with different framing. Compare proportions within each figure.</small>
+<h2>Gameplay distance</h2>
+<section class="court">
+<figure><a href="baked_court.png"><img src="baked_court.png" alt="Baked 3D pose"></a><figcaption><b>Pre-rendered 3D</b>One classic frame baked onto a court-facing plane. The ball moves with the entire frame.</figcaption></figure>
+<figure><a href="practice.png"><img src="practice.png" alt="Godot practice court"></a><figcaption><b>Practice camera</b>Check the shooting hand, feet and ball against the court markings.</figcaption></figure>
+<figure><a href="sprite_court.png"><img src="sprite_court.png" alt="Sprite experiment on court"></a><figcaption><b>2D court experiment</b>Check how the drawn silhouette reads at game scale. A still cannot show transitions or ball timing.</figcaption></figure>
+</section>
+</main>
+<script>
+const names=['Front','Side','Back','Three-quarter','Crossover','Run','Shot','Rear run','Layup'];
+const nav=document.querySelector('nav'),root=document.documentElement;
+let current=3;
+const buttons=names.map((name,i)=>{const button=document.createElement('button');button.textContent=name;button.onclick=()=>show(i);nav.append(button);return button});
+function show(i){current=(i+9)%9;root.style.setProperty('--x',-(current%3)*100/3+'%');root.style.setProperty('--y',-Math.floor(current/3)*100/3+'%');buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===current)));document.querySelector('#pose').textContent='0'+(current+1)+' / 09  ·  '+names[current]}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(current+(e.key==='ArrowLeft'?-1:1));if(nav.contains(document.activeElement))buttons[current].focus()}});
+show(current);
+</script></html>

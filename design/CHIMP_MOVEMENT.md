@@ -1,3 +1,9 @@
+## 2026-12-16 · Native 2D chimp
+
+Play opens guard.tscn. Keep the focus on #20 only. The previous court remains separate. The chimp uses layered original drawings and 60 Hz pose sampling. Animate a low, long-armed animal with a left-hand bias, hesitation, split gather and delayed scoop. Use the 2004–08 Ginóbili basketball style as a movement cue. Always compare the silhouette, shorts, elbows, planted soles and ball release against development/screenshots/animation_target.png. Inspect flat.png, flat_Shot.png, flat_Dunk.png and the scrubbable chimp.html.
+
+Limitations include segmented joint art, assisted shots, a fixed side view and scripted ball return. Review hand swaps, foot sliding at stops and the transition from gather to flight manually.
+
 # Run It Back — Revised Chimp Animation Direction
 
 ## Primary Reference: Young Manu Ginóbili

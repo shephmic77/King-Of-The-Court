@@ -14,6 +14,13 @@ const AXES = {
 	"flick_left":[JOY_AXIS_RIGHT_X,-1.], "flick_right":[JOY_AXIS_RIGHT_X,1.],
 	"flick_up":[JOY_AXIS_RIGHT_Y,-1.], "flick_down":[JOY_AXIS_RIGHT_Y,1.]
 }
+const SIMPLE = {
+	"team_pass":JOY_BUTTON_A,"shoot":JOY_BUTTON_X,"jump_play":JOY_BUTTON_Y,
+	"set_screen":JOY_BUTTON_B,"call_screen":JOY_BUTTON_LEFT_SHOULDER,
+	"target_pass":JOY_BUTTON_RIGHT_SHOULDER,"team_mode":JOY_BUTTON_RIGHT_STICK,
+	"pause":JOY_BUTTON_START,"reset":JOY_BUTTON_BACK
+}
+var advanced := false
 var using_pad := false
 var armed := true
 
@@ -25,9 +32,17 @@ func bind(action,event):
 		InputMap.action_add_event(action,event)
 
 func _ready():
-	for action in BUTTONS:
+	# InputMap persists across court reloads. Remove only the previous pad events.
+	for layout in [BUTTONS,SIMPLE]:
+		for action in layout:
+			if not InputMap.has_action(action): InputMap.add_action(action)
+			for event in InputMap.action_get_events(action):
+				if event is InputEventJoypadButton and event.button_index==layout[action]:
+					InputMap.action_erase_event(action,event)
+	var buttons = BUTTONS if advanced else SIMPLE
+	for action in buttons:
 		var button = InputEventJoypadButton.new()
-		button.button_index = BUTTONS[action]
+		button.button_index = buttons[action]
 		bind(action,button)
 	for action in AXES:
 		var axis = InputEventJoypadMotion.new()
@@ -71,6 +86,13 @@ func reset_stick():
 # Wait briefly before deciding between a down flick and a held shot.
 func flick(dt,inside=false):
 	var stick = Input.get_vector("flick_left","flick_right","flick_up","flick_down",0.)
+	if not advanced:
+		if stick.length()<.34:
+			armed = true
+		if not armed or stick.length()<.72: return ""
+		armed = false
+		if absf(stick.x)>absf(stick.y): return "cross"
+		return "wrap" if stick.y>0 else "hesitate"
 	if deferred_move!="":
 		if stick.length()<.34:
 			var action = deferred_move

@@ -6,31 +6,48 @@ var ids := {}
 var rest := {}
 const MODELS = ["res://assets/characters/chimpanzee/number20.glb","res://assets/characters/leopard.glb","res://assets/characters/gorilla.glb"]
 var athlete := 0
+var cutout := not "--classic" in OS.get_cmdline_user_args() and not "--hybrid" in OS.get_cmdline_user_args()
+var hand_curve := [0.,0.]
+var palm_centers := [Vector3.ZERO,Vector3.ZERO]
+var illustrated := not "--classic" in OS.get_cmdline_user_args()
 var stride_reach := 0.0
 var tail_time := 0.
 var tail_sway := 0.
 func _ready():
 	scale = Vector3.ONE*[1.,1.045,1.095][athlete]
-	var model = load(MODELS[athlete]).instantiate()
-	add_child(model)
-	skeleton = model.find_children("*","Skeleton3D",true,false)[0]
+	var ink_guard = athlete==0 and illustrated
+	var model
+	if athlete==0 and cutout:
+		skeleton=Skeleton3D.new()
+		add_child(skeleton)
+		const ANCHORS=preload("res://scripts/court_anchors.gd").BIND
+		for key in ANCHORS:
+			var bone=skeleton.add_bone(key)
+			skeleton.set_bone_rest(bone,Transform3D(Basis.IDENTITY,ANCHORS[key]))
+		skeleton.reset_bone_poses()
+	else:
+		model = load("res://assets/characters/chimpanzee/illustrated.glb" if ink_guard else MODELS[athlete]).instantiate()
+		add_child(model)
+		skeleton = model.find_children("*","Skeleton3D",true,false)[0]
 	for i in skeleton.get_bone_count():
 		var key = String(skeleton.get_bone_name(i))
 		ids[key] = i
 		rest[key] = skeleton.get_bone_global_rest(i)
 	skeleton.name = ["RiverGuard20","AlpineWing15","Silverback36"][athlete]
 	stride_reach = rest.Thigh_L.origin.distance_to(rest.Shin_L.origin)+rest.Shin_L.origin.distance_to(rest.Shoe_L.origin)-.002
+	if athlete==0 and cutout:
+		add_child(preload("res://scripts/chimp_cutout.gd").new())
+		add_child(preload("res://scripts/ink_portrait.gd").new())
+		return
 	if DisplayServer.get_name()=="headless":
 		return
+	if ink_guard:
+		add_child(preload("res://scripts/ink_portrait.gd").new())
 	# Scale the ink with the model so it remains thin in the game camera.
 	var ink = ShaderMaterial.new()
-	ink.shader = Shader.new()
-	ink.shader.code = """
-shader_type spatial;
-render_mode unshaded,cull_front;
-void vertex(){ VERTEX+=NORMAL*.0042; }
-void fragment(){ ALBEDO=vec3(.017,.01,.018); }
-"""
+	ink.shader = preload("res://scripts/contour.gdshader")
+	var fine = ink.duplicate()
+	fine.set_shader_parameter("weight",.46)
 	for m in model.find_children("*","MeshInstance3D",true,false):
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		for surface in m.mesh.get_surface_count():
@@ -40,10 +57,18 @@ void fragment(){ ALBEDO=vec3(.017,.01,.018); }
 				mat.shader = preload("res://scripts/athlete.gdshader")
 				mat.set_shader_parameter("pigment",source.albedo_color)
 				mat.set_shader_parameter("spotted",athlete==1 and source.resource_name=="Coat")
-				var face = source.resource_name.begins_with("Chimp") or source.resource_name in ["Face","Mark","Amber","Silver"]
-				# Keep facial details crisp without double outlines around lids and teeth.
-				if not face and source.resource_name not in ["Guard hair","Sable"]:
-					mat.next_pass = ink
+				var key = source.resource_name
+				if ink_guard and key in ["Espresso fur","Sable"]:
+					mat.set_shader_parameter("panels",preload("res://assets/characters/poses.png"))
+					mat.set_shader_parameter("painted",true)
+				var cloth = key in ["Mesh charcoal","Graphite twill","Band","Rubber","Suede"] or "Crimson" in key
+				var coat = key in ["Espresso fur","Sable","Guard hair","Coat","Silver","Chimp • fur","Chimp • mid"]
+				var skin = key in ["Warm umber","Knuckles","Face","Chimp • skin","Chimp • glow","Chimp • ear"]
+				mat.set_shader_parameter("cloth",float(cloth))
+				mat.set_shader_parameter("skin",float(skin))
+				mat.set_shader_parameter("fur",float(coat))
+				if coat or cloth or skin:
+					mat.next_pass = fine if key in ["Sable","Guard hair","Silver","Chimp • mid","Chimp • skin","Suede"] else ink
 				m.set_surface_override_material(surface,mat)
 
 func place(key,pos,rotation):
@@ -83,13 +108,13 @@ var frame_time := 0.
 
 func ankle_target(art,i,hip):
 	var shoe = art.legs[i][2]
-	var target = shoe.position/scale.x-Vector3(0,0,.075)
+	var target = shoe.position/scale.x-Vector3(0,0,.092)
 	target.x += (2*i-1)*(rest.Shoe_L.origin.x-.175)
 	# Blender outsole bottom is 109 mm below the ankle. Protect the
 	# toe through pitch changes, particularly as gathers override the gait.
 	var pitch = shoe.rotation.x
 	var clearance = maxf(.109*cos(pitch)+.245*sin(pitch),.107*cos(pitch)+.253*sin(pitch))
-	target.y = maxf(.111+maxf(0.,target.y-.115),clearance+.002)
+	target.y = maxf(.111+maxf(0.,target.y-.115)*(.90 if global_position.y<.001 else 1.),clearance+.002)
 	var contact = global_position.y<.001 and target.y<.113
 	# Taper the long ends of the proxy stride to the shorter rig.
 	var span = Vector2(target.x-hip.x,target.z-hip.z)
@@ -132,6 +157,7 @@ var gaze := 0.
 var chin := 0.
 
 func drive(art):
+	hand_curve = art.finger_flex
 	var angles = art.torso.rotation
 	var hips = Basis.from_euler(angles*Vector3(.28,.27,.33))
 	var chest = Basis.from_euler(angles)
@@ -174,6 +200,7 @@ func drive(art):
 		var shoulder = spine+chest*(rest["Arm"+suffix].origin-rest.Chest.origin)
 		var palm = art.arms[i][2]
 		var palm_target = palm.position/scale.x
+		palm_centers[i] = palm_target
 		# The wing lifts and rotates the clavicle on overhead reach. The
 		# center protracts the shoulder girdle into two-handed catches.
 		if athlete!=0:

@@ -73,6 +73,10 @@ func authored_path(t):
 		return start.lerp(exit_pos,smoothstep(.02,.4,t))
 	var first = smoothstep(0.,.206,t)
 	var second = smoothstep(.206,plant,t)
+	if athlete==0 and kind in ["Eurostep","Split Euro"]:
+		# Sell the first step, hesitate briefly, then attack the other lane.
+		first = smoothstep(0.,.191,t)
+		second = smoothstep(.219,plant,t)
 	var progress = (.48*first+.52*second)*.81+.19*clampf((t-plant)/.32,0.,1.)
 	if kind=="Long stride":
 		progress = .46*first+.36*second+.18*clampf((t-plant)/.29,0.,1.)
@@ -130,6 +134,9 @@ func pose(t):
 		"Off balance": turn = .61*side*reach
 		_: turn = -.37*sin(PI*clampf(t/.63,0.,1.))
 
+	if athlete==0 and kind in ["Scoop","Eurostep","Split Euro"]:
+		reach = smoothstep(plant+.012,.65,t)
+		turn += (.091 if kind=="Split Euro" else -.091)*sin(PI*clampf(t/.31,0.,1.))
 	if athlete==1:
 		turn = turn*.8+.38*sin(PI*clampf(t/.66,0.,1.))
 		if kind!="Delayed scoop": reach = smoothstep(plant-.055,.61,t)

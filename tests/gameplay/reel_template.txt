@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Run It Back | Chimp motion library</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;background:#141215;color:#ffebd2;font:16px system-ui;max-width:1520px;padding:3vw}header{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #d09154;margin-bottom:22px}h1,h2{font:italic 900 clamp(24px,3vw,48px)/1 system-ui;margin:16px 0;letter-spacing:-.04em;text-transform:uppercase}b,a,#count{color:#ffc27c}main{display:grid;grid-template-columns:34% 1fr;gap:24px}aside{position:sticky;top:10px;align-self:start}#hero{background:radial-gradient(#645352,#30272c);display:block;width:100%;border-radius:12px}button{background:#292329;color:inherit;border:none;cursor:pointer;padding:.55em .8em;font:inherit;border-radius:6px}button:hover,button[aria-pressed=true]{background:#ffc27c;color:#21191c}nav{display:flex;gap:6px;flex-wrap:wrap}section button{display:grid;grid-template-columns:21% repeat(9,1fr);align-items:center;width:100%;padding:5px 8px;margin-bottom:6px;text-align:left;font-size:clamp(12px,1.2vw,19px);font-weight:750}section img{width:100%}section small{display:block;font:12px system-ui;opacity:.82}input{width:100%;accent-color:#ffad57;margin:16px 0}p{font-size:14px;color:#deccbf}footer{padding-top:22px}a{margin-right:1em}@media(max-width:820px){main{display:block}aside{background:#141215;top:0;z-index:1;padding-bottom:12px}#hero{height:30vh;object-fit:contain}aside p{display:none}section button{font-size:11px}nav button{padding:5px;font-size:14px}}
+</style>
+<header><h1>Run It Back <b>/ #20</b></h1><a href="animation_target.png">Reference sheet ↗</a></header>
+<main><aside><div id="count"></div><h2></h2><img id="hero" alt="Current gameplay pose"><input type="range" min="0" value="0" aria-label="Pose"><nav><button>Pause</button><button>½ speed</button><button>←</button><button>→</button></nav><p>2D • 60 captured frames per second. Select a strip to replay it. Use the arrows to step through the motion. The player stays centered. The court is hidden to check silhouettes, foot plants and releases.</p><a href="flat.png">On court</a></aside><section></section></main>
+<footer>Solo pose studies • Actions restart at their first pose. The counts describe actual captured samples.</footer>
+<script>
+const takes=__TAKES__,one=q=>document.querySelector(q),bar=one('input'),nav=document.querySelectorAll('nav button'),rows=[],src=f=>'data:image/webp;base64,'+f;
+let which=0,n=0,play=true,slow=false;
+function draw(){one('#hero').src=src(takes[which].frames[n]);bar.value=n;nav[0].textContent=play?'Pause':'Play';one('#count').textContent='FRAME '+(n+1)+' / '+(1+Number(bar.max))}
+function choose(i){which=i;n=0;play=true;bar.max=takes[i].frames.length-1;one('h2').textContent=takes[i].label;rows.forEach((r,j)=>r.setAttribute('aria-pressed',i===j));draw()}
+takes.forEach(({label,frames},i)=>{let row=document.createElement('button');row.innerHTML='<span>'+label+'<small>'+frames.length+' frames</small></span>';for(let j=0;j<9;j++){let img=new Image;img.alt='';img.src=src(frames[Math.round(j*(frames.length-1)/8)]);row.append(img)}row.onclick=()=>choose(i);one('section').append(row);rows.push(row)});
+bar.oninput=()=>{n=+bar.value;play=false;draw()};nav[0].onclick=()=>{play=!play;draw()};nav[1].onclick=()=>{slow=!slow;nav[1].setAttribute('aria-pressed',slow)};
+function step(d){let len=takes[which].frames.length;n=(n+d+len)%len;draw()}
+nav[2].onclick=()=>{play=false;step(-1)};nav[3].onclick=()=>{play=false;step(1)};
+onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();play=false;step(e.key==='ArrowLeft'?-1:1)}};
+choose(3);function animate(){if(play)step(1);setTimeout(animate,(slow?2000:1000)/60)}animate()
+</script>

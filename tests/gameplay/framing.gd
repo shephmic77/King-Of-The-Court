@@ -11,6 +11,7 @@ func pose_ok():
 func _initialize():
 	await process_frame
 	g = load("res://scenes/prototype/court.tscn").instantiate()
+	g.advanced_pad = true
 	root.add_child(g)
 	g.set_physics_process(false)
 	for x in [-9.15,0.,9.15]:

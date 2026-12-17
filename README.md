@@ -2,6 +2,22 @@
 
 Double-click Play.cmd on this PC, or import project.godot into Godot 4.7.2 and press F5. The launcher expects the current Godot download location. The project itself needs no add-ons.
 
+## Chimp only · native 2D
+
+Play.cmd or Godot F5 opens scenes/prototype/guard.tscn. Stay on this side-view court for current work. [View 13 motion strips](development/screenshots/chimp.html) and step through them with the arrow keys. [Compare the reference](development/screenshots/animation_target.png).
+
+Move with A/D or LS, sprint with Shift or RT and hold P or LT to post. Use Q/E/C/V for crossover, wrap, hesitation and stepback. Flick RS sideways for cross, down for wrap or up for hesitation. Tap Space or X at rest for a fake, hold for a shot or drive right near the hoop for a layup. F requests a finish. G or Y requests a close dunk. R or Back resets. Esc or Start pauses.
+
+This is a solo animation practice build. The assisted trajectories always score. Team play, defense, free court navigation and shot accuracy remain in the older prototype. Tab opens that prototype. Restart to return to the 2D court.
+
+Run Godot with --headless --path . --script tests/gameplay/flat.gd for the contact and scoring smoke test. Render with --path . --fixed-fps 60 --script tests/gameplay/flat_reel.gd before running tests/gameplay/silhouette.gd. The latter checks exported alpha shapes and cannot detect every overlap.
+
+---
+
+# Archived court experiments
+
+The following controls and asset notes apply to earlier versions. The current chimp uses scripts/guard_2d.gd, kit.png and turn.png.
+
 ## Practice roster
 
 Press 1 for Chimp, 2 for Snow Leopard or 3 for Gorilla. D-pad left and right cycle players. Switching resets possession and preserves separate session shooting tallies. The shared skeleton uses separate movement and finish profiles. The chimp leads left and keeps the outer layup band through 5.05 units. The leopard and gorilla both stop at 3.55 units for layups. Their hidden dunk ranges are independent.

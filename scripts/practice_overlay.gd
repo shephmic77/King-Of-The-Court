@@ -8,6 +8,7 @@ var heading := FontVariation.new()
 var number := FontVariation.new()
 var athlete := 0
 var pad := false
+var team_mode := false
 var score := 0
 var tries := 0
 var feedback := ""
@@ -60,11 +61,12 @@ func _draw():
 	panel(272,18,296 if athlete==2 else 164,32,INK,6.)
 	var hint = "D-PAD  ◀ ▶   PLAYER" if pad else "1   2   3    /    PLAYER"
 	if athlete==2: hint = "◀ ▶  PLAYER    ↑  BOARDS    ↓  BLOCK" if pad else "1 2 3   PLAYER    J  BOARDS    K  BLOCK"
+	if team_mode: hint = "↓ DEFEND   /   RS SOLO"
 	draw_string(heading,Vector2(285,39),hint,0,-1,12,PAPER)
 	# Made/attempted, with a live hot streak.
 	panel(1050,18,210,54,INK)
 	panel(1050,18,6+10,54,GOLD)
-	draw_string(heading,Vector2(1074,40),"PRACTICE",0,-1,13,GOLD)
+	draw_string(heading,Vector2(1074,40),"TEAM DRILL" if team_mode else "PRACTICE",0,-1,13,GOLD)
 	draw_string(heading,Vector2(1071,59),"FIELD GOALS",0,-1,11,PAPER)
 	draw_string(number,Vector2(1166,56),"%d / %d" % [score,tries],HORIZONTAL_ALIGNMENT_CENTER,78,23 if tries<100 else 17,PAPER)
 	if streak>=2:

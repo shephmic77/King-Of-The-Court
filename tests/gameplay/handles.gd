@@ -40,6 +40,7 @@ func snap(col,row):
 func _initialize():
 	await process_frame
 	g = load("res://scenes/prototype/court.tscn").instantiate()
+	g.advanced_pad = true
 	root.add_child(g)
 	g.set_physics_process(false)
 	live = DisplayServer.get_name()!="headless"

@@ -6,6 +6,7 @@ var checks = 0
 func _initialize():
 	await process_frame
 	game = load("res://scenes/prototype/court.tscn").instantiate()
+	game.advanced_pad = true
 	root.add_child(game)
 	if await run()!=true:
 		fails+=1

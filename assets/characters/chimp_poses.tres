@@ -1,0 +1,269 @@
+[gd_resource type="AnimationLibrary" format=3]
+
+[sub_resource type="Animation" id="cross"]
+resource_name = "cross"
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:chest_angles")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.32, 0.47, 0.68, 0.85, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(-4, 16, -7), Vector3(3, 11, -6), Vector3(8, -8, 4), Vector3(2, -17, 8), Vector3(-3, -7, 3), Vector3(0, 0, 0)]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:guard_offset")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.14, 0.32, 0.47, 0.68, 0.85, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(6, 17, 10), Vector3(9, 25, 4), Vector3(2, 15, -9), Vector3(8, 17, 5), Vector3(2, 8, 4), Vector3(0, 0, 0)]
+}
+
+[sub_resource type="Animation" id="shot"]
+resource_name = "shot"
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:chest_angles")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.16, 0.36, 0.58, 0.65, 0.79, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(7, -13, 6), Vector3(2, 6, -5), Vector3(-6, 12, -5), Vector3(-4, 9, -3), Vector3(1, 5, -2), Vector3(0, 0, 0)]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:guard_offset")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.16, 0.36, 0.58, 0.65, 0.79, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(3, 11, 9), Vector3(7, 9, 6), Vector3(8, 4, -7), Vector3(13, -4, -9), Vector3(6, -6, -4), Vector3(0, 0, 0)]
+}
+
+[sub_resource type="Animation" id="dunk"]
+resource_name = "dunk"
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:chest_angles")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0, 0.11, 0.23, 0.37, 0.53, 0.69, 0.86, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(9, -14, 6), Vector3(2, 17, -6), Vector3(-8, 20, -9), Vector3(4, 6, -4), Vector3(7, -11, 4), Vector3(4, -4, 1), Vector3(0, 0, 0)]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:guard_offset")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0, 0.11, 0.23, 0.37, 0.53, 0.69, 0.86, 1),
+"transitions": PackedFloat32Array(1, 1, 1, 1, 1, 1, 1, 1),
+"update": 0,
+"values": [Vector3(0, 0, 0), Vector3(6, 14, 19), Vector3(10, 20, -5), Vector3(17, 14, -24), Vector3(11, -8, -12), Vector3(15, 17, 2), Vector3(6, 12, 11), Vector3(0, 0, 0)]
+}
+
+[sub_resource type="Animation" id="hesitate"]
+resource_name = "hesitate"
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:chest_angles")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0,0.2,0.43,0.55,0.74,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(-8,12,-5),Vector3(-13,19,-6),Vector3(-10,18,-4),Vector3(11,-12,9),Vector3(0,0,0)]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:guard_offset")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0,0.2,0.43,0.55,0.74,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(3,12,12),Vector3(-5,27,17),Vector3(-2,26,15),Vector3(14,8,-18),Vector3(0,0,0)]
+}
+
+[sub_resource type="Animation" id="wrap"]
+resource_name = "wrap"
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:chest_angles")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0,0.21,0.42,0.57,0.79,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(8,-18,6),Vector3(15,-29,9),Vector3(12,8,1),Vector3(4,21,-7),Vector3(0,0,0)]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:guard_offset")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0,0.21,0.42,0.57,0.79,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(6,10,18),Vector3(7,19,26),Vector3(11,16,12),Vector3(5,9,-8),Vector3(0,0,0)]
+}
+
+[sub_resource type="Animation" id="euro"]
+resource_name = "euro"
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:chest_angles")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0,0.15,0.32,0.47,0.64,0.81,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(6,14,-8),Vector3(8,-17,10),Vector3(3,-21,9),Vector3(-9,7,-8),Vector3(-5,14,-6),Vector3(0,0,0)]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:guard_offset")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0,0.15,0.32,0.47,0.64,0.81,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(4,6,10),Vector3(8,14,7),Vector3(17,17,3),Vector3(16,14,-15),Vector3(7,7,-10),Vector3(0,0,0)]
+}
+
+[sub_resource type="Animation" id="scoop"]
+resource_name = "scoop"
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:chest_angles")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0,0.23,0.41,0.61,0.78,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(11,7,-6),Vector3(10,16,-9),Vector3(-6,20,-8),Vector3(-7,13,-3),Vector3(0,0,0)]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:guard_offset")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0,0.23,0.41,0.61,0.78,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(8,16,9),Vector3(12,20,3),Vector3(21,10,-17),Vector3(13,4,-11),Vector3(0,0,0)]
+}
+
+[sub_resource type="Animation" id="backdown"]
+resource_name = "backdown"
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:chest_angles")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0,0.23,0.47,0.71,1),
+"transitions": PackedFloat32Array(1,1,1,1,1),
+"update": 0,
+"values": [Vector3(3,-6,1),Vector3(10,-13,4),Vector3(5,-9,3),Vector3(0,4,-3),Vector3(3,-6,1)]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:guard_offset")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0,0.23,0.47,0.71,1),
+"transitions": PackedFloat32Array(1,1,1,1,1),
+"update": 0,
+"values": [Vector3(4,6,8),Vector3(10,17,19),Vector3(7,21,14),Vector3(3,13,10),Vector3(4,6,8)]
+}
+
+[sub_resource type="Animation" id="reach"]
+resource_name = "reach"
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:chest_angles")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0,0.07,0.17,0.29,0.44,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(6,-10,6),Vector3(19,-24,12),Vector3(15,-20,8),Vector3(5,6,-4),Vector3(0,0,0)]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:guard_offset")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0,0.07,0.17,0.29,0.44,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(0,0,0),Vector3(-13,-43,40),Vector3(-10,-29,33),Vector3(3,5,4),Vector3(0,0,0)]
+}
+
+[sub_resource type="Animation" id="pass"]
+resource_name = "pass"
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:chest_angles")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0,0.07,0.14,0.23,0.44,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(-8,8,-2),Vector3(6,-6,3),Vector3(12,-10,5),Vector3(2,0,0),Vector3(0,0,0)]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:guard_offset")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0,0.07,0.14,0.23,0.44,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(1,8,5),Vector3(0,7,18),Vector3(0,11,22),Vector3(0,2,3),Vector3(0,0,0)]
+}
+
+[sub_resource type="Animation" id="contest"]
+resource_name = "contest"
+tracks/0/type = "value"
+tracks/0/path = NodePath(".:chest_angles")
+tracks/0/interp = 2
+tracks/0/loop_wrap = false
+tracks/0/keys = {
+"times": PackedFloat32Array(0,0.11,0.31,0.46,0.64,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(12,6,-4),Vector3(-8,-13,8),Vector3(-6,-15,6),Vector3(9,4,-3),Vector3(0,0,0)]
+}
+tracks/1/type = "value"
+tracks/1/path = NodePath(".:guard_offset")
+tracks/1/interp = 2
+tracks/1/loop_wrap = false
+tracks/1/keys = {
+"times": PackedFloat32Array(0,0.11,0.31,0.46,0.64,1),
+"transitions": PackedFloat32Array(1,1,1,1,1,1),
+"update": 0,
+"values": [Vector3(0,0,0),Vector3(1,-4,-5),Vector3(14,10,-6),Vector3(15,15,4),Vector3(8,6,8),Vector3(0,0,0)]
+}
+
+[resource]
+_data = {
+&"hesitate": SubResource("hesitate"),
+&"wrap": SubResource("wrap"),
+&"euro": SubResource("euro"),
+&"scoop": SubResource("scoop"),
+&"backdown": SubResource("backdown"),
+&"reach": SubResource("reach"),
+&"pass": SubResource("pass"),
+&"contest": SubResource("contest"),
+&"cross": SubResource("cross"),
+&"shot": SubResource("shot"),
+&"dunk": SubResource("dunk")
+}

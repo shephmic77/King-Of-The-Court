@@ -44,6 +44,7 @@ func preview(index):
 func _initialize():
 	await process_frame
 	g=load("res://scenes/prototype/court.tscn").instantiate()
+	g.advanced_pad = true
 	root.add_child(g)
 	for action in g.controls.AXES:
 		var event = InputEventJoypadMotion.new()
