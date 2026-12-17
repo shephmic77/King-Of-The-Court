@@ -1,6 +1,6 @@
 ## 2026-12-17 · Chimp #20 on the vertical court
 
-Play.cmd opens scenes/prototype/river.tscn. The chimp uses whole illustrated frames on the waterfall court with a 40-degree camera. The ten ink_*.png atlases are generated adaptations of the approved comic reference in development/screenshots/approved_ink.png. No articulated limbs or 3D character mesh are loaded in this scene. The 185 source drawings share poses across actions and directions. Hand contact, pose transitions and foot sliding need further visual review. The side-view build below is historical.
+Play.cmd opens scenes/prototype/river.tscn. The chimp uses whole illustrated frames on the waterfall court with a 40-degree camera. The eleven ink_*.png atlases are generated adaptations of the approved comic reference in development/screenshots/approved_ink.png. No articulated limbs or 3D character mesh are loaded in this scene. The 217 source drawings share poses across actions and directions. Hand contact, pose transitions and foot sliding need further visual review. The side-view build below is historical.
 
 Move with WASD or LS. Shift or RT sprints. Q or RS left/right crosses over. C or RS up hesitates. V or RS down steps back. Space or X shoots, F requests a layup, G or Y requests a dunk, and P or LT posts up. R resets. Inner layups use a scoop and outer layups use a Eurostep. Open development/screenshots/turns.html for the turn replay. The new scene is solo only.
 

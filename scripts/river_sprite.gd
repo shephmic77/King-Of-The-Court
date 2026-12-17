@@ -12,7 +12,8 @@ const SHEETS=[
 	preload("res://assets/characters/ink_lift.png"),
 	preload("res://assets/characters/ink_east.png"),
 	preload("res://assets/characters/ink_west.png"),
-	preload("res://assets/characters/ink_passage.png")]
+	preload("res://assets/characters/ink_passage.png"),
+	preload("res://assets/characters/ink_push.png")]
 const CELLS=[
 	Rect2(12,17,293,283),Rect2(362,34,241,267),Rect2(694,10,206,291),Rect2(1010,12,219,289),
 	Rect2(18,326,277,278),Rect2(369,348,230,261),Rect2(681,319,230,290),Rect2(1000,326,240,278),
@@ -138,7 +139,39 @@ const CELLS=[
 	Rect2(18,952,294,293),
 	Rect2(327,950,283,295),
 	Rect2(632,952,276,293),
-	Rect2(939,951,277,294)]
+	Rect2(939,951,277,294),
+	Rect2(9,18,207,207),
+	Rect2(234,12,196,208),
+	Rect2(454,16,200,208),
+	Rect2(679,19,199,202),
+	Rect2(8,241,196,199),
+	Rect2(233,240,189,195),
+	Rect2(450,242,194,200),
+	Rect2(678,247,196,193),
+	Rect2(13,460,211,199),
+	Rect2(240,457,186,203),
+	Rect2(452,461,199,199),
+	Rect2(680,462,197,199),
+	Rect2(13,683,200,204),
+	Rect2(246,679,183,198),
+	Rect2(459,683,194,198),
+	Rect2(690,684,189,198),
+	Rect2(13,898,180,207),
+	Rect2(244,896,168,204),
+	Rect2(460,897,176,208),
+	Rect2(685,897,170,206),
+	Rect2(9,1123,166,206),
+	Rect2(235,1115,159,206),
+	Rect2(460,1124,157,201),
+	Rect2(680,1123,164,201),
+	Rect2(8,1347,199,193),
+	Rect2(242,1343,171,197),
+	Rect2(449,1343,198,200),
+	Rect2(684,1344,180,199),
+	Rect2(14,1566,199,199),
+	Rect2(242,1566,181,195),
+	Rect2(458,1568,195,198),
+	Rect2(686,1570,187,196)]
 const VIEWS=[3,3,2,1,0,1,2,3]
 var sector=-1
 var step=0.
@@ -181,6 +214,7 @@ func show_cel(sheet,row,column,mirror):
 
 const HEIGHTS=[1.93,1.8,1.56,1.88,1.93,1.93,1.8,1.56,1.88,1.93,1.9,1.82,1.62,1.86,1.74,1.89,1.74,1.88,1.83,1.96,2.01,2.13,2.34,2.35,1.99,1.92,1.81,1.88,1.82,1.94,2.01,2.19,2.26,2.33,2.37,2.31,2.27,2.05,1.85,1.79,1.8]
 func atlas_index(id):
+	if id>=185:return 10
 	if id>=169:return 9
 	if id>=145:return 8
 	if id>=121:return 7
@@ -194,7 +228,9 @@ func pose_frame(id):
 	var rect=CELLS[id]
 	region_rect=rect
 	offset=Vector2(-rect.size.x*.5,-2)
-	if id>=121:
+	if id>=185:
+		pixel_size=1.84/(rect.size.y-4.)
+	elif id>=121:
 		pixel_size=.00636 if id>=169 else .0081
 	else:pixel_size=HEIGHTS[id-80]/(rect.size.y-4.)
 
@@ -299,10 +335,13 @@ func sync(g,dt):
 		var beat=int(phase)
 		var u=fposmod(phase,1.)
 		var passing=169+sector*2+beat
-		var frames=[first,first+1,passing,first+2,first+5,169+sector*2+1-beat,first+4,first+3]
-		pose_frame(frames[int(u*8.)])
+		var push=185+sector*4+beat*2
+		var frames=[push+1,first,first+1,passing,first+2,first+5,169+sector*2+1-beat,first+4,first+3,185+sector*4+(1-beat)*2]
+		# Hold the planted shoe longer than a passing pose.
+		var boundaries=[.125,.21,.29,.37,.5,.63,.71,.79,.875]
+		pose_frame(frames[boundaries.bsearch(u)])
 		# Cancel root motion during the short contact interval around each floor bounce.
-		var signed_phase=u if u<.5 else u-1.
+		var signed_phase=u-.06 if u<.56 else u-1.06
 		var stride_length=clampf(.75+delta/maxf(.001,dt)*.20,1.,2.25)
 		plant_shift=-travel.normalized()*stride_length*signed_phase*(1.-smoothstep(.09,.3,absf(signed_phase)))
 	elif moving:
@@ -438,7 +477,39 @@ const PALMS=[
 	Vector2(-106,171),
 	Vector2(-95.5,171),
 	Vector2(-94,161),
-	Vector2(-94.5,160)]
+	Vector2(-94.5,160),
+	Vector2(-64.5,77),
+	Vector2(-62,73),
+	Vector2(-61,71),
+	Vector2(-65.5,76),
+	Vector2(81,115),
+	Vector2(78.5,113),
+	Vector2(79,115),
+	Vector2(80,112),
+	Vector2(76.5,115),
+	Vector2(75,122),
+	Vector2(79.5,118),
+	Vector2(77.5,118),
+	Vector2(81,133),
+	Vector2(73.5,128),
+	Vector2(79,125),
+	Vector2(76.5,127),
+	Vector2(62,116),
+	Vector2(57,123),
+	Vector2(59,116),
+	Vector2(64,117),
+	Vector2(-51,87),
+	Vector2(-48.5,93),
+	Vector2(-46.5,82),
+	Vector2(-53,91),
+	Vector2(-61.5,111),
+	Vector2(-67.5,119),
+	Vector2(-70,114),
+	Vector2(-73,125),
+	Vector2(-70.5,113),
+	Vector2(-70.5,109),
+	Vector2(-76.5,120),
+	Vector2(-76.5,113)]
 var leather:MeshInstance3D
 var release_offset=Vector3.ZERO
 var contact=Vector3.ZERO
@@ -450,7 +521,7 @@ func align_ball(g):
 	var original=g.ball.position
 	var palm=cam.x*PALMS[cel].x*pixel_size+cam.y*PALMS[cel].y*pixel_size
 	var t=g.dunk-g.approach_time
-	position=Vector3.UP*hop+plant_shift
+	global_position=p+Vector3.UP*hop+plant_shift
 	if g.dunk>=0. and t>.29 and t<.74:
 		# Move the entire airborne drawing onto the front lip, then let go.
 		var lip=g.RIM+Vector3(-.13,0,.35)
@@ -478,7 +549,8 @@ func align_ball(g):
 		var strength=smoothstep(.33,.85,original.y)
 		if cel in [82,87]:strength=0.
 		if cel>=121:
-			strength=smoothstep(.22,.87,original.y)
+			strength=smoothstep(.32,.83,original.y)
+			if cel>=185:strength=0.
 		if cel==64 and g.hand<0.:contact=global_position+(cam.x*104.+cam.y*170.)*pixel_size
 		if g.trick=="cross":
 			strength*=1.-smoothstep(.2,.42,g.phase)*(1.-smoothstep(.58,.80,g.phase))
@@ -491,8 +563,9 @@ func align_ball(g):
 		bounce.z=maxf(bounce.z,p.z+.34)
 		bounce.x=lerpf(bounce.x,contact.x,.87 if g.trick=="" else .14)
 		if cel>=121:
-			bounce.x=contact.x
-			bounce.z=p.z+.27
+			var lane=1. if sector in [1,2,3,4] else -1.
+			bounce.x=p.x+lane*(1.04 if sector in [2,6] else .85)
+			bounce.z=p.z+.49
 		target=bounce.lerp(contact-cam.y*.145+cam.z*.11,strength)
 	elif g.age<.105:
 		target+=release_offset*(1.-smoothstep(0.,.105,g.age))

@@ -9,7 +9,7 @@ func _initialize():
 			if event is InputEventJoypadMotion or event is InputEventJoypadButton:InputMap.action_erase_event(action,event)
 		Input.action_release(action)
 	var fail=0
-	for id in 185:
+	for id in 217:
 		var atlas=g.illustrated_guard.SHEETS[g.illustrated_guard.atlas_index(id)]
 		if not Rect2(Vector2.ZERO,atlas.get_size()).encloses(g.illustrated_guard.CELLS[id]):fail+=1
 	var render=DisplayServer.get_name()!="headless"
@@ -17,6 +17,10 @@ func _initialize():
 	if render:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://development/screenshots/vertical.png")
+	var plants=0
+	var max_drift=0.
+	var hand_samples=0
+	var max_gap=0.
 	for i in 8:
 		g.reset()
 		var v=Vector3(sin(i*PI/4.),0,cos(i*PI/4.))
@@ -24,8 +28,20 @@ func _initialize():
 		for j in 4:
 			if i==2*j or i==(2*j+1)%8 or i==(2*j+7)%8:Input.action_press(keys[j])
 		var reel=Image.create(12*144,144,false,Image.FORMAT_RGB8)
+		var last_id=-1
+		var last_root=Vector3.ZERO
 		for j in 35:
 			g._physics_process(1./60.)
+			var actor=g.illustrated_guard
+			if j>=12 and actor.sector==i:
+				if actor.cel>=185 and actor.cel%2==0 and last_id==actor.cel:
+					plants+=1
+					max_drift=maxf(max_drift,actor.global_position.distance_to(last_root))
+				if g.ball.position.y>=.86:
+					hand_samples+=1
+					max_gap=maxf(max_gap,actor.contact.distance_to(actor.leather.position))
+			last_id=actor.cel
+			last_root=actor.global_position
 			if render and j>=11 and j%2==1:
 				await RenderingServer.frame_post_draw
 				var pt=g.art.camera.unproject_position(g.player.position+Vector3.UP*.97)
@@ -43,6 +59,8 @@ func _initialize():
 			var img=root.get_texture().get_image()
 			img.resize(896,560)
 			img.save_png("res://development/screenshots/river%d.png"%i)
+	if plants<8 or max_drift>.005 or hand_samples<48 or max_gap>.21:fail+=1
+	print("Planted ticks ",plants," max drift ",max_drift," high dribbles ",hand_samples," max gap ",max_gap)
 	# Continuous turn drill. Record the live viewport without pausing the simulation.
 	g.reset()
 	g.player.position=Vector3(1.,0.,2.)
@@ -161,7 +179,7 @@ func _initialize():
 				await RenderingServer.frame_post_draw
 				var pt=g.art.camera.unproject_position(g.player.position+Vector3.UP*1.15)
 				root.get_texture().get_image().get_region(Rect2i(int(pt.x)-180,int(pt.y)-190,360,360)).save_png("res://development/screenshots/beat_"+move+("" if (j==11 or grabs==1) else str(j))+".png")
-			if not g.ball.position.is_finite() or g.illustrated_guard.cel not in range(185):fail+=1
+			if not g.ball.position.is_finite() or g.illustrated_guard.cel not in range(217):fail+=1
 	var links=0
 	for hand in [-1.,1.]:
 		for move in ["stepback","Eurostep","Scoop","Dunk"]:

@@ -1,3 +1,9 @@
+## 2026-12-17 · Running contact and comparison
+
+Added 32 whole-body drawings generated from ink_beat, bringing the total to 217. The extra contact and push-off drawings run near the low bounce across eight sectors. A world-space correction fixes the old rotation-dependent slide. Compare identical 192-tick direction drills in development/screenshots/turns.html. Run tests/gameplay/live_stride.gd for live playback.
+
+With the new art and timing, changing the foot correction from local to global space reduced maximum root drift during eight repeated planted ticks from 0.166667 to 0.000000134 court units. The 72 sampled high dribbles had at most 0.184 units between the palm marker and ball center. These checks cannot measure sole motion when the illustration changes, or guarantee every transition is clear.
+
 ## 2026-12-17 · Eight-direction run and dribble
 
 The solo river scene uses a scoop through 3.55 court units and a Eurostep through 5.05. The previous floater situation now produces a pull-up. Three new generated atlases based on ink_beat add 64 whole drawings. The turn drill replay is development/screenshots/turns.html with turns.png alongside it.
