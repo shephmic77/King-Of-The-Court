@@ -97,6 +97,7 @@ func authored_path(t):
 			lateral = .98*first-1.66*second-.24*smoothstep(plant,.69,t)
 		"Eurostep":
 			lateral = -1.12*first+1.86*second+.31*clampf((t-plant)/.3,0,1)
+			if athlete==0:lateral-=.13*(first-second)
 		"Reverse":
 			var target = Vector3(-side*.98,0,-3.72)
 			if start.distance_to(target)>3.5:
@@ -135,7 +136,7 @@ func pose(t):
 		_: turn = -.37*sin(PI*clampf(t/.63,0.,1.))
 
 	if athlete==0 and kind in ["Scoop","Eurostep","Split Euro"]:
-		reach = smoothstep(plant+.012,.65,t)
+		reach = smoothstep(plant+.028,.65,t)
 		turn += (.091 if kind=="Split Euro" else -.091)*sin(PI*clampf(t/.31,0.,1.))
 	if athlete==1:
 		turn = turn*.8+.38*sin(PI*clampf(t/.66,0.,1.))

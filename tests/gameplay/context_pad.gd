@@ -6,7 +6,7 @@ func _initialize():
 	await ticks(4)
 	for i in 3:
 		game.select_athlete(i)
-		for move in [[JOY_AXIS_RIGHT_X,-1.,"cross"],[JOY_AXIS_RIGHT_X,1.,"cross"],[JOY_AXIS_RIGHT_Y,-1.,"hesitate"],[JOY_AXIS_RIGHT_Y,1.,"wrap"]]:
+		for move in [[JOY_AXIS_RIGHT_X,-1.,"cross"],[JOY_AXIS_RIGHT_X,1.,"cross"],[JOY_AXIS_RIGHT_Y,-1.,"hesitate"],[JOY_AXIS_RIGHT_Y,1.,"stepback"]]:
 			game.reset()
 			await ticks(2)
 			axis(move[0],move[1])

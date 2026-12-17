@@ -32,18 +32,21 @@ void fragment(){
 		float foam=1.-smoothstep(.32,1.72,impact+.68*(rip-.64));
 		if(p.y>1.) foam=.47+.41*smoothstep(-16.5,-14.9,p.z);
 		float sun=smoothstep(.83,1.19,rip);
-		vec3 river=mix(vec3(.018,.091,.109),vec3(.066,.34,.31),rip*.72);
-		river+=vec3(.31,.26,.14)*sun;
+		vec3 river=mix(vec3(.038,.113,.154),vec3(.06,.34,.36),smoothstep(.59,.65,rip));
+		river+=vec3(.18,.33,.25)*smoothstep(.55,.62,sun);
 		float ring=sin(impact*11.-t*5.+rip*3.);
-		ALBEDO=mix(river,vec3(.77,.9,.81),clamp(foam*(.35+.66*rip)+smoothstep(.94,1.,ring)*.35*sun,0.,1.));
+		ALBEDO=mix(river,vec3(1.,.93,.74),smoothstep(.47,.55,foam*(.35+.66*rip)+smoothstep(.88,1.,ring)*.68*sun));
 	}else{
 		float v=UV.y;
 		float u=p.x+.045*sin(v*8.+t*1.6+p.x*3.);
-		vec2 q=vec2(u*16.,v*8.-t*5.2);
+		vec2 q=vec2(u*6.,v*4.-t*5.2);
 		float flow=n(q)*.57+n(q*vec2(2.7,1.6))*.25+n(q*.41)*.18;
 		float streak=n(vec2(u*5.,.19*t));
 		float silk=smoothstep(.21,.91,flow*.8+streak*.45);
 		float spray=smoothstep(.74,1.,v)*.6+.27*(1.-smoothstep(.08,.31,v));
-		ALBEDO=mix(vec3(.101,.225,.26),vec3(.87,.94,.88),clamp(.67*silk+spray*.76,0.,1.));
+		float band=.67*silk+spray*.76;
+		vec3 water=mix(vec3(.055,.19,.27),vec3(.15,.52,.56),smoothstep(.27,.30,band));
+		water=mix(water,vec3(.49,.81,.74),smoothstep(.48,.52,band));
+		ALBEDO=mix(water,vec3(1.,.955,.79),smoothstep(.67,.70,band));
 	}
 }

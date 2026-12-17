@@ -143,7 +143,7 @@ func build(rim,angle):
 	enamel.shader = Shader.new()
 	enamel.shader.code = """
 shader_type spatial;
-render_mode specular_disabled;
+render_mode unshaded;
 varying vec2 board_uv;
 void vertex(){board_uv=VERTEX.xy+.5;}
 float fleck(vec2 cell){
@@ -154,12 +154,12 @@ float fleck(vec2 cell){
 void fragment(){
 	vec2 p=abs(board_uv-.5);
 	float edge=max(p.x,p.y);
-	float scuff=fleck(floor(board_uv*vec2(153.,89.)));
-	float grime=smoothstep(.28,.54,edge+.052*scuff);
-	float streak=fleck(vec2(floor(board_uv.x*82.),0.));
-	vec3 coat=vec3(.79,.59,.42)*(1.-grime*(.12+.28*scuff)-.07*streak);
-	if(edge>.463 && edge<.481) coat*=.37;
-	if(scuff>.94 && grime>.55) coat*=.74;
+	vec2 v=board_uv;
+	float cut=v.x+.42*v.y;
+	vec3 coat=mix(vec3(.94,.716,.46),vec3(1.,.857,.58),step(.51,cut));
+	if(cut>.67 && cut<.76)coat=vec3(1.,.923,.72);
+	if(edge>.425)coat=vec3(.99,.39,.08);
+	if(edge>.466 || abs(edge-.422)<.011)coat=vec3(.086,.042,.051);
 	ALBEDO=coat;
 }
 """
@@ -187,11 +187,10 @@ void fragment(){
 		shape(self,["5b3227","e5c6a3"][i],Vector3(0,3.36,-4.97+.02*i),Vector3(.96-.12*i,.68-.12*i,.025))
 	shape(self,"ec431a",rim+Vector3(0,0,-.56),Vector3(.18,.07,.4))
 	var ring = MeshInstance3D.new()
-	ring.mesh = TorusMesh.new()
-	ring.mesh.inner_radius = .35
-	ring.mesh.outer_radius = .43
-	ring.material_override = StandardMaterial3D.new()
-	ring.material_override.albedo_color = Color("f34213")
+	ring.mesh = PlaneMesh.new()
+	ring.mesh.size = Vector2(.97,.97)
+	ring.material_override = ShaderMaterial.new()
+	ring.material_override.shader = preload("res://scripts/ink_rim.gdshader")
 	add_child(ring)
 	ring.position = rim
 	add_child(net)
@@ -203,7 +202,7 @@ void fragment(){
 				var a = (i+d*(j+1)*.5)*PI/6
 				var radius = .37-.045*(j+1)
 				var next = rim+Vector3(radius*cos(a),-.165*(j+1),radius*sin(a))
-				rod(net,WHITE,last-rim,next-rim,.017)
+				rod(net,WHITE,last-rim,next-rim,.029).material_override.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 				last = next
 	var ball = shape(self,"ee671d",Vector3.ZERO,Vector3.ONE*.36,true)
 	ball.mesh.radial_segments = 36
@@ -212,23 +211,45 @@ void fragment(){
 	leather.shader = Shader.new()
 	leather.shader.code = """
 shader_type spatial;
+render_mode unshaded;
 varying vec3 p;
 void vertex(){ p=normalize(VERTEX); }
 void fragment(){
 	vec3 v=normalize(p);
 	float line=min(abs(v.z),min(abs(v.x),abs(abs(v.x)-.47-.38*v.y*v.y)));
 	float aa=clamp(fwidth(line)*.43,.008,.055);
-	float seam=smoothstep(.034-aa,.034+aa,line);
-	ALBEDO=mix(vec3(.028,.009,.006),vec3(.65,.176,.042),seam);
-	ROUGHNESS=.96;
+	float seam=smoothstep(.052-aa,.052+aa,line);
+	float key=dot(NORMAL,normalize(vec3(-.46,.72,.54)));
+	vec3 leather=mix(vec3(.60,.155,.035),vec3(.955,.313,.035),smoothstep(.06,.12,key));
+	leather=mix(leather,vec3(1.,.518,.072),smoothstep(.59,.65,key));
+	if(key>.943)leather=vec3(1.,.793,.336);
+	ALBEDO=mix(vec3(.054,.02,.025),leather,seam);
 }
 """
 	var edge = ShaderMaterial.new()
 	edge.shader = preload("res://scripts/contour.gdshader")
-	edge.set_shader_parameter("weight",.72)
+	edge.set_shader_parameter("weight",.94)
 	leather.next_pass = edge
 	ball.material_override = leather
+	ink_props()
 	return ball
+
+func ink_props():
+	var border=ShaderMaterial.new()
+	border.shader=preload("res://scripts/contour.gdshader")
+	border.set_shader_parameter("weight",.58)
+	var paints={}
+	for prop in find_children("*","MeshInstance3D",true,false):
+		if prop==locator or prop.get_parent()==net or not prop.material_override is StandardMaterial3D:continue
+		if prop.mesh is BoxMesh and prop.scale.y<.025:continue
+		var color=prop.material_override.albedo_color
+		if not paints.has(color):
+			var mat=ShaderMaterial.new()
+			mat.shader=preload("res://scripts/comic_prop.gdshader")
+			mat.set_shader_parameter("pigment",color)
+			mat.next_pass=border
+			paints[color]=mat
+		prop.material_override=paints[color]
 
 var skinned
 func chimp(root, use_blender):

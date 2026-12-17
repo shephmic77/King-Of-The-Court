@@ -92,7 +92,7 @@ func flick(dt,inside=false):
 		if not armed or stick.length()<.72: return ""
 		armed = false
 		if absf(stick.x)>absf(stick.y): return "cross"
-		return "wrap" if stick.y>0 else "hesitate"
+		return "stepback" if stick.y>0 else "hesitate"
 	if deferred_move!="":
 		if stick.length()<.34:
 			var action = deferred_move

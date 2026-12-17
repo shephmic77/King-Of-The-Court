@@ -184,7 +184,7 @@ func prompts(pad):
 			sony = "playstation" in device or "dualsense" in device or "dualshock" in device or "ps4" in device or "ps5" in device
 		info.text = "LS Move    R2 Sprint    L2 Post    RS Dribble    Hold RS down or Square Shoot    R2 + Square Finish    Options Pause" if sony else "LS Move    RT Sprint    LT Post    RS Dribble    Hold RS down or X Shoot    RT + X Finish    Menu Pause"
 	else:
-		info.text = "WASD Move    Shift Sprint    Z Face up    Q Cross    E Wrap    C Hesi    V Step back    F Layup    G Dunk    Space Shoot    P Post    R Reset    Esc Pause"
+		info.text = "WASD Move    Shift Sprint    Z Face up    Q Cross    C Hesi    V Step back    F Layup    G Dunk    Space Shoot    P Post    R Reset    Esc Pause"
 
 	if posting:
 		if pad:
@@ -258,6 +258,7 @@ func _ready():
 			key.physical_keycode = MOVE_KEYS[action]
 			InputMap.action_add_event(action,key)
 	advanced_pad = advanced_pad or "--advanced-pad" in OS.get_cmdline_user_args()
+	if vertical_solo:advanced_pad=false
 	controls.advanced = advanced_pad
 	add_child(controls)
 	controls.scheme_changed.connect(prompts)
@@ -268,6 +269,12 @@ func _ready():
 	if vertical_solo:
 		illustrated_guard=preload("res://scripts/river_sprite.gd").new()
 		player.add_child(illustrated_guard)
+		illustrated_guard.leather=ball.duplicate()
+		illustrated_guard.leather.mesh=QuadMesh.new()
+		illustrated_guard.leather.material_override=ShaderMaterial.new()
+		illustrated_guard.leather.material_override.shader=preload("res://scripts/ink_ball.gdshader")
+		art.add_child(illustrated_guard.leather)
+		ball.visible=false
 		art.add_child(art.torso)
 		hud.solo=true
 	else:
@@ -578,6 +585,9 @@ func _physics_process(dt):
 				bounce = 0
 			elif not held or charge>=.88:
 				release()
+		if vertical_solo:
+			player.position.x=clampf(player.position.x,-8.86,8.86)
+			player.position.z=clampf(player.position.z,-5.08,7.51)
 		animate_player(dt)
 		if state >= State.FLIGHT and not secured:
 			for substep in 4:
@@ -587,7 +597,8 @@ func _physics_process(dt):
 	display()
 
 func display():
-	shadow.position = Vector3(ball.position.x,.04,ball.position.z)
+	if vertical_solo:illustrated_guard.align_ball(self)
+	else:shadow.position = Vector3(ball.position.x,.04,ball.position.z)
 	var screen = art.camera.unproject_position(player.position)
 	meter.position = Vector2(clampf(screen.x+meter_side*117.,15.,1255.),clampf(screen.y,250.,730.))
 	meter.visible = state == State.GATHER and not paused and not automatic
@@ -600,7 +611,7 @@ func display():
 		text = (finish.kind if finish.kind!="" else style)+("   /   Finish" if automatic else "   /   Release in green")
 	if controls.using_pad and not advanced_pad:
 		if paused:
-			info.text = "RS ← → Cross   ↑ Hesitate   ↓ Behind back     Tap X Fake     Hold X Shoot     Y Dunk / Rebound     Click RS Team drill"
+			info.text = "RS ← → Cross   ↑ Hesitate   ↓ Step back     Tap X Fake     Hold X Shoot     Y Dunk / Rebound     Click RS Team drill"
 		elif team!=null and team.enabled:
 			if defense.active or blocking or state>=State.FLIGHT:
 				info.text = "A Switch   RB Target switch   X Steal   Y Block / Board   B Box out   LT Stance   RT Sprint   Click RS Solo"
@@ -609,7 +620,7 @@ func display():
 		elif posting:
 			info.text = "LT Back down   RS ← → Pivot   ↓ Drop step   ↑ Shimmy   X Hook / Fade   Y Dunk"
 		else:
-			info.text = "LS Move   RT Sprint   LT Post   RS Dribble   X Shoot / Layup   Y Dunk / Board   Click RS Team drill   Menu Pause"
+			info.text = "LS Move   RT Sprint   LT Post   RS Dribble / Down Step back   X Shoot / Layup   Y Dunk / Board   Click RS Team drill   Menu Pause"
 	if paused and controls.using_pad and advanced_pad:
 		info.text = "RS flick to dribble   /   Hold for layup   /   Dunk RT/R2 + RS   ↑ Two hands   ← → One hand   ↖ ↗ Windmill   ↙ ↘ Clutch"
 	if paused and advanced_pad and athlete==1:
@@ -900,6 +911,7 @@ func handle(dir,dt):
 		return
 	var move_input = flick if flick in MOVE_NAMES else ""
 	for action in ["cross","wrap","hesitate","stepback","inout","scissor"]:
+		if vertical_solo and action=="wrap":continue
 		if Input.is_action_just_pressed(action):
 			move_input = action
 	if move_input!="":
@@ -966,6 +978,7 @@ func handle(dir,dt):
 		target = back_dir*7.6*sin(phase*PI)+dir*1.1
 	elif trick=="hesitate":
 		target = dir*(.45+burst*8.)
+		if vertical_solo:target=dir*(.22+9.3*sin(PI*smoothstep(.39,1.,phase)))
 	elif trick=="inout":
 		target = dir*(1.8+4.5*burst)+lateral*(2.3*sin(phase*TAU)-2.1*burst)
 	elif trick=="scissor":

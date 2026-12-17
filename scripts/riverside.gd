@@ -124,7 +124,7 @@ func build(world):
 	mat.shader = Shader.new()
 	mat.shader.code = """
 shader_type spatial;
-render_mode cull_disabled, specular_disabled;
+render_mode cull_disabled, unshaded;
 varying vec3 bank;
 void vertex(){bank=VERTEX;}
 float hash(vec2 p){
@@ -140,8 +140,14 @@ float rough(vec2 p){
 void fragment(){
 	vec2 uv=bank.xy+bank.z*vec2(.82,1.3);
 	float n=rough(uv*3.)*.44+rough(uv*14.)*.34+rough(uv*49.)*.22;
-	float shade=.48+.34*n+.16*smoothstep(.59,.65,n);
-	ALBEDO=pow(COLOR.rgb,vec3(1.24))*shade*mix(.67,1.,smoothstep(.0,.65,bank.y));
+	float facing=dot(normalize(NORMAL),normalize(vec3(-.4,.83,.32)));
+	float band=facing+.24*(n-.5);
+	float light=.40+.34*step(.02,band)+.34*step(.57,band);
+	vec3 base=COLOR.rgb;
+	vec3 shade=base*vec3(1.24,1.,.85)*light;
+	if (band<.02)shade=mix(shade,vec3(.085,.05,.08),.52);
+	if (band>.58 && n>.54)shade+=vec3(.105,.061,.014);
+	ALBEDO=mix(vec3(.062,.037,.06),shade,smoothstep(.06,.16,abs(NORMAL.z)));
 	ROUGHNESS=1.;
 }
 """
