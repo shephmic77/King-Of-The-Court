@@ -479,7 +479,11 @@ func reset():
 	reset_physics_interpolation()
 	display()
 
+const COURT_SPEED:=.85
+
 func _physics_process(dt):
+	var input_dt=dt
+	if vertical_solo:dt*=COURT_SPEED
 	if match_play!=null and not paused and Input.is_action_just_pressed("team_mode"):
 		match_play.enabled=not match_play.enabled
 		reset()
@@ -515,7 +519,7 @@ func _physics_process(dt):
 			display()
 			return
 		var free = state==State.DRIBBLE and not posting and dunk<0.
-		flick = controls.flick(dt,free and distance()<=stick_finish_range())
+		flick = controls.flick(input_dt,free and distance()<=stick_finish_range())
 		held_zone = Zone.OUT
 		if controls.pending!=Vector2.ZERO:
 			gesture_zone = finish_band() if free else Zone.OUT

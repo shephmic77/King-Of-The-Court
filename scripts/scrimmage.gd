@@ -104,12 +104,24 @@ func run_bot(i,goal,dt,speed,defend=false):
 	body.position=bounded(old+v*dt)
 	body.set_meta("speed",v)
 	var art=body.get_child(0)
-	var stride=fposmod(body.get_meta("stride")+v.length()*dt/2.9,1.)
+	art.position=Vector3.ZERO
+	var speed_now=v.length()
+	var stride=fposmod(body.get_meta("stride")+old.distance_to(body.position)/clampf(1.4+.34*speed_now,1.5,3.),1.)
 	body.set_meta("stride",stride)
-	if v.length()>.62:
-		var sector=posmod(roundi(atan2(v.x,v.z)*4./PI),8)
+	var running=speed_now>(.35 if body.get_meta("running",false) else .65)
+	body.set_meta("running",running)
+	if defend and speed_now<3.8:
+		shuffle(art,stride,i<2)
+	elif running:
+		var angle=atan2(v.x,v.z)
+		var sector=body.get_meta("heading",-1)
+		if sector<0 or absf(angle_difference(sector*PI/4.,angle))>.51:
+			sector=posmod(roundi(angle*4./PI),8)
+			body.set_meta("heading",sector)
 		var first=[145,139,133,127,121,163,157,151][sector]
-		art.pose_frame(first+int(stride*6.))
+		var passing=169+sector*2
+		var push=185+sector*4
+		art.sequence([push+1,first,first+1,first+2,passing,passing+1,first+5,first+4,first+3,push+2],stride)
 	else:
 		art.show_cel(0,3 if (i>=2)==(phase in [Phase.ATTACK,Phase.PASS]) else 0,1 if defend else 0,false)
 
@@ -179,7 +191,8 @@ func attack(g,dir,dt):
 		screen=-1
 		screen_time=1.6 if Input.is_action_just_pressed("set_screen") else 0.
 		source=g.illustrated_guard.leather.position
-		duration=.09+source.distance_to(bots[receiver].position)/19.
+		release_point=source
+		duration=.24+source.distance_to(bots[receiver].position)/19.
 		phase=Phase.PASS
 		timer=0.
 		g.feedback="Pass"
@@ -213,14 +226,42 @@ func attack(g,dir,dt):
 	else:contest=0.
 	return false
 
-func pass_step(g):
+var release_point=Vector3.ZERO
+
+func shuffle(art,stride,rear):
+	var base=283 if rear else 277
+	art.pose_frame(base+[0,1,2,3,4,5,4,3,2,1][int(fposmod(stride,1.)*10.)])
+
+func hand(g,body,art):
+	var cam=g.art.camera.global_basis
+	var palm=art.PALMS[art.cel]*art.pixel_size
+	return body.position+cam.x*palm.x+cam.y*palm.y+cam.z*.13
+
+func pass_step(g,dt):
 	var u=clampf(timer/duration,0.,1.)
-	var end=bots[receiver].position+Vector3.UP*1.05
-	g.ball.position=source.lerp(end,u)+Vector3.UP*.68*sin(PI*u)
-	g.illustrated_guard.position=Vector3.ZERO
-	g.illustrated_guard.show_cel(4,0,2,false)
-	bots[receiver].get_child(0).show_cel(4,3,2,false)
-	g.framing.track(g.art.camera,g.camera_home,g.player.position.lerp(bots[receiver].position,u),Vector3.ZERO,g.ball.position,true,1./60.)
+	var target=bots[receiver]
+	var catcher=target.get_child(0)
+	# Keep the weak side moving and close out toward the catch.
+	for i in 3:
+		var mark=g.player.position if i==0 else bots[i-1].position
+		var cushion=1.69-.4*u if i==receiver+1 else 1.69
+		run_bot(i+2,mark+(FLOOR-mark).normalized()*cushion,dt,3.7,true)
+	var other=1-receiver
+	run_bot(other,screen_goal if screen==other else HOME[other],dt,3.2)
+	space_players(g)
+	var passer=g.illustrated_guard
+	passer.position=Vector3.ZERO
+	var right=target.position.x>g.player.position.x
+	passer.sequence([265,266,267,268,269,270] if right else [105,108,118,117,118,119],u)
+	catcher.sequence([271,272,273,274,275,276],smoothstep(.65,1.,u))
+	var end=hand(g,target,catcher)
+	if u<.5:
+		g.ball.position=release_point.lerp(hand(g,g.player,passer),1.-exp(-40.*dt))
+		release_point=g.ball.position
+	else:
+		var flight=minf(1.,(u-.5)/.41)
+		g.ball.position=release_point.lerp(end,flight)+Vector3.UP*.46*sin(PI*flight)
+	g.framing.track(g.art.camera,g.camera_home,g.player.position.lerp(target.position,u),Vector3.ZERO,g.ball.position,true,dt)
 	if u>=1.:
 		exchange(g,receiver)
 		phase=Phase.ATTACK
@@ -275,8 +316,8 @@ func defend(g,dir,dt):
 		var top=handler.position+cam.x*palm.x+cam.y*(palm.y-.14)+cam.z*.13
 		g.ball.position=(handler.position+Vector3(-.76,.2,.4)).lerp(top,bounce)
 		if load>0.:
-			art.show_cel(2,0,1,false)
-			g.ball.position=g.ball.position.lerp(handler.position+cam.y*2.27+cam.z*.13,load)
+			art.sequence([108,118,117,113,114],load)
+			g.ball.position=g.ball.position.lerp(hand(g,handler,art),smoothstep(0.,.26,load))
 		if not swung and timer>1.18:
 			swung=true
 			source=g.ball.position
@@ -294,12 +335,15 @@ func defend(g,dir,dt):
 			g.feedback="Contested" if covered else "Open shot"
 	elif phase==Phase.SWING:
 		var u=minf(1.,timer/.38)
-		g.ball.position=source.lerp(bots[receiver].position+Vector3.UP,u)+Vector3.UP*.52*sin(PI*u)
+		var catcher=bots[receiver].get_child(0)
+		catcher.sequence([271,272,273,274,275,276],u)
+		g.ball.position=source.lerp(hand(g,bots[receiver],catcher),u)+Vector3.UP*.52*sin(PI*u)
 		if u>=1.:
 			carrier=receiver
 			phase=Phase.DEFEND
 			timer=0.
 	elif phase==Phase.SHOT:
+		if timer<.48:art.sequence([114,115,117,118,119,108],timer/.48)
 		var u=minf(1.,timer/.88)
 		g.ball.position=source.lerp(destination,u)+Vector3.UP*1.65*sin(PI*u)
 		if timer>.88:g.ball.position.y-=minf(2.8,(timer-.88)*6.)
@@ -310,10 +354,10 @@ func defend(g,dir,dt):
 			check_ball(g,false,"Red scores" if shot_good else "Stop  /  Blue ball")
 	g.animate_player(dt)
 	g.illustrated_guard.position=Vector3.ZERO
-	if g.velocity.length()<.5:g.illustrated_guard.show_cel(0,0 if gap.z<0 else 3,1,false)
+	if g.velocity.length()<3.8:shuffle(g.illustrated_guard,g.illustrated_guard.step,gap.z<0)
 	if reach>.36:g.illustrated_guard.show_cel(4,1 if gap.x>0 else 2,1,false)
 	if jump>0.:
-		g.illustrated_guard.show_cel(2,0,1,false)
+		g.illustrated_guard.sequence([108,118,117,113,114,115,117,118,119],1.-jump/.6)
 		g.illustrated_guard.position.y=.72*sin(PI*jump/.6)
 
 func step(g,dir,dt):
@@ -321,7 +365,7 @@ func step(g,dir,dt):
 	clock+=dt
 	match phase:
 		Phase.ATTACK:return attack(g,dir,dt)
-		Phase.PASS:pass_step(g)
+		Phase.PASS:pass_step(g,dt)
 		Phase.CHECK:
 			g.ball.position.y=maxf(.20,g.ball.position.y-dt*4.)
 			if g.dunk>=0.:

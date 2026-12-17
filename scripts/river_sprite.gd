@@ -15,7 +15,8 @@ const SHEETS=[
 	preload("res://assets/characters/ink_passage.png"),
 	preload("res://assets/characters/ink_push.png"),
 	preload("res://assets/characters/ink_brake.png"),
-	preload("res://assets/characters/ink_cut.png")]
+	preload("res://assets/characters/ink_cut.png"),
+	preload("res://assets/characters/ink_team.png")]
 const CELLS=[
 	Rect2(12,17,293,283),Rect2(362,34,241,267),Rect2(694,10,206,291),Rect2(1010,12,219,289),
 	Rect2(18,326,277,278),Rect2(369,348,230,261),Rect2(681,319,230,290),Rect2(1000,326,240,278),
@@ -221,7 +222,31 @@ const CELLS=[
 	Rect2(500,773,251,233),
 	Rect2(755,810,257,197),
 	Rect2(1020,834,240,175),
-	Rect2(1271,815,264,186)]
+	Rect2(1271,815,264,186),
+	Rect2(12,12,223,245),
+	Rect2(270,11,209,246),
+	Rect2(518,10,244,249),
+	Rect2(771,4,272,255),
+	Rect2(1034,6,259,254),
+	Rect2(1296,11,228,247),
+	Rect2(12,272,234,233),
+	Rect2(274,273,230,232),
+	Rect2(525,271,239,234),
+	Rect2(781,272,231,234),
+	Rect2(1036,273,232,232),
+	Rect2(1293,283,234,222),
+	Rect2(2,526,250,218),
+	Rect2(259,526,253,216),
+	Rect2(503,526,265,218),
+	Rect2(764,529,259,213),
+	Rect2(1018,530,263,211),
+	Rect2(1283,530,250,213),
+	Rect2(3,776,255,233),
+	Rect2(265,777,247,231),
+	Rect2(499,775,271,232),
+	Rect2(760,776,261,231),
+	Rect2(1024,776,261,230),
+	Rect2(1290,779,242,228)]
 const VIEWS=[3,3,2,1,0,1,2,3]
 var sector=-1
 var step=0.
@@ -264,6 +289,7 @@ func show_cel(sheet,row,column,mirror):
 
 const HEIGHTS=[1.93,1.8,1.56,1.88,1.93,1.93,1.8,1.56,1.88,1.93,1.9,1.82,1.62,1.86,1.74,1.89,1.74,1.88,1.83,1.96,2.01,2.13,2.34,2.35,1.99,1.92,1.81,1.88,1.82,1.94,2.01,2.19,2.26,2.33,2.37,2.31,2.27,2.05,1.85,1.79,1.8]
 func atlas_index(id):
+	if id>=265:return 13
 	if id>=241:return 12
 	if id>=217:return 11
 	if id>=185:return 10
@@ -280,7 +306,9 @@ func pose_frame(id):
 	var rect=CELLS[id]
 	region_rect=rect
 	offset=Vector2(-rect.size.x*.5,-2)
-	if id>=217:
+	if id>=265:
+		pixel_size=.00785
+	elif id>=217:
 		pixel_size=.00794 if id<241 else .00835
 	elif id>=185:
 		pixel_size=1.84/(rect.size.y-4.)
@@ -416,13 +444,15 @@ func sync(g,dt):
 		if finish_side<0.:sequence([102,103,104],g.age/.27)
 		else:sequence([114,115,116,117,118],g.age/.32)
 	elif g.state==g.State.GATHER:
-		if g.charge<.21:show_cel(4,angle,2,false)
+		if g.charge<.07:show_cel(4,angle,0,false)
+		elif g.charge<.14:show_cel(4,angle,1,false)
+		elif g.charge<.21:show_cel(4,angle,2,false)
 		elif h<1.49 and p.y<.21:show_cel(2,row,0,mirror)
 		else:show_cel(2,row,1,mirror)
 	elif g.launched and p.y>.04:show_cel(2,row,2 if g.finish.kind!="" else 1,mirror)
 	elif following_layup and g.landing_time>.04:
 		sequence([119,120,108],1.-g.landing_time/.23)
-	elif g.fake>0.:show_cel(4,angle,0,false)
+	elif g.fake>0.:show_cel(4,angle,[1,2,2,1,0][clampi(int((.24-g.fake)*21.),0,4)],false)
 	elif g.trick in ["cross","double","scissor","inout","stepback","hesitate","stutter"]:
 		handle_pose(g)
 	elif exiting_move and turn_age<.10 and moving and g.state==g.State.DRIBBLE and not g.posting:
@@ -670,7 +700,31 @@ const PALMS=[
 	Vector2(88.5,142),
 	Vector2(89.5,45),
 	Vector2(77,23),
-	Vector2(94,99)]
+	Vector2(94,99),
+	Vector2(12.5,53),
+	Vector2(83.5,151),
+	Vector2(93,167),
+	Vector2(101,199),
+	Vector2(96.5,179),
+	Vector2(90,78),
+	Vector2(0,83),
+	Vector2(1,130),
+	Vector2(1.5,153),
+	Vector2(-1.5,110),
+	Vector2(-3,101),
+	Vector2(-15,62),
+	Vector2(-95,99),
+	Vector2(-92.5,111),
+	Vector2(-86.5,115),
+	Vector2(-90.5,116),
+	Vector2(-92.5,97),
+	Vector2(-92,89),
+	Vector2(-96.5,107),
+	Vector2(-89.5,117),
+	Vector2(-80.5,118),
+	Vector2(-87.5,127),
+	Vector2(-91.5,114),
+	Vector2(-86,104)]
 var leather:MeshInstance3D
 var release_offset=Vector3.ZERO
 var contact=Vector3.ZERO

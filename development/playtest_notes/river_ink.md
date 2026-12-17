@@ -1,3 +1,9 @@
+## 2026-12-17 · Court pace and team animation
+
+Solo and 3v3 run at 85% speed. Stick recognition stays on real time. The new ink_team sheet adds 24 pass, catch and shuffle drawings. Bots use ten running poses per cycle and track stride by distance. Jump shots and pump fakes have staged gathers.
+
+Godot 4.7.2 passed the rendered scrimmage, eight-direction movement and 56 controller checks. The pace drill reported 58 poses and zero ball jumps. The scrimmage checks real elapsed time at 60 Hz. The pose regression samples fixed simulation intervals. Check left passes and crowded catches manually during playtesting.
+
 ## 3v3 chimp scrimmage
 
 Play.cmd opens a continuous half-court scrimmage. Gold marks your current player, blue marks your two teammates and red marks the three opponents. Pass to take control of a teammate. Aim with the left stick or WASD. Each basket counts one point. R or View resets the score. T or a right-stick click toggles solo practice.

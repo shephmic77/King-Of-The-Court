@@ -30,6 +30,7 @@ func _initialize():
 		m.enabled=true
 		m.reset(g,false)
 	advance(45)
+	check(absf(g.clock-45.*.85/60.)<.001,"85 percent court speed")
 	await capture("attack")
 	for body in m.bots:
 		check(body.visible and body.get_child(0).texture!=null,"visible chimp")
@@ -53,14 +54,14 @@ func _initialize():
 	await capture("defense")
 	await tap("team_pass")
 	advance(35)
-	advance(270)
+	advance(370)
 	check(m.phase==m.Phase.ATTACK and m.score.y==1,"return possession")
 	m.reset(g,true)
 	g.player.position=m.bots[2].position+Vector3.FORWARD*1.29
 	g.ball.position.y=.6
 	await tap("shoot")
 	check(m.phase==m.Phase.CHECK and not m.next_red,"steal")
-	advance(46)
+	advance(52)
 	check(m.phase==m.Phase.ATTACK,"steal recovery")
 	await tap("team_mode")
 	check(not m.enabled and not m.bots[0].visible,"solo")

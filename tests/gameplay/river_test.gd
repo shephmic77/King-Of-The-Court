@@ -9,7 +9,7 @@ func _initialize():
 			if event is InputEventJoypadMotion or event is InputEventJoypadButton:InputMap.action_erase_event(action,event)
 		Input.action_release(action)
 	var fail=0
-	for id in 265:
+	for id in 289:
 		var atlas=g.illustrated_guard.SHEETS[g.illustrated_guard.atlas_index(id)]
 		if not Rect2(Vector2.ZERO,atlas.get_size()).encloses(g.illustrated_guard.CELLS[id]):fail+=1
 	var render=DisplayServer.get_name()!="headless"
@@ -31,7 +31,7 @@ func _initialize():
 		var last_id=-1
 		var last_root=Vector3.ZERO
 		for j in 35:
-			g._physics_process(1./60.)
+			g._physics_process(1./(60.*g.COURT_SPEED))
 			var actor=g.illustrated_guard
 			if j>=12 and actor.sector==i:
 				if actor.cel>=185 and actor.cel%2==0 and last_id==actor.cel:
@@ -74,7 +74,7 @@ func _initialize():
 			for key in keys:Input.action_release(key)
 			for j in 4:
 				if direction==2*j or direction==(2*j+1)%8 or direction==(2*j+7)%8:Input.action_press(keys[j])
-		g._physics_process(1./60.)
+		g._physics_process(1./(60.*g.COURT_SPEED))
 		var relative=guard_run.leather.position-g.player.position
 		if absf(relative.x)>1.27 or absf(relative.z)>1.4:fail+=1
 		if tick>3:peak=maxf(peak,absf(relative.x-previous.x))
@@ -109,7 +109,7 @@ func _initialize():
 		var highs=0
 		var lows=0
 		for j in 90:
-			g._physics_process(1./60.)
+			g._physics_process(1./(60.*g.COURT_SPEED))
 			var guard=g.illustrated_guard
 			if g.ball.position.y>.85:
 				highs+=1
@@ -123,16 +123,16 @@ func _initialize():
 		g.player.position.z=-3.3
 		g.controls.armed=true
 		Input.action_press("flick_down")
-		for j in count:g._physics_process(1./60.)
+		for j in count:g._physics_process(1./(60.*g.COURT_SPEED))
 		if g.trick!="stepback" or g.dunk>=0. or g.state!=g.State.DRIBBLE:
 			print("step ",count,g.trick)
 			fail+=1
 		Input.action_release("flick_down")
-		g._physics_process(1./60.)
+		g._physics_process(1./(60.*g.COURT_SPEED))
 	for key in keys:
 		g.reset()
 		Input.action_press(key)
-		for j in 160:g._physics_process(1./60.)
+		for j in 160:g._physics_process(1./(60.*g.COURT_SPEED))
 		Input.action_release(key)
 		var pos=g.player.position
 		if absf(pos.x)>8.87 or pos.z>7.52 or pos.z< -5.09:
@@ -142,7 +142,7 @@ func _initialize():
 	Input.action_press("shoot")
 	var held=0
 	for j in 34:
-		g._physics_process(1./60.)
+		g._physics_process(1./(60.*g.COURT_SPEED))
 		if g.state==g.State.GATHER and g.charge>.12:
 			held+=1
 			if g.illustrated_guard.contact.distance_to(g.illustrated_guard.leather.position)>.20:fail+=1
@@ -152,7 +152,7 @@ func _initialize():
 			root.get_texture().get_image().get_region(Rect2i(int(pt.x)-180,int(pt.y)-190,360,360)).save_png("res://development/screenshots/beat_shot.png")
 	var before=g.illustrated_guard.leather.position
 	Input.action_release("shoot")
-	g._physics_process(1./60.)
+	g._physics_process(1./(60.*g.COURT_SPEED))
 	if held==0 or g.state!=g.State.FLIGHT or before.distance_to(g.illustrated_guard.leather.position)>.25:
 		print("Shot handoff ",held," ",g.state," ",before.distance_to(g.illustrated_guard.leather.position))
 		fail+=1
@@ -170,7 +170,7 @@ func _initialize():
 			g.start_layup(move,true)
 		else:g.begin(move)
 		for j in 110:
-			g._physics_process(1./60.)
+			g._physics_process(1./(60.*g.COURT_SPEED))
 			var t=g.dunk-g.approach_time
 			if move=="Dunk" and t>=.52 and t<=.6:
 				grabs+=1
@@ -179,22 +179,22 @@ func _initialize():
 				await RenderingServer.frame_post_draw
 				var pt=g.art.camera.unproject_position(g.player.position+Vector3.UP*1.15)
 				root.get_texture().get_image().get_region(Rect2i(int(pt.x)-180,int(pt.y)-190,360,360)).save_png("res://development/screenshots/beat_"+move+("" if (j==11 or grabs==1) else str(j))+".png")
-			if not g.ball.position.is_finite() or g.illustrated_guard.cel not in range(265):fail+=1
+			if not g.ball.position.is_finite() or g.illustrated_guard.cel not in range(289):fail+=1
 	var links=0
 	for hand in [-1.,1.]:
 		for move in ["stepback","Eurostep","Scoop","Dunk"]:
 			g.reset()
 			g.hand=hand
 			g.player.position.z=-3.32 if move=="Dunk" else -1.25
-			for j in 5:g._physics_process(1./60.)
+			for j in 5:g._physics_process(1./(60.*g.COURT_SPEED))
 			g.begin("cross")
-			for j in 17:g._physics_process(1./60.)
+			for j in 17:g._physics_process(1./(60.*g.COURT_SPEED))
 			if move=="stepback":g.begin(move)
 			elif move=="Dunk":g.start_dunk()
 			else:g.start_layup(move,true)
 			var poses={}
 			for j in 54:
-				g._physics_process(1./60.)
+				g._physics_process(1./(60.*g.COURT_SPEED))
 				var actor=g.illustrated_guard
 				poses[actor.cel]=true
 				var ball=actor.leather.position
