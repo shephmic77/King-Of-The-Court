@@ -1,5 +1,6 @@
 shader_type spatial;
 render_mode unshaded;
+uniform bool clear_arc = false;
 uniform float dunk_radius = 1.5;
 uniform vec3 left_shoe = vec3(0.,10.,0.);
 uniform vec3 right_shoe = vec3(0.,10.,0.);
@@ -87,6 +88,11 @@ void fragment(){
 	color*=1.-.25*smoothstep(.0,1.3,bound);
 	float contact=max(contact_shadow(left_shoe,court),contact_shadow(right_shoe,court));
 	color*=1.-.46*contact;
+	if(clear_arc && bound<0.){
+		float glow=1.-smoothstep(.04,.38,abs(radius-7.85));
+		color=mix(color,vec3(.12,.95,1.),glow*(.74+.25*sin(TIME*7.)));
+		color+=vec3(.55,.95,1.)*(1.-smoothstep(.05,.095,abs(radius-7.85)));
+	}
 	ALBEDO=color;
 	ROUGHNESS=1.;
 }

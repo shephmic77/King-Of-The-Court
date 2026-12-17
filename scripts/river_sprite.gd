@@ -734,7 +734,7 @@ func align_ball(g):
 	var cam=g.art.camera.global_basis
 	var p=g.player.position
 	var original=g.ball.position
-	var palm=cam.x*PALMS[cel].x*pixel_size+cam.y*PALMS[cel].y*pixel_size
+	var palm=(cam.x*PALMS[cel].x+cam.y*PALMS[cel].y)*pixel_size*scale.x
 	var t=g.dunk-g.approach_time
 	global_position=p+Vector3.UP*hop+plant_shift
 	# Hold a planted whole drawing until the next stride, without delaying controls.
@@ -756,7 +756,7 @@ func align_ball(g):
 		# Bring a wrong-side catch through two hands before the final plant.
 		if elapsed<.05:pose_frame(98 if pickup_origin.x>0. else 95)
 		else:show_cel(4,0,2,false)
-		contact=global_position+(cam.x*PALMS[cel].x+cam.y*PALMS[cel].y)*pixel_size
+		contact=global_position+(cam.x*PALMS[cel].x+cam.y*PALMS[cel].y)*pixel_size*scale.x
 	if was_gather and g.state==g.State.FLIGHT:release_offset=leather.position-original
 	was_gather=g.state==g.State.GATHER
 	if g.dunk>=0.:
@@ -772,13 +772,13 @@ func align_ball(g):
 		if cel>=121 and cel<217:
 			strength=smoothstep(.27,.77,original.y)
 			if cel>=185:strength=0.
-		if cel==64 and g.hand<0.:contact=global_position+(cam.x*104.+cam.y*170.)*pixel_size
+		if cel==64 and g.hand<0.:contact=global_position+(cam.x*104.+cam.y*170.)*pixel_size*scale.x
 		if g.trick=="cross":
 			strength*=1.-smoothstep(.2,.42,g.phase)*(1.-smoothstep(.58,.80,g.phase))
 		if cel in [90,91,92,93,94] and original.x>p.x:
 			# The braking stride is asymmetric, especially the trailing wrist.
 			var right=[Vector2(75,94),Vector2(82,94),Vector2(99,66),Vector2(89,108),Vector2(91,83)][cel-90]
-			contact=global_position+(cam.x*right.x+cam.y*right.y)*pixel_size
+			contact=global_position+(cam.x*right.x+cam.y*right.y)*pixel_size*scale.x
 		# Bounce on the visible side of the planted feet, including on a camera-away drive.
 		var bounce=original
 		bounce.z=maxf(bounce.z,p.z+.34)

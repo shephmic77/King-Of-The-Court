@@ -1,3 +1,11 @@
+## Arcade half court · 2026-12-17
+
+First to 11 with ones and twos. New possession gets 14 seconds. Offensive rebounds after rim contact reset to 10. Only a defensive rebound after rim contact requires clearing the glowing cyan arc. Airballs and steals can go straight back up. No three seconds, fouls, goaltending or out-of-bounds turnovers. Players are pushed in and loose balls bounce back. Late swats require a narrow window near peak jump.
+
+Blue teammates switch onto open shooters. Reach on a low exposed dribble. A failed swipe costs mobility and balance for 0.71 simulation seconds. Direction changes punish overcommitment. Weight, post stance and screens affect contact. Heat and cold affect shooting and sprint fatigue affects pace. Stats stay with the individual on switches. SP shows energy.
+
+Rendered scrimmage_test and half_rules cover an open shot, a teammate contest, rim clears, late blocks, steal recovery and soft boundaries. Headless check, input, river_test, pace_drill and context_pad passed. Bot balance and timing still need human controller playtesting.
+
 ## 2026-12-17 · Half-court rules and harder defense
 
 First to 11. Inside the arc counts one and outside counts two. The 12-second clock runs in real time. A defensive board or steal requires clearing past the white arc before shooting. Offensive rebounds stay live. Three seconds applies to the ball handler in the key. The game calls boundary violations, high reach-ins and late defensive goaltending. There are no free throws, team foul bonuses, travel or double-dribble calls yet.

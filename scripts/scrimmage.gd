@@ -41,6 +41,7 @@ func setup(g):
 		g.add_child(body)
 		var art=preload("res://scripts/river_sprite.gd").new()
 		body.add_child(art)
+		art.scale=Vector3.ONE*sqrt(mass[i])
 		art.modulate=Color("bdeaff") if i<2 else Color("ffacaa")
 		var ring=MeshInstance3D.new()
 		ring.mesh=TorusMesh.new()
@@ -67,7 +68,8 @@ func reset(g,red):
 	remaining=LIMIT
 	keep_clock=false
 	clear_needed=false
-	paint_time=0.
+	rim_hit=false
+	contest_jump=[0.,0.]
 	pick_delay=0.
 	steal_windup=0.
 	swipe_cooldown=1.
@@ -94,6 +96,7 @@ func reset(g,red):
 		if red and i!=2:body.position.z+=-1.55 if i<2 else 1.55
 		body.get_child(0).show_cel(0,0 if (i<2)!=red else 3,1,false)
 		body.reset_physics_interpolation()
+	g.illustrated_guard.scale=Vector3.ONE*(sqrt(mass[5]) if enabled else 1.)
 	if not enabled:return
 	if red:
 		bots[2].position=Vector3(0,0,3.45)
@@ -110,8 +113,10 @@ func bounded(v):
 
 func run_bot(i,goal,dt,speed,defend=false):
 	var body=bots[i]
+	speed*=pace(i)
 	var old=body.position
 	var v=body.get_meta("speed").move_toward(((bounded(goal)-old)*4.).limit_length(speed),dt*21.)
+	v=edge_push(old,v,dt)
 	body.position=bounded(old+v*dt)
 	body.set_meta("speed",v)
 	var art=body.get_child(0)
@@ -143,7 +148,20 @@ func space_players(g):
 			var delta=(node.position-other.position).slide(Vector3.UP)
 			if delta.length()<1.27:
 				if delta.length()<.001:delta=Vector3.RIGHT if i%2 else Vector3.LEFT
-				node.position=bounded(other.position+delta.normalized()*1.27)
+				var j=5 if other==g.player else bots.find(other)
+				var force_a=mass[i]*(.32 if stagger[i]>0. else 1.)
+				if j==5 and stagger[i]>0.:force_a*=.15
+				var force_b=mass[j]*(.32 if stagger[j]>0. else 1.)
+				if i==screen and pick_ready:force_a*=2.
+				if j==5 and (g.posting or Input.is_action_pressed("set_screen")):force_b*=1.65
+				var penetration=(1.27-delta.length())*delta.normalized()
+				var share=force_b/(force_a+force_b)
+				if j==5 and (g.state==g.State.GATHER or g.dunk>=0. or g.launched or phase==Phase.PASS):share=1.
+				node.position=bounded(node.position+penetration*share)
+				if share<1.:
+					var shifted=bounded(other.position-penetration*(1.-share))
+					shifted.y=other.position.y
+					other.position=shifted
 
 func choose(g,dir):
 	var best=-INF
@@ -157,7 +175,13 @@ func choose(g,dir):
 	return pick
 
 func exchange(g,i):
+	for stats in [heat,energy,balance,stagger,mass]:
+		var old_stat=stats[i]
+		stats[i]=stats[5]
+		stats[5]=old_stat
 	var mate=bots[i]
+	mate.get_child(0).scale=Vector3.ONE*sqrt(mass[i])
+	g.illustrated_guard.scale=Vector3.ONE*sqrt(mass[5])
 	var old=g.player.position
 	g.player.position=mate.position
 	mate.position=bounded(old)
@@ -185,9 +209,15 @@ func attack(g,dir,dt):
 		points(g,false)
 		return true
 	if g.state>=g.State.FLIGHT and g.dunk<0.:
-		if block_time>.12 and block_id>=2 and g.age<.16 and bots[block_id].position.distance_to(g.player.position.slide(Vector3.UP))<1.68 and g.ball.position.y<3.15:
+		if block_time>.205 and block_time<.31 and block_id>=2 and g.age<.075 and coverage(g.player.position.slide(Vector3.UP),bots[block_id].position)>.91 and g.ball.position.y<2.96 and g.ball.position.slide(Vector3.UP).distance_to(bots[block_id].position)<1.14:
 			loose(g,false,Vector3(2.,2.,3.),"Blocked!",true)
 			return true
+		if not rim_hit and g.motion.y<0. and g.ball.position.y>=3. and g.ball.position.y<3.22:
+			for i in range(2,5):
+				if bots[i].position.distance_to(g.ball.position.slide(Vector3.UP))<.65 and block_id==i and block_time>.235 and block_time<.315:
+					loose(g,false,Vector3(2.,2.,3.),"Late swat!",true)
+					boost(i,.24)
+					return true
 		if g.age>.18 and g.motion.y<0. and g.ball.position.y<2.79:
 			if g.board_jump>=0.:
 				jump=clampf(.68-g.board_jump,0.,.6)
@@ -220,14 +250,18 @@ func attack(g,dir,dt):
 	var pressure_gap=bots[2].position.distance_to(g.player.position)
 	if free and pressure_gap<1.56 and swipe_cooldown<=0. and pick_delay<=0. and not g.posting:
 		steal_windup=.36
-		swipe_cooldown=2.7
+		swipe_cooldown=3.9
 		g.feedback="Reach!  /  Protect ball"
 	if steal_windup>0.:
 		steal_windup=maxf(0.,steal_windup-dt)
-		if steal_windup==0. and free and pressure_gap<1.55 and g.trick=="" and not g.posting and g.ball.position.y<1.1 and g.velocity.length()<2.:
-			red_shot=false
-			possession(g,true,2,"Stripped")
-			return true
+		if steal_windup==0. and free:
+			if not exposed(bots[2].position,g.ball.position) or g.trick!="" or g.posting or g.velocity.length()>1.55:
+				missed_reach(2)
+				g.feedback="Drive!"
+			else:
+				red_shot=false
+				possession(g,true,2,"Stripped")
+				return true
 	block_time=maxf(0.,block_time-dt)
 	pick_delay=maxf(0.,pick_delay-dt)
 	screen_time-=dt
@@ -267,13 +301,12 @@ func attack(g,dir,dt):
 	space_players(g)
 	if free and g.trick=="" and pick_delay<=0.:
 		var toward=g.player.position.direction_to(bots[2].position)
-		if pressure_gap<1.42 and g.velocity.dot(toward)>0.:
+		if stagger[2]<=0. and pressure_gap<1.42 and g.velocity.dot(toward)>0.:
 			g.velocity-=toward*g.velocity.dot(toward)*(.32 if g.posting else .68)
 	if g.state==g.State.GATHER:
 		contest=0.
 		for i in range(2,5):
-			var gap=bots[i].position-g.player.position
-			var pressure=(1.-smoothstep(1.1,2.35,gap.length()))*maxf(0.,gap.normalized().dot((FLOOR-g.player.position).normalized()))
+			var pressure=coverage(g.player.position.slide(Vector3.UP),bots[i].position)*(.15 if stagger[i]>0. else 1.)
 			contest=maxf(contest,pressure)
 			if pressure>.68 and block_time<=0. and g.charge>.38 and g.charge<.43 and pick_delay<=0.:
 				block_id=i
@@ -289,7 +322,7 @@ func shuffle(art,stride,rear):
 
 func hand(g,body,art):
 	var cam=g.art.camera.global_basis
-	var palm=art.PALMS[art.cel]*art.pixel_size
+	var palm=art.PALMS[art.cel]*art.pixel_size*art.scale.x
 	return body.position+cam.x*palm.x+cam.y*palm.y+cam.z*.13
 
 func pass_step(g,dt):
@@ -318,7 +351,7 @@ func pass_step(g,dt):
 		g.ball.position=release_point.lerp(end,flight)+Vector3.UP*.46*sin(PI*flight)
 	if u>.55 and u<.86:
 		for i in range(2,5):
-			if bots[i].position.distance_to(g.ball.position.slide(Vector3.UP))<.64 and g.ball.position.y<2.12:
+			if bots[i].position.distance_to(g.ball.position.slide(Vector3.UP))<.43 and g.ball.position.y<1.86 and stagger[i]<=0.:
 				red_shot=false
 				possession(g,true,i,"Intercepted")
 				return
@@ -354,14 +387,14 @@ func defend(g,dir,dt):
 	jump=maxf(0.,jump-dt)
 	if Input.is_action_just_pressed("jump_play") and jump<=0.:jump=.6
 	if phase in [Phase.SWING,Phase.DEFEND] and Input.is_action_just_pressed("shoot") and reach<=0.:
-		reach=.61
-		if phase==Phase.DEFEND and gap.length()<(1.66 if low else 1.36) and g.ball.position.y<1.14:
+		reach=.94
+		if phase==Phase.DEFEND and gap.length()<1.52 and exposed(g.player.position,g.ball.position) and jump<=0. and stagger[5]<=0.:
 			red_shot=true
 			possession(g,false,-1,"Steal")
 			return
-		if phase==Phase.DEFEND and gap.length()<1.6 and g.ball.position.y>1.45:
-			check_ball(g,true,"Reach-in foul / Red ball")
-			return
+		if phase==Phase.DEFEND:
+			missed_reach(5)
+			g.velocity=Vector3.ZERO
 		g.feedback="Reach missed"
 	if clear_needed:
 		timer=0.
@@ -382,13 +415,13 @@ func defend(g,dir,dt):
 		elif i==2 and swung and timer<1.1:
 			goal=handler.position.lerp(FLOOR,.32)
 		if phase!=Phase.DEFEND:goal=bots[i].position
-		if i==carrier and phase==Phase.DEFEND and gap.length()<1.44 and low and not clear_needed:
+		if i==carrier and phase==Phase.DEFEND and stagger[5]>0. and not clear_needed:
+			goal=FLOOR+Vector3(lane*1.85,0,1.)
+		elif i==carrier and phase==Phase.DEFEND and gap.length()<1.44 and low and not clear_needed:
 			goal=handler.position+Vector3(lane*2.,0,0.)
 		run_bot(i,goal,dt,4.8 if i==carrier else 4.1)
-	for i in 2:
-		var mark=bots[i+3].position
-		if carrier==i+3 and gap.length()<2.:mark=bots[2].position
-		run_bot(i,mark+(FLOOR-mark).normalized()*1.45,dt,3.6,true)
+	guard_red(g,dt)
+	if phase==Phase.ATTACK:return
 	space_players(g)
 	var art=handler.get_child(0)
 	if phase==Phase.DEFEND:
@@ -396,7 +429,7 @@ func defend(g,dir,dt):
 		var cycle=fposmod(clock*2.1,1.)
 		var bounce=4.*cycle*(1.-cycle)
 		art.sequence([87,86,88,80,84,88,86,87],cycle)
-		var palm=art.PALMS[art.cel]*art.pixel_size
+		var palm=art.PALMS[art.cel]*art.pixel_size*art.scale.x
 		var cam=g.art.camera.global_basis
 		var top=handler.position+cam.x*palm.x+cam.y*(palm.y-.14)+cam.z*.13
 		g.ball.position=(handler.position+Vector3(-.76,.2,.4)).lerp(top,bounce)
@@ -413,27 +446,43 @@ func defend(g,dir,dt):
 			timer=0.
 		elif timer>=shoots_at:
 			value=2 if outside(handler.position) else 1
-			var front=gap.normalized().dot((handler.position-FLOOR).normalized())>.25
-			if front and gap.length()<2.05 and jump>.1 and jump<.49:
+			gap=handler.position-g.player.position
+			if coverage(handler.position,g.player.position)>.87 and jump>.245 and jump<.355 and stagger[5]<=0.:
 				loose(g,true,Vector3(-lane*3.,1.7,3.),"Swat!",true)
 				return
-			var close=handler.position.distance_to(g.player.position)<2.05
-			var covered=close and front and (low or jump>.08 or gap.length()<1.42)
+			var pressure=coverage(handler.position,g.player.position)*(.15 if stagger[5]>0. else (1. if low or jump>.08 else .65))
+			for i in 2:
+				var covered_by=coverage(handler.position,bots[i].position)*(.15 if stagger[i]>0. else 1.)
+				pressure=maxf(pressure,covered_by)
+				if covered_by>.94 and contest_jump[i]>.23 and contest_jump[i]<.315 and bots[i].position.distance_to(handler.position)<1.35 and stagger[i]<=0.:
+					loose(g,true,Vector3(-lane*3.,1.7,3.),"Team block!",true)
+					boost(i,.25)
+					return
 			source=g.ball.position
-			shot_good=not covered and (openness(g,carrier)>1.36 or handler.position.distance_to(FLOOR)<2.2)
-			destination=g.RIM if shot_good else g.RIM+Vector3(.58,0,0)
+			var range_cost=handler.position.distance_to(FLOOR)*.048
+			var motion_cost=handler.get_meta("speed").length()*.057
+			var timing=absf(timer-shoots_at)+.08*absf(sin(clock*3.))
+			var quality=1.18-range_cost-motion_cost-timing-pressure*.94+heat[carrier]*.13
+			shot_good=quality>.54
+			destination=g.RIM if shot_good else g.RIM+Vector3(.39 if quality>.05 else .92,0,0)
 			phase=Phase.SHOT
 			timer=0.
-			g.feedback="Contested" if covered else "Open shot"
+			g.feedback="Contested" if pressure>.34 else "Open shot"
 	elif phase==Phase.SWING:
 		var u=minf(1.,timer/.38)
 		var catcher=bots[receiver].get_child(0)
 		catcher.sequence([271,272,273,274,275,276],u)
 		g.ball.position=source.lerp(hand(g,bots[receiver],catcher),u)+Vector3.UP*.52*sin(PI*u)
-		if u>.15 and u<.91 and g.ball.position.slide(Vector3.UP).distance_to(g.player.position)<.98 and (low or reach>.18 or jump>0.):
+		if u>.15 and u<.91 and g.ball.position.slide(Vector3.UP).distance_to(g.player.position)<.57 and (reach>.7 or jump>.24 and jump<.36) and g.ball.position.y<2.3:
 			red_shot=true
 			possession(g,false,-1,"Intercepted")
 			return
+		if u>.16 and u<.85:
+			for i in 2:
+				if bots[i].position.distance_to(g.ball.position.slide(Vector3.UP))<.43 and g.ball.position.y<1.86 and stagger[i]<=0.:
+					red_shot=true
+					possession(g,false,i,"Lane steal")
+					return
 		if u>=1.:
 			carrier=receiver
 			phase=Phase.DEFEND
@@ -443,17 +492,18 @@ func defend(g,dir,dt):
 		var u=minf(1.,timer/.88)
 		g.ball.position=source.lerp(destination,u)+Vector3.UP*1.65*sin(PI*u)
 		var to_ball=g.ball.position-g.player.position
-		if jump>.08 and jump<.49 and to_ball.slide(Vector3.UP).length()<1.05 and to_ball.y<3.29:
+		if jump>.245 and jump<.355 and to_ball.slide(Vector3.UP).length()<.69 and to_ball.y<3.23 and stagger[5]<=0.:
 			if u<.44:
 				loose(g,true,Vector3(2.,2.,3.),"Swat!",true)
 				return
-			if u>.55 and timer<=.88 and g.ball.position.y>=g.RIM.y:
-				points(g,true)
-				if phase!=Phase.FINAL:g.feedback="Goaltending / Red +"+str(value)
+			if jump>.26 and jump<.34 and u>.8 and timer<=.88 and to_ball.slide(Vector3.UP).length()<.76:
+				loose(g,true,Vector3(-lane*3.,2.,3.),"Late swat!",true)
+				boost(5,.24)
 				return
 		if timer>.88:g.ball.position.y-=minf(2.8,(timer-.88)*6.)
 		if timer>.88 and not shot_good:
-			loose(g,true,Vector3(lane*2.7,3.2,3.6),"Rebound!")
+			rim_hit=destination.distance_to(g.RIM)<.6
+			loose(g,true,Vector3(lane*2.7,3.2 if rim_hit else -3.,3.6),"Rebound!")
 			return
 		if timer>1.16:
 			g.art.net_time=0.
@@ -461,7 +511,7 @@ func defend(g,dir,dt):
 	g.animate_player(dt)
 	g.illustrated_guard.position=Vector3.ZERO
 	if g.velocity.length()<3.8:shuffle(g.illustrated_guard,g.illustrated_guard.step,gap.z<0)
-	if reach>.36:g.illustrated_guard.show_cel(4,1 if gap.x>0 else 2,1,false)
+	if reach>.69:g.illustrated_guard.show_cel(4,1 if gap.x>0 else 2,1,false)
 	if jump>0.:
 		g.illustrated_guard.sequence([108,118,117,113,114,115,117,118,119],1.-jump/.6)
 		g.illustrated_guard.position.y=.72*sin(PI*jump/.6)
@@ -469,6 +519,7 @@ func defend(g,dir,dt):
 func step(g,dir,dt):
 	timer+=dt
 	clock+=dt
+	if phase not in [Phase.CHECK,Phase.FINAL]:condition(g,dt)
 	if rules(g,dt/g.COURT_SPEED):return true
 	match phase:
 		Phase.FINAL:return true
@@ -493,7 +544,10 @@ func step(g,dir,dt):
 
 func display(g):
 	g.hud.match_score=score if enabled else Vector2i(-1,-1)
+	g.art.paint.set_shader_parameter("clear_arc",enabled and clear_needed)
 	if not enabled:return
+	g.hud.form=heat[5]
+	g.hud.energy=energy[5]
 	var red=phase in [Phase.DEFEND,Phase.SWING,Phase.SHOT]
 	g.hud.match_status=("GAME OVER" if phase==Phase.FINAL else ("REBOUND" if phase==Phase.BOARD else ("CLEAR" if clear_needed else ("RED" if red else "BLUE"))+"   /   "+str(ceili(remaining))+"s"))
 	g.hud.red_ball=red or (phase==Phase.CHECK and not next_red)
@@ -516,7 +570,8 @@ func display(g):
 
 # One basket, first to 11. Both teams use the painted arc in asphalt.gdshader.
 const ARC=7.85
-const LIMIT=12.
+const LIMIT=14.
+var rim_hit=false
 var remaining=LIMIT
 var clear_needed=false
 var value=1
@@ -526,7 +581,6 @@ var steal_windup=0.
 var swipe_cooldown=0.
 var pick_delay=0.
 var pick_ready=false
-var paint_time=0.
 var block_id=-1
 var block_time=0.
 var shoots_at=2.18
@@ -536,6 +590,7 @@ func outside(p):
 	return p.slide(Vector3.UP).distance_to(FLOOR)>ARC+.042
 
 func points(g,red):
+	boost(carrier if red else 5,.34)
 	if red:score.y+=value
 	else:score.x+=value
 	var team="Red" if red else "Blue"
@@ -565,24 +620,27 @@ func possession(g,red,id,message):
 		g.recovery_duration=.18
 	g.ball.position=catch_pos
 	phase=Phase.DEFEND if red else Phase.ATTACK
-	if changed or not keep_clock:remaining=LIMIT
+	if changed:remaining=LIMIT
+	elif rim_hit:remaining=10.
 	keep_clock=false
 	timer=0.
 	swung=false
 	jump=0.
 	reach=0.
 	block_time=0.
-	paint_time=0.
 	screen=-1
 	pick_delay=0.
 	contest=0.
-	clear_needed=changed and not outside(bots[id].position if red else g.player.position)
+	clear_needed=changed and rim_hit and not outside(bots[id].position if red else g.player.position)
+	rim_hit=false
+	boost(id if id>=0 else 5,.18)
 	g.feedback=message+(" / Clear" if clear_needed else "")
 	g.animate_player(0.)
 	g.player.reset_physics_interpolation()
 
 func loose(g,red,v,message,blocked=false):
-	keep_clock=blocked
+	keep_clock=blocked or not rim_hit
+	boost(carrier if red else 5,-.22)
 	phase=Phase.BOARD
 	red_shot=red
 	loose_velocity=v
@@ -608,9 +666,12 @@ func board(g,dir,dt):
 	loose_velocity.y-=14.*dt
 	g.ball.position+=loose_velocity*dt
 	var b=g.ball.position
-	if absf(b.x)>9.6 or b.z>8.1 or b.z< -5.65:
-		check_ball(g,red_shot if keep_clock else not red_shot,"Out of bounds")
-		return
+	for axis in [0,2]:
+		var wall=9.38 if axis==0 else (7.87 if b.z>0. else 5.42)
+		if absf(b[axis])>wall:
+			b[axis]=signf(b[axis])*wall
+			loose_velocity[axis]=-signf(b[axis])*maxf(1.8,absf(loose_velocity[axis])*.78)
+	g.ball.position=b
 	if b.y<.2:
 		g.ball.position.y=.2
 		loose_velocity.y=absf(loose_velocity.y)*.52
@@ -622,7 +683,7 @@ func board(g,dir,dt):
 		if i in [1,4]:goal+=Vector3(1.1 if i==4 else -1.1,0,.38)
 		if box and i>=2 and (bots[i].position-g.player.position).dot(aim-g.player.position)<0. and bots[i].position.distance_to(g.player.position)<1.8:
 			goal=bots[i].position
-		run_bot(i,goal,dt,4.9 if i>=2 else 4.35)
+		run_bot(i,goal,dt,4.9)
 	space_players(g)
 	g.animate_player(dt)
 	g.illustrated_guard.position=Vector3.ZERO
@@ -643,7 +704,7 @@ func board(g,dir,dt):
 			winner=i
 	if winner!=-2:
 		possession(g,winner>=2,winner,"Red board" if winner>=2 else "Blue board")
-	elif timer>5.:check_ball(g,not red_shot,"Loose ball")
+	elif timer>3.:loose_velocity+=floor_ball.direction_to(Vector3.ZERO)*dt*6.
 
 func rules(g,dt):
 	var red=phase in [Phase.DEFEND,Phase.SWING]
@@ -659,13 +720,9 @@ func rules(g,dt):
 		if g.state>=g.State.FLIGHT or g.dunk>=0. or g.makes>made:return false
 		if g.state==g.State.DRIBBLE:
 			value=2 if outside(p) else 1
-			if absf(p.x)>=8.855 or p.z>=7.505 or p.z<=-5.075:
-				check_ball(g,true,"Out of bounds")
-				return true
 	remaining=maxf(0.,remaining-dt)
-	paint_time=paint_time+dt if absf(p.x)<3.2 and p.z<1.1 and phase in [Phase.ATTACK,Phase.DEFEND] else 0.
-	if remaining<=0. or paint_time>=3.:
-		check_ball(g,not red,"Shot clock" if remaining<=0. else "Three seconds")
+	if remaining<=0.:
+		check_ball(g,not red,"Shot clock")
 		return true
 	return false
 
@@ -673,3 +730,118 @@ func openness(g,i):
 	var d=g.player.position.distance_to(bots[i].position)
 	for j in 2:d=minf(d,bots[j].position.distance_to(bots[i].position))
 	return d
+
+# Slots 0..4 belong to court bots. Slot 5 follows control through exchange().
+var heat=[0.,0.,0.,0.,0.,0.]
+var energy=[1.,1.,1.,1.,1.,1.]
+var balance=[1.,1.,1.,1.,1.,1.]
+var stagger=[0.,0.,0.,0.,0.,0.]
+var mass=[.92,1.19,1.,.92,1.19,1.]
+var contest_jump=[0.,0.]
+var last_trick=""
+var steal_wait=0.
+
+func fresh_game():
+	score=Vector2i.ZERO
+	heat.fill(0.)
+	energy.fill(1.)
+	balance.fill(1.)
+	stagger.fill(0.)
+
+func boost(i,delta):
+	heat[i]=clampf(heat[i]+delta,-1.,1.)
+
+func pace(i):
+	return (.18 if stagger[i]>0. else 1.)*(.73+.27*smoothstep(0.,.46,energy[i]))
+
+func destabilize(i,cost):
+	if stagger[i]>0.:return
+	balance[i]-=cost
+	if balance[i]<=0.:
+		stagger[i]=.53
+		balance[i]=.54
+		boost(i,-.14)
+
+func condition(g,dt):
+	steal_wait=maxf(0.,steal_wait-dt)
+	for i in 6:
+		var sprint=Input.is_action_pressed("sprint") and g.velocity.length()>3. if i==5 else bots[i].get_meta("speed").length()>3.7
+		energy[i]=clampf(energy[i]+dt*(-.27 if sprint else .23),0.,1.)
+		heat[i]=move_toward(heat[i],0.,dt*.012)
+		balance[i]=minf(1.,balance[i]+dt*.21)
+		stagger[i]=maxf(0.,stagger[i]-dt)
+		if i<5:
+			var ring=bots[i].get_child(1)
+			var tint=Color("ffae2a") if heat[i]>0. else Color("88b0ff")
+			ring.material_override.albedo_color=(BLUE if i<2 else RED).lerp(tint,absf(heat[i])*.76)
+	if phase==Phase.DEFEND and g.velocity.length()>3. and g.velocity.dot(bots[carrier].get_meta("speed"))< -8. and g.player.position.distance_to(bots[carrier].position)<2.:
+		destabilize(5,dt*3.8)
+	if phase==Phase.ATTACK and g.trick!="" and last_trick!=g.trick:
+		for i in range(2,5):
+			if bots[i].position.distance_to(g.player.position)<2.25:
+				var speed=bots[i].get_meta("speed")
+				var committed=speed.dot(g.velocity)<0. or steal_windup>0.
+				destabilize(i,.88 if committed else .59)
+				if stagger[i]>0.:
+					boost(5,.22)
+					g.feedback="Ankle breaker!"
+	last_trick=g.trick
+
+func coverage(shooter,guard):
+	var gap=(guard-shooter).slide(Vector3.UP)
+	var angle=gap.normalized().dot(shooter.direction_to(FLOOR))
+	return (1.-smoothstep(1.3,2.75,gap.length()))*smoothstep(-.14,.74,angle)
+
+func guard_red(g,dt):
+	var target=receiver if phase==Phase.SWING else carrier
+	var handler=bots[target]
+	var help=0 if bots[0].position.distance_to(handler.position)<bots[1].position.distance_to(handler.position) else 1
+	var human_covers=coverage(handler.position,g.player.position)>.45
+	var weak=2
+	for j in range(2,5):
+		if j!=target and (weak==target or bots[j].position.distance_to(g.player.position)>bots[weak].position.distance_to(g.player.position)):weak=j
+	for i in 2:
+		var mark=target if i==help and not human_covers else weak
+		if human_covers:
+			mark=2+posmod(target-2+1+i,3)
+		var spot=bots[mark].position
+		var goal=spot+spot.direction_to(FLOOR)*1.39
+		if mark==target:goal+=handler.get_meta("speed")*.14
+		run_bot(i,goal,dt,5.28 if mark==target else 4.65,true)
+		contest_jump[i]=maxf(0.,contest_jump[i]-dt)
+		if phase!=Phase.DEFEND or clear_needed:continue
+		var pressure=coverage(handler.position,bots[i].position)
+		if pressure>.7 and timer>.48 and timer<shoots_at-.5 and steal_wait<=0. and stagger[i]<=0.:
+			steal_wait=3.9
+			if exposed(bots[i].position,g.ball.position) and handler.get_meta("speed").length()<1.55:
+				red_shot=true
+				possession(g,false,i,"Team steal")
+				return
+			missed_reach(i)
+		if pressure>.54 and timer>=shoots_at-.26 and timer<shoots_at-.07 and contest_jump[i]<=0. and stagger[i]<=0.:
+			contest_jump[i]=.54
+		if contest_jump[i]>0.:
+			var art=bots[i].get_child(0)
+			art.sequence([108,118,117,113,114,117,119],1.-contest_jump[i]/.54)
+			art.position.y=.73*sin(PI*contest_jump[i]/.54)
+
+func exposed(guard,ball):
+	return ball.y>.27 and ball.y<.83 and guard.distance_to(ball.slide(Vector3.UP))<1.18
+
+func missed_reach(i):
+	stagger[i]=.71
+	balance[i]=.26
+	boost(i,-.12)
+	if i<5:bots[i].set_meta("speed",Vector3.ZERO)
+
+# Slow only the outward component. The soft return leaves tangential motion intact.
+func edge_push(p,v,dt):
+	for axis in [0,2]:
+		var edge=8.6 if axis==0 else (7.25 if p.z>=0. else 4.85)
+		var side=signf(p[axis])
+		var amount=smoothstep(edge-.58,edge,absf(p[axis]))
+		if amount>0.:
+			var outward=v[axis]*side
+			outward-=maxf(0.,outward)*minf(1.,dt*58.*amount)
+			v[axis]=side*minf(outward,7.6-amount*10.2)
+	return v

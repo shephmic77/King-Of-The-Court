@@ -493,7 +493,7 @@ func _physics_process(dt):
 	if Input.is_action_just_pressed("reset"):
 		reset()
 		if match_play!=null and match_play.enabled:
-			match_play.score=Vector2i.ZERO
+			match_play.fresh_game()
 			match_play.reset(self,false)
 			display()
 		if team!=null and team.enabled:
@@ -678,6 +678,8 @@ func distance():
 func move(direction: Vector3, sprint: bool, dt: float):
 	var facing = (Input.is_action_pressed("face_up") or (square_time>0 and not sprint)) and state==State.DRIBBLE
 	var speed = 3.8 if facing else (sprint_speed if sprint else run_speed)
+	if match_play!=null and match_play.enabled:
+		speed*=match_play.pace(5)
 	if state == State.GATHER:
 		speed *= .32
 	var reversing = maxf(0.,-velocity.normalized().dot(direction))
@@ -693,6 +695,8 @@ func move(direction: Vector3, sprint: bool, dt: float):
 		speed *= smoothstep(.65,1.58,distance())
 		response = maxf(response,58.)
 	velocity = velocity.move_toward(direction*speed,response*dt)
+	if match_play!=null and match_play.enabled:
+		velocity=match_play.edge_push(player.position,velocity,dt)
 	player.position += velocity*dt
 	player.position.x = clampf(player.position.x,-SIDELINE,SIDELINE)
 	player.position.z = clampf(player.position.z,-5.2,DEEP_LIMIT)
@@ -1612,7 +1616,7 @@ func animate_player(dt):
 	framing.track(art.camera,camera_home,player.position,gait,ball.position,state>=State.FLIGHT,dt)
 
 func timing_window():
-	return window*shot_factor*(1.-.42*match_play.contest if match_play!=null and match_play.enabled else 1.)
+	return window*shot_factor*(1.+match_play.heat[5]*.17-.52*match_play.contest if match_play!=null and match_play.enabled else 1.)
 
 func release_point():
 	if finish.kind!="":
@@ -1679,7 +1683,10 @@ func advance_ball(dt: float):
 	var v = ball.position-RIM
 	var radial = Vector3(v.x,0,v.z).normalized()
 	if not radial.is_zero_approx():
-		collide(RIM+radial*.39,.22,.62)
+		var rim_point=RIM+radial*.39
+		if match_play!=null and match_play.enabled and ball.position.distance_to(rim_point)<.22:
+			match_play.rim_hit=true
+		collide(rim_point,.22,.62)
 	var b = ball.position
 	collide(Vector3(clampf(b.x,-1.16,1.16),clampf(b.y,2.65,4.11),clampf(b.z,-5.16,-4.95)),RADIUS,.69)
 	if eligible and old.y>RIM.y and ball.position.y<=RIM.y and motion.y<0:
