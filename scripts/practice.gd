@@ -934,7 +934,7 @@ func handle(dir,dt):
 	var drive = velocity.dot(Vector3(-player.position.x,0,RIM.z-player.position.z).normalized())
 	var linked = link_time>0. and recent_move in COUNTERS
 	var simple_x = controls.using_pad and not advanced_pad
-	var can_layup = distance()<=driving_range
+	var can_layup = distance()<=driving_range+.00001
 	if athlete!=Athlete.CHIMP and flick=="shoot":
 		can_layup = held_zone!=Zone.OUT
 	if shoot and velocity.length()>=ChimpZones.MOVE_MIN and (can_layup or held_zone!=Zone.OUT):
@@ -1024,7 +1024,8 @@ func handle(dir,dt):
 			begin(queued)
 			queued = ""
 		else:
-			feedback = MOVE_NAMES[recent_move]+"  /  "+COUNTERS[recent_move] if recent_move in COUNTERS and distance()<=driving_range else "Ready"
+			var next_finish = ("Eurostep" if finish_band()==Zone.DARK else "Scoop") if vertical_solo else COUNTERS.get(recent_move,"")
+			feedback = MOVE_NAMES[recent_move]+"  /  "+next_finish if recent_move in COUNTERS and distance()<=driving_range else "Ready"
 
 func pick_finish(drive):
 	if athlete==1 and drive>3.6 and distance()>1.8: return "Long stride"
@@ -1050,7 +1051,9 @@ func pick_finish(drive):
 func start_layup(kind,auto):
 	pickup_speed = carry_speed
 	var zone = held_zone if held_zone!=Zone.OUT else ChimpZones.at(player.position,RIM)
-	if zone==Zone.DARK and athlete==Athlete.CHIMP:
+	if vertical_solo:
+		kind = "Eurostep" if distance()>ChimpZones.LIGHT_RADIUS+.00001 else "Scoop"
+	elif zone==Zone.DARK and athlete==Athlete.CHIMP:
 		kind = ChimpZones.outer_finish(kind,recent_cut>0.,velocity.normalized().dot(player.basis.x))
 	link_time = 0.
 	trick = ""
@@ -1062,7 +1065,7 @@ func start_layup(kind,auto):
 	charge = 0.
 	state = State.GATHER
 	style = "Driving layup"
-	finish.plan("Under rim" if distance()<1.23 else kind,player.position,RIM,athlete)
+	finish.plan("Under rim" if not vertical_solo and distance()<1.23 else kind,player.position,RIM,athlete)
 	finish.entry_velocity = velocity.limit_length(sprint_speed)
 	hand = finish.hand
 	lock_difficulty()
@@ -1087,9 +1090,6 @@ func choose_shot(dir: Vector3,allow_layup=true):
 		return
 	elif distance()<layup_range:
 		style = "Close finish"
-	elif distance()<6.05 and drive>2. and drive>lateral.length():
-		style = "Floater"
-		drift = toward*1.35
 	elif lateral.length()>2.5:
 		style = "Leaning jumper"
 		drift = lateral.limit_length(2.1)
@@ -1113,7 +1113,7 @@ func lock_difficulty():
 			balance = .74
 		"Leaning jumper":
 			balance = .81
-		"Turnaround","Floater":
+		"Turnaround":
 			balance = .9
 		"Jump hook":
 			balance = 1.1
@@ -1303,7 +1303,10 @@ func animate_player(dt):
 			gait = displacement/dt
 	var speed = gait.length()
 	var pace = clampf(speed/sprint_speed,0.,1.)
-	bounce += dt*[1.,1.07,.88][athlete]*(5.25+.42*speed+.43*sin(clock*3.17)+.24*cos(stride))
+	if vertical_solo and speed>.5 and trick=="" and not posting:
+		bounce += dt*PI*speed/clampf(.75+speed*.20,1.,2.25)
+	else:
+		bounce += dt*[1.,1.07,.88][athlete]*(5.25+.42*speed+.43*sin(clock*3.17)+.24*cos(stride))
 	var lateral_stride = absf(player.basis.x.dot(gait.normalized()))
 	stride += dt*speed*TAU*art.stance_fraction(speed,lateral_stride)/art.step_length(speed,lateral_stride)
 	jump = maxf(0,jump-dt)
@@ -1450,7 +1453,7 @@ func animate_player(dt):
 		recovery_time = 0.
 		reach = smoothstep(0.,.2,charge)
 		dip = .76*sin(PI*clampf(charge/(ideal-.24),0,1))
-		if style in ["Driving layup","Floater","Jump hook","Up and under"]:
+		if style in ["Driving layup","Jump hook","Up and under"]:
 			reach *= 1.-smoothstep(.27,.53,charge)
 		var pocket = Vector3(.21*hand,1.06,.65)
 		if style=="Jump hook":
@@ -1592,7 +1595,6 @@ func release_point():
 		"Driving layup": return Vector3(.37*hand,1.97,.52)
 		"Jump hook": return Vector3(.39*hand,2.03,.32)
 		"Up and under": return Vector3(.39*hand,1.88,.53)
-		"Floater": return Vector3(.24*hand,2.01,.39)
 		"Fadeaway": return Vector3(.07*hand,1.98,.09)
 	if athlete==Athlete.LEOPARD: return Vector3(.174*hand,2.12,.47)
 	if athlete==Athlete.GORILLA: return Vector3(.24*hand,2.07,.62)
@@ -1623,8 +1625,6 @@ func release():
 		duration = .99
 	if finish.kind=="High arc":
 		duration = 1.06
-	elif style=="Floater":
-		duration = 1.22
 	elif style=="Jump hook":
 		duration = 1.02
 	elif style=="Up and under":

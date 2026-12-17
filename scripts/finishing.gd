@@ -10,6 +10,7 @@ var side := 1.
 var clock := 0.
 var plant := .41
 var hand := 1.
+var clear_cylinder=false
 var exit_pos := Vector3.ZERO
 var airborne := false
 var entry_velocity := Vector3.ZERO
@@ -26,7 +27,8 @@ func plan(name_: String, pos: Vector3, hoop: Vector3, profile=0):
 	forward = Vector3(-pos.x,0,hoop.z-pos.z)
 	length = maxf(0.,forward.length()-1.26)
 	forward = forward.normalized() if forward.length()>.02 else Vector3.FORWARD
-	if kind=="Under rim":
+	clear_cylinder=kind=="Under rim" or (kind=="Scoop" and forward.length()>0. and start.distance_to(Vector3(0,0,hoop.z))<1.23)
+	if clear_cylinder:
 		# Step around the cylinder before raising the ball past rim height.
 		var away = Vector3(pos.x,0,maxf(.12,pos.z-hoop.z))
 		if pos.z<hoop.z+.18:
@@ -69,7 +71,7 @@ func path(t):
 	return authored_path(t)+clearance_step*smoothstep(.04,plant+.1,t)+entry_velocity*t*(1.-u)*(1.-u)*(1.-.66*smoothstep(3.39,4.19,length))
 
 func authored_path(t):
-	if kind=="Under rim":
+	if clear_cylinder:
 		return start.lerp(exit_pos,smoothstep(.02,.4,t))
 	var first = smoothstep(0.,.206,t)
 	var second = smoothstep(.206,plant,t)

@@ -18,7 +18,7 @@ func run():
 		["Leaning jumper",-3.,1.,5.,0.],
 		["Driving layup",0.,.47,0.,-5.],
 		["Driving layup",0.,.72,0.,-5.],
-		["Floater",0.,1.35,0.,-5.],
+		["Pull-up",0.,1.35,0.,-5.],
 		["Driving layup",1.3,-1.9,-2.,-4.],
 		["Driving layup",-1.3,-1.9,2.,-4.],
 		["Driving layup",0.,-1.8,0.,-6.],

@@ -9,7 +9,7 @@ func _initialize():
 			if event is InputEventJoypadMotion or event is InputEventJoypadButton:InputMap.action_erase_event(action,event)
 		Input.action_release(action)
 	var fail=0
-	for id in 121:
+	for id in 185:
 		var atlas=g.illustrated_guard.SHEETS[g.illustrated_guard.atlas_index(id)]
 		if not Rect2(Vector2.ZERO,atlas.get_size()).encloses(g.illustrated_guard.CELLS[id]):fail+=1
 	var render=DisplayServer.get_name()!="headless"
@@ -23,7 +23,17 @@ func _initialize():
 		g.player.position=Vector3(0,0,1.)
 		for j in 4:
 			if i==2*j or i==(2*j+1)%8 or i==(2*j+7)%8:Input.action_press(keys[j])
-		for j in 35:g._physics_process(1./60.)
+		var reel=Image.create(12*144,144,false,Image.FORMAT_RGB8)
+		for j in 35:
+			g._physics_process(1./60.)
+			if render and j>=11 and j%2==1:
+				await RenderingServer.frame_post_draw
+				var pt=g.art.camera.unproject_position(g.player.position+Vector3.UP*.97)
+				var tile=root.get_texture().get_image().get_region(Rect2i(int(pt.x)-105,int(pt.y)-105,210,210))
+				tile.convert(Image.FORMAT_RGB8)
+				tile.resize(144,144)
+				reel.blit_rect(tile,Rect2i(0,0,144,144),Vector2i(144*((j-11)/2),0))
+		if render:reel.save_png("res://development/screenshots/motion%d.png"%i)
 		for key in keys:Input.action_release(key)
 		if g.illustrated_guard.sector!=i or (g.player.position-Vector3(0,0,1.)).dot(v)<1.:
 			print("Failed ",i," got ",g.illustrated_guard.sector)
@@ -33,6 +43,48 @@ func _initialize():
 			var img=root.get_texture().get_image()
 			img.resize(896,560)
 			img.save_png("res://development/screenshots/river%d.png"%i)
+	# Continuous turn drill. Record the live viewport without pausing the simulation.
+	g.reset()
+	g.player.position=Vector3(1.,0.,2.)
+	var guard_run=g.illustrated_guard
+	var strip=Image.create(12*192,8*192,false,Image.FORMAT_RGB8) if render else null
+	var previous=Vector3.ZERO
+	var peak=0.
+	for tick in 192:
+		var direction=[4,5,6,7,0,1,2,3][tick/24]
+		if tick%24==0:
+			for key in keys:Input.action_release(key)
+			for j in 4:
+				if direction==2*j or direction==(2*j+1)%8 or direction==(2*j+7)%8:Input.action_press(keys[j])
+		g._physics_process(1./60.)
+		var relative=guard_run.leather.position-g.player.position
+		if absf(relative.x)>1.27 or absf(relative.z)>1.4:fail+=1
+		if tick>3:peak=maxf(peak,absf(relative.x-previous.x))
+		previous=relative
+		if render and tick%2==0:
+			await RenderingServer.frame_post_draw
+			var pt=g.art.camera.unproject_position(g.player.position+Vector3.UP*.97)
+			var tile=root.get_texture().get_image().get_region(Rect2i(int(pt.x)-125,int(pt.y)-125,250,250))
+			tile.convert(Image.FORMAT_RGB8)
+			tile.resize(192,192)
+			strip.blit_rect(tile,Rect2i(0,0,192,192),Vector2i(192*((tick/2)%12),192*(tick/24)))
+	for key in keys:Input.action_release(key)
+	print("Turn drill peak lateral change ",peak)
+	if peak>.45:fail+=1
+	if render:
+		strip.save_png("res://development/screenshots/turns.png")
+		strip.resize(1152,768)
+		strip.save_png("res://development/screenshots/turn_preview.png")
+	for radius in [.0,.85,1.5,3.55,3.56,4.8,5.05]:
+		g.reset()
+		g.player.position=g.RIM+Vector3(0,-g.RIM.y,radius)
+		g.start_layup("Reverse",true)
+		if g.finish.kind!=("Scoop" if radius<=3.55 else "Eurostep"):fail+=1
+	g.reset()
+	g.player.position.z=g.RIM.z+5.55
+	g.velocity=Vector3.FORWARD*4.
+	g.choose_shot(Vector3.FORWARD)
+	if g.style!="Pull-up":fail+=1
 	for side in [-1.,1.]:
 		g.reset()
 		g.hand=side
@@ -96,7 +148,7 @@ func _initialize():
 			g.player.position.z=-3.2
 			g.start_dunk()
 		elif move in ["Scoop","Eurostep"]:
-			g.player.position.z=-1.25
+			g.player.position.z=.05 if move=="Eurostep" else (.05 if move=="Eurostep" else -1.25)
 			g.start_layup(move,true)
 		else:g.begin(move)
 		for j in 110:
@@ -109,7 +161,7 @@ func _initialize():
 				await RenderingServer.frame_post_draw
 				var pt=g.art.camera.unproject_position(g.player.position+Vector3.UP*1.15)
 				root.get_texture().get_image().get_region(Rect2i(int(pt.x)-180,int(pt.y)-190,360,360)).save_png("res://development/screenshots/beat_"+move+("" if (j==11 or grabs==1) else str(j))+".png")
-			if not g.ball.position.is_finite() or g.illustrated_guard.cel not in range(121):fail+=1
+			if not g.ball.position.is_finite() or g.illustrated_guard.cel not in range(185):fail+=1
 	var links=0
 	for hand in [-1.,1.]:
 		for move in ["stepback","Eurostep","Scoop","Dunk"]:

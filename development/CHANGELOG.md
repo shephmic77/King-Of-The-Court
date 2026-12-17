@@ -1,3 +1,9 @@
+## 2026-12-17 · Eight-direction run and dribble
+
+The solo river scene uses a scoop through 3.55 court units and a Eurostep through 5.05. The previous floater situation now produces a pull-up. Three new generated atlases based on ink_beat add 64 whole drawings. The turn drill replay is development/screenshots/turns.html with turns.png alongside it.
+
+Reviewed 30 fps viewport sequences from eight runs and the continuous turn drill. Fixed ball drift on turns. Peak lateral ball movement relative to the player was 0.2334 or less per 60 Hz tick in that drill. Ten automated suites passed. Some poses have similar lead legs. The drill does not guarantee perfect foot locking or contact in every transition.
+
 ## 2026-12-17 · Chimp transition drawings
 
 Added 25 flow and 16 lift drawings generated from the existing ink_beat reference. The new cels primarily cover rear-view handles, braking, gathers, left-hand elevation and recovery. The seven atlases contain 121 drawings shared across moves. The previous visible ball position seeds the gather, with a two-hand transfer for opposite-side catches.

@@ -1,0 +1,14 @@
+<!doctype html><meta charset=utf-8><title>Run It Back • Turn drill</title>
+<style>body{background:#191319;color:#ffddac;text-align:center;font:18px system-ui}canvas{display:block;width:min(80vw,440px);margin:1em auto;border:4px solid #090608}button,select{background:#ffad42;color:#170e12;padding:.5em 1em;border:none;font:bold 16px system-ui}input{width:min(80vw,440px)}</style>
+<h2>RUN IT BACK &nbsp; / &nbsp; #20</h2>Eight-direction dribble drill
+<canvas width=192 height=192></canvas>
+<input type=range min=0 max=95 value=0 aria-label=Frame><p><button>Pause</button> <select aria-label=Speed><option value=30>1×</option><option value=15>½×</option><option value=7.5>¼×</option></select></p>
+<script>
+const img=new Image(), c=document.querySelector("canvas").getContext("2d"),s=document.querySelector("input"),b=document.querySelector("button"),rate=document.querySelector("select");
+let play=true,frame=0,last=0;
+function draw(){let i=Math.floor(frame);c.drawImage(img,i%12*192,Math.floor(i/12)*192,192,192,0,0,192,192);s.value=i}
+function tick(t){if(play&&last){frame=(frame+(t-last)*rate.value/1000)%96;draw()}last=t;requestAnimationFrame(tick)}
+function pause(on){play=on;b.textContent=play?"Pause":"Play"}
+b.onclick=()=>pause(!play);s.oninput=()=>{pause(false);frame=Number(s.value);draw()};
+img.onload=()=>requestAnimationFrame(tick);img.src="turns.png"
+</script>
