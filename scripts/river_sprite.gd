@@ -13,7 +13,9 @@ const SHEETS=[
 	preload("res://assets/characters/ink_east.png"),
 	preload("res://assets/characters/ink_west.png"),
 	preload("res://assets/characters/ink_passage.png"),
-	preload("res://assets/characters/ink_push.png")]
+	preload("res://assets/characters/ink_push.png"),
+	preload("res://assets/characters/ink_brake.png"),
+	preload("res://assets/characters/ink_cut.png")]
 const CELLS=[
 	Rect2(12,17,293,283),Rect2(362,34,241,267),Rect2(694,10,206,291),Rect2(1010,12,219,289),
 	Rect2(18,326,277,278),Rect2(369,348,230,261),Rect2(681,319,230,290),Rect2(1000,326,240,278),
@@ -171,7 +173,55 @@ const CELLS=[
 	Rect2(14,1566,199,199),
 	Rect2(242,1566,181,195),
 	Rect2(458,1568,195,198),
-	Rect2(686,1570,187,196)]
+	Rect2(686,1570,187,196),
+	Rect2(14,10,232,245),
+	Rect2(270,16,225,238),
+	Rect2(518,38,263,216),
+	Rect2(785,59,256,195),
+	Rect2(1048,54,211,199),
+	Rect2(1281,23,253,231),
+	Rect2(10,261,224,247),
+	Rect2(254,270,241,239),
+	Rect2(495,291,270,216),
+	Rect2(769,319,259,189),
+	Rect2(1031,302,246,206),
+	Rect2(1270,274,259,235),
+	Rect2(15,518,236,238),
+	Rect2(258,527,225,230),
+	Rect2(494,546,275,210),
+	Rect2(776,568,245,192),
+	Rect2(1018,548,258,208),
+	Rect2(1282,524,250,231),
+	Rect2(12,773,232,243),
+	Rect2(251,780,246,236),
+	Rect2(501,798,261,218),
+	Rect2(770,805,241,211),
+	Rect2(1005,800,266,215),
+	Rect2(1263,783,271,228),
+	Rect2(3,40,287,201),
+	Rect2(270,25,222,217),
+	Rect2(515,14,214,229),
+	Rect2(759,45,237,197),
+	Rect2(1012,81,247,162),
+	Rect2(1254,64,281,173),
+	Rect2(2,281,281,208),
+	Rect2(292,266,211,222),
+	Rect2(520,259,230,230),
+	Rect2(759,290,252,195),
+	Rect2(1014,324,250,167),
+	Rect2(1276,311,259,169),
+	Rect2(7,524,231,224),
+	Rect2(281,516,201,227),
+	Rect2(511,512,209,233),
+	Rect2(752,543,255,201),
+	Rect2(1019,566,243,186),
+	Rect2(1266,554,259,185),
+	Rect2(24,784,239,223),
+	Rect2(288,778,203,230),
+	Rect2(500,773,251,233),
+	Rect2(755,810,257,197),
+	Rect2(1020,834,240,175),
+	Rect2(1271,815,264,186)]
 const VIEWS=[3,3,2,1,0,1,2,3]
 var sector=-1
 var step=0.
@@ -214,6 +264,8 @@ func show_cel(sheet,row,column,mirror):
 
 const HEIGHTS=[1.93,1.8,1.56,1.88,1.93,1.93,1.8,1.56,1.88,1.93,1.9,1.82,1.62,1.86,1.74,1.89,1.74,1.88,1.83,1.96,2.01,2.13,2.34,2.35,1.99,1.92,1.81,1.88,1.82,1.94,2.01,2.19,2.26,2.33,2.37,2.31,2.27,2.05,1.85,1.79,1.8]
 func atlas_index(id):
+	if id>=241:return 12
+	if id>=217:return 11
 	if id>=185:return 10
 	if id>=169:return 9
 	if id>=145:return 8
@@ -228,7 +280,9 @@ func pose_frame(id):
 	var rect=CELLS[id]
 	region_rect=rect
 	offset=Vector2(-rect.size.x*.5,-2)
-	if id>=185:
+	if id>=217:
+		pixel_size=.00794 if id<241 else .00835
+	elif id>=185:
 		pixel_size=1.84/(rect.size.y-4.)
 	elif id>=121:
 		pixel_size=.00636 if id>=169 else .0081
@@ -247,6 +301,54 @@ var finish_side=1.
 var following_layup=false
 var pickup_origin=Vector3.ZERO
 var gathering=false
+# Rows follow the actual facing of each drawing, in clockwise court order.
+const CUT_ROW=[235,259,247,223,217,229,241,253]
+var foot_cel=-1
+var foot_plant=Vector3.ZERO
+var prior_sector=-1
+var run_time=0.
+var exiting_move=false
+var prior_move=""
+var turn_age=1.
+var move_side=1.
+var free_dribble=false
+var last_visible=Vector3.ZERO
+var visible_velocity=Vector3.ZERO
+
+func cut_pose(col):
+	pose_frame(CUT_ROW[sector]+col)
+
+func handle_pose(g):
+	var u=g.phase
+	if g.trick in ["double","stutter"]:u=fposmod(u*2.,1.)
+	var rear=sector in [3,4,5]
+	if g.trick=="hesitate":
+		# Head up, hang, dip past the outside knee, then extend into the drive.
+		if rear:
+			sequence([222,218,217,217,218,219,220,221,222],u)
+		else:
+			var base=CUT_ROW[sector]
+			var order=[5,3,1,0,0,1,2,3,4,5] if sector==0 else [0,1,2,2,2,1,3,4,5,0]
+			pose_frame(base+order[int(minf(.999,u)*order.size())])
+	elif g.trick=="stepback":
+		if u<.14:cut_pose(1)
+		elif u>.88:cut_pose(1 if u>.94 else 3)
+		else:sequence([90,91,92,94,93,94,92,94,90],(u-.14)/.74)
+		hop=.14*sin(PI*clampf((u-.34)/.32,0.,1.))
+	else:
+		# Read the incoming hand once. A moving ball crossing the body should not
+		# flip the entire drawing back and forth near the middle of the bounce.
+		var left=move_side<0.
+		if g.trick=="double" and g.phase>=.5:left=not left
+		var start=229 if left else 223
+		var end=223 if left else 229
+		if rear:
+			sequence([start+1,start+2,start+3,start+4,94,92,end+3,end+2,end+1,end+5],u)
+		else:
+			var source=253 if left else 259
+			var dest=259 if left else 253
+			sequence([source+1,source+2,source+3,source+4,238,239,dest+4,dest+3,dest+5,dest],u)
+
 func sync(g,dt):
 	var p=g.player.position
 	run_dt=dt
@@ -264,6 +366,24 @@ func sync(g,dt):
 	var h=g.ball.position.y-p.y
 	var moving=delta>.001 and dt>0.
 	if sector==0 or sector==4:mirror=g.hand<0.
+	if dt<=0. or delta>1. or g.state!=g.State.DRIBBLE or g.dunk>=0.:
+		turn_age=1.
+		run_time=0.
+		prior_move=""
+	else:
+		turn_age+=dt
+		run_time=run_time+dt if moving else 0.
+		if prior_move!="" and g.trick=="":
+			exiting_move=true
+			turn_age=0.
+		elif prior_sector!=sector and run_time>.19 and turn_age>.105:
+			exiting_move=false
+			turn_age=0.
+		if g.trick!="" and prior_move!=g.trick:
+			move_side=last_visible.x if absf(last_visible.x)>.18 else g.ball.position.x-p.x
+		prior_move=g.trick
+	prior_sector=sector
+
 	var angle=[3,3,1,1,0,2,2,3][sector]
 	var t=g.dunk-g.approach_time
 	hop=0.
@@ -303,26 +423,19 @@ func sync(g,dt):
 	elif following_layup and g.landing_time>.04:
 		sequence([119,120,108],1.-g.landing_time/.23)
 	elif g.fake>0.:show_cel(4,angle,0,false)
-	elif g.trick=="stepback":
-		sequence([90,91,92,94,93,94,92,94,90],g.phase)
-		hop=.14*sin(PI*clampf((g.phase-.34)/.32,0.,1.))
-	elif g.trick in ["cross","double","scissor","inout"] and sector in [3,4,5]:
-		var beat=fposmod(g.phase*2.,1.) if g.trick=="double" else g.phase
-		var left=g.ball.position.x<p.x
-		if left:sequence([80,88,86,87,86,88,84],beat)
-		else:sequence([85,83,81,82,81,83,89],beat)
-	elif g.trick=="hesitate" and sector==4:
-		if g.phase<.22:pose_frame(84 if g.hand>0. else 89)
-		elif g.phase<.52:show_cel(4,0,0,false)
-		elif g.hand>0.:sequence([80,88,86,87,86,88,84],(g.phase-.52)/.48)
-		else:sequence([85,83,81,82,81,83,89],(g.phase-.52)/.48)
-	elif g.trick=="hesitate" and g.phase<.56:show_cel(4,angle,0,false)
 	elif g.trick in ["cross","double","scissor","inout","stepback","hesitate","stutter"]:
-		var beat=fposmod(g.phase*2.,1.) if g.trick in ["double","stutter"] else g.phase
-		if beat<.22:show_cel(4,angle,2,false)
-		elif beat<.49:show_cel(4,1 if g.ball.position.x>=p.x else 2,1,false)
-		elif beat<.72:show_cel(2,row,3,mirror)
-		else:show_cel(4,angle,3,false)
+		handle_pose(g)
+	elif exiting_move and turn_age<.10 and moving and g.state==g.State.DRIBBLE and not g.posting:
+		# Carry the receiving wrist through the push-off instead of braking twice.
+		var right=last_visible.x>0.
+		if sector in [3,4,5]:
+			pose_frame((223 if right else 229)+(1 if turn_age<.045 else 5))
+		else:
+			var row_start=259 if right else 253
+			pose_frame(row_start+(5 if turn_age<.05 else 0))
+	elif not exiting_move and turn_age<.14 and moving and g.state==g.State.DRIBBLE and not g.posting:
+		var order=[1,2,3,4,5] if sector in [0,3,4,5] else [1,3,4,5,0]
+		cut_pose(order[mini(4,int(turn_age/.028))])
 	elif g.landing_time>.09:show_cel(4,angle,3,false)
 	elif sector==4 and g.state==g.State.DRIBBLE and not moving and not g.posting:
 		var cycle=fposmod(g.bounce/PI+.5,1.)
@@ -336,7 +449,7 @@ func sync(g,dt):
 		var u=fposmod(phase,1.)
 		var passing=169+sector*2+beat
 		var push=185+sector*4+beat*2
-		var frames=[push+1,first,first+1,passing,first+2,first+5,169+sector*2+1-beat,first+4,first+3,185+sector*4+(1-beat)*2]
+		var frames=[push+1,first,first+1,first+2,passing,169+sector*2+1-beat,first+5,first+4,first+3,185+sector*4+(1-beat)*2]
 		# Hold the planted shoe longer than a passing pose.
 		var boundaries=[.125,.21,.29,.37,.5,.63,.71,.79,.875]
 		pose_frame(frames[boundaries.bsearch(u)])
@@ -509,7 +622,55 @@ const PALMS=[
 	Vector2(-70.5,113),
 	Vector2(-70.5,109),
 	Vector2(-76.5,120),
-	Vector2(-76.5,113)]
+	Vector2(-76.5,113),
+	Vector2(-82,150),
+	Vector2(-89.5,100),
+	Vector2(96.5,38),
+	Vector2(88,32),
+	Vector2(-73.5,98),
+	Vector2(97.5,43),
+	Vector2(-77,154),
+	Vector2(87.5,125),
+	Vector2(96,40),
+	Vector2(89.5,28),
+	Vector2(90,49),
+	Vector2(93.5,72),
+	Vector2(87,160),
+	Vector2(-75.5,125),
+	Vector2(-97.5,37),
+	Vector2(-84.5,34),
+	Vector2(-99,57),
+	Vector2(-88,66),
+	Vector2(76,120),
+	Vector2(86,85),
+	Vector2(92.5,42),
+	Vector2(83.5,34),
+	Vector2(101,53),
+	Vector2(92.5,43),
+	Vector2(-107.5,131),
+	Vector2(-77,136),
+	Vector2(-74,132),
+	Vector2(-77.5,53),
+	Vector2(-81.5,25),
+	Vector2(-104.5,94),
+	Vector2(101.5,142),
+	Vector2(70.5,146),
+	Vector2(75,142),
+	Vector2(86,49),
+	Vector2(86,25),
+	Vector2(89.5,100),
+	Vector2(-75.5,134),
+	Vector2(-65.5,143),
+	Vector2(-69.5,135),
+	Vector2(-86.5,42),
+	Vector2(-75.5,30),
+	Vector2(-91.5,87),
+	Vector2(80.5,138),
+	Vector2(64.5,154),
+	Vector2(88.5,142),
+	Vector2(89.5,45),
+	Vector2(77,23),
+	Vector2(94,99)]
 var leather:MeshInstance3D
 var release_offset=Vector3.ZERO
 var contact=Vector3.ZERO
@@ -522,6 +683,12 @@ func align_ball(g):
 	var palm=cam.x*PALMS[cel].x*pixel_size+cam.y*PALMS[cel].y*pixel_size
 	var t=g.dunk-g.approach_time
 	global_position=p+Vector3.UP*hop+plant_shift
+	# Hold a planted whole drawing until the next stride, without delaying controls.
+	if cel>=217 and g.state==g.State.DRIBBLE and run_dt>0. and (cel-217)%6 in [1,2,3,4]:
+		if foot_cel!=cel:foot_plant=p
+		foot_cel=cel
+		global_position=p+(foot_plant-p).limit_length(.13)
+	else:foot_cel=-1
 	if g.dunk>=0. and t>.29 and t<.74:
 		# Move the entire airborne drawing onto the front lip, then let go.
 		var lip=g.RIM+Vector3(-.13,0,.35)
@@ -548,8 +715,8 @@ func align_ball(g):
 	elif g.state==g.State.DRIBBLE:
 		var strength=smoothstep(.33,.85,original.y)
 		if cel in [82,87]:strength=0.
-		if cel>=121:
-			strength=smoothstep(.32,.83,original.y)
+		if cel>=121 and cel<217:
+			strength=smoothstep(.27,.77,original.y)
 			if cel>=185:strength=0.
 		if cel==64 and g.hand<0.:contact=global_position+(cam.x*104.+cam.y*170.)*pixel_size
 		if g.trick=="cross":
@@ -562,7 +729,7 @@ func align_ball(g):
 		var bounce=original
 		bounce.z=maxf(bounce.z,p.z+.34)
 		bounce.x=lerpf(bounce.x,contact.x,.87 if g.trick=="" else .14)
-		if cel>=121:
+		if cel>=121 and cel<217:
 			var lane=1. if sector in [1,2,3,4] else -1.
 			bounce.x=p.x+lane*(1.04 if sector in [2,6] else .85)
 			bounce.z=p.z+.49
@@ -570,7 +737,7 @@ func align_ball(g):
 	elif g.age<.105:
 		target+=release_offset*(1.-smoothstep(0.,.105,g.age))
 	# Keep a turn from teleporting the dribble between the two silhouettes.
-	if cel>=121 and running_last and run_dt>0.:
+	if cel>=121 and cel<217 and running_last and run_dt>0.:
 		var gap=target.x-p.x-last_run_ball.x
 		if absf(gap)>.65 and transfer_time<=0.:transfer_time=.12
 		if transfer_time>0.:
@@ -579,15 +746,43 @@ func align_ball(g):
 			target=target.lerp(low,sin(PI*u))
 			transfer_time=maxf(0.,transfer_time-run_dt)
 		target.x=p.x+move_toward(last_run_ball.x,target.x-p.x,run_dt*14.)
-	running_last=cel>=121 and run_dt>0.
+	running_last=cel>=121 and cel<217 and run_dt>0.
 	if not running_last:transfer_time=0.
 	last_run_ball=target-p
+	# Filter in the moving player's coordinate system. A change of pose can
+	# move the annotated wrist a metre without the ball travelling that far.
+	var handling=g.state==g.State.DRIBBLE and g.dunk<0. and not g.posting and run_dt>0.
+	if handling and free_dribble and cel>=121 and cel<217 and g.trick=="" and turn_age>=.235:
+		# Interpolate in wrist space across release and catch while preserving floor contact.
+		if original.y>.24:
+			var rate=clampf(60.*run_dt,0.,2.)
+			var goal=target-p
+			target=p+last_visible+(goal-last_visible).limit_length(.36*rate)
+			if original.y>=.85:
+				target=contact+(target-contact).limit_length(.20)
+	if handling and free_dribble and (g.trick!="" or turn_age<.235):
+		var influence=1. if g.trick!="" else 1.-smoothstep(.14,.235,turn_age)
+		var raw=target
+		var goal=target-p
+		var error=goal-last_visible
+		var rate=clampf(60.*run_dt,0.,2.)
+		var next=visible_velocity.lerp(error*.72,1.-pow(.24,rate))
+		var speed=.25 if g.trick!="" or turn_age<.19 else .21
+		var change=next.limit_length(speed)*rate
+		if change.dot(error)>error.length_squared():change=error
+		target=raw.lerp(p+last_visible+change,influence)
+		target=p+last_visible+(target-p-last_visible).limit_length(.30*rate)
+		visible_velocity=change/maxf(rate,.001)
+	else:visible_velocity=Vector3.ZERO
+	free_dribble=handling
+
 	if g.state==g.State.GATHER:release_offset=target-original
 	elif g.state==g.State.DRIBBLE:release_offset=Vector3.ZERO
 	target.y=maxf(.20,target.y)
 	if g.state<=g.State.GATHER and g.dunk<0.:
 		target.x=clampf(target.x,-9.39,9.39)
 		target.z=clampf(target.z,-5.43,7.89)
+	last_visible=target-p
 	leather.position=target
 	leather.basis=cam.scaled(Vector3.ONE*.40)
 	leather.material_override.set_shader_parameter("spin",atan2(g.ball.basis.y.z,g.ball.basis.y.y))

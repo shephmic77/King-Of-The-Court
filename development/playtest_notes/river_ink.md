@@ -1,3 +1,9 @@
+## Change of pace · 48 new brake and cut drawings
+
+Two generated atlases based on ink_beat add low plants, shoulder dips, hesitation and exit frames. The active solo sprite selects transition poses from direction and the incoming hand. See development/screenshots/cuts.html for matched playback. Run tests/gameplay/pace_drill.gd with -- --live for a five-second drill repeated five times.
+
+The 300-tick drill showed 68 distinct drawings, up from 56. Changes above 0.4 units per tick in the visible ball position relative to the player fell from 23 to zero. The largest step went from 1.340 to 0.360. Verified the desktop scene via graphical pace_drill and river_test. Eight held plant ticks and 72 high dribble samples passed. The tests sample annotated palm positions and repeated planted poses, so face changes, changing shoe silhouettes and brief overlaps still need visual judgment.
+
 ## 2026-12-17 · Running contact and comparison
 
 Added 32 whole-body drawings generated from ink_beat, bringing the total to 217. The extra contact and push-off drawings run near the low bounce across eight sectors. A world-space correction fixes the old rotation-dependent slide. Compare identical 192-tick direction drills in development/screenshots/turns.html. Run tests/gameplay/live_stride.gd for live playback.
