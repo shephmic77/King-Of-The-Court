@@ -9,8 +9,8 @@ func _initialize():
 			if event is InputEventJoypadMotion or event is InputEventJoypadButton:InputMap.action_erase_event(action,event)
 		Input.action_release(action)
 	var fail=0
-	for id in 80:
-		var atlas=g.illustrated_guard.SHEETS[id/16]
+	for id in 121:
+		var atlas=g.illustrated_guard.SHEETS[g.illustrated_guard.atlas_index(id)]
 		if not Rect2(Vector2.ZERO,atlas.get_size()).encloses(g.illustrated_guard.CELLS[id]):fail+=1
 	var render=DisplayServer.get_name()!="headless"
 	var keys=["back","right","forward","left"]
@@ -33,6 +33,21 @@ func _initialize():
 			var img=root.get_texture().get_image()
 			img.resize(896,560)
 			img.save_png("res://development/screenshots/river%d.png"%i)
+	for side in [-1.,1.]:
+		g.reset()
+		g.hand=side
+		var highs=0
+		var lows=0
+		for j in 90:
+			g._physics_process(1./60.)
+			var guard=g.illustrated_guard
+			if g.ball.position.y>.85:
+				highs+=1
+				if guard.leather.position.distance_to(guard.contact)>.21:fail+=1
+			if g.ball.position.y<.24:
+				lows+=1
+				if guard.leather.position.y>.241:fail+=1
+		if highs==0 or lows==0:fail+=1
 	for count in [1,22]:
 		g.reset()
 		g.player.position.z=-3.3
@@ -71,6 +86,9 @@ func _initialize():
 	if held==0 or g.state!=g.State.FLIGHT or before.distance_to(g.illustrated_guard.leather.position)>.25:
 		print("Shot handoff ",held," ",g.state," ",before.distance_to(g.illustrated_guard.leather.position))
 		fail+=1
+	# Clear the synthetic shot edge before starting independent move sequences.
+	await process_frame
+	await process_frame
 	var grabs=0
 	for move in ["cross","hesitate","stepback","Eurostep","Scoop","Dunk"]:
 		g.reset()
@@ -86,12 +104,38 @@ func _initialize():
 			var t=g.dunk-g.approach_time
 			if move=="Dunk" and t>=.52 and t<=.6:
 				grabs+=1
-				if g.illustrated_guard.contact.distance_to(g.RIM+Vector3(.13,0,.35))>.02:fail+=1
-			if render and ((move=="Dunk" and grabs==1) or (move!="Dunk" and j==11)):
+				if g.illustrated_guard.contact.distance_to(g.RIM+Vector3(-.13,0,.35))>.02:fail+=1
+			if render and ((move=="Dunk" and (grabs==1 or j in [12,18,25])) or (move!="Dunk" and j in [5,11,18,27,34])):
 				await RenderingServer.frame_post_draw
 				var pt=g.art.camera.unproject_position(g.player.position+Vector3.UP*1.15)
-				root.get_texture().get_image().get_region(Rect2i(int(pt.x)-180,int(pt.y)-190,360,360)).save_png("res://development/screenshots/beat_"+move+".png")
-			if not g.ball.position.is_finite() or g.illustrated_guard.cel not in range(80):fail+=1
+				root.get_texture().get_image().get_region(Rect2i(int(pt.x)-180,int(pt.y)-190,360,360)).save_png("res://development/screenshots/beat_"+move+("" if (j==11 or grabs==1) else str(j))+".png")
+			if not g.ball.position.is_finite() or g.illustrated_guard.cel not in range(121):fail+=1
+	var links=0
+	for hand in [-1.,1.]:
+		for move in ["stepback","Eurostep","Scoop","Dunk"]:
+			g.reset()
+			g.hand=hand
+			g.player.position.z=-3.32 if move=="Dunk" else -1.25
+			for j in 5:g._physics_process(1./60.)
+			g.begin("cross")
+			for j in 17:g._physics_process(1./60.)
+			if move=="stepback":g.begin(move)
+			elif move=="Dunk":g.start_dunk()
+			else:g.start_layup(move,true)
+			var poses={}
+			for j in 54:
+				g._physics_process(1./60.)
+				var actor=g.illustrated_guard
+				poses[actor.cel]=true
+				var ball=actor.leather.position
+				if not ball.is_finite() or ball.y<.199:fail+=1
+				if (g.state==g.State.GATHER and g.charge>.1) or (g.dunk>.1 and g.dunk-g.approach_time<.45):
+					if ball.distance_to(actor.contact)>.205:fail+=1
+			if poses.size()<5:
+				print("Too few poses ",move,poses)
+				fail+=1
+			links+=1
+	print("Chained moves ",links)
 	if grabs==0:fail+=1
 	print("Eight directions, six actions, failures ",fail)
 	quit(1 if fail else 0)

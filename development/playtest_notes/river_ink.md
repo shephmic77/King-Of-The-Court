@@ -1,3 +1,9 @@
+## 2026-12-17 · Chimp transition drawings
+
+Added 25 flow and 16 lift drawings generated from the existing ink_beat reference. The new cels primarily cover rear-view handles, braking, gathers, left-hand elevation and recovery. The seven atlases contain 121 drawings shared across moves. The previous visible ball position seeds the gather, with a two-hand transfer for opposite-side catches.
+
+Godot 4.7.2 passed river_test and nine companion suites. Checked 90 idle ticks per hand, eight synthetic crossover chains, palm and rim distances, court limits and release continuity. Headless tests require a frame boundary after synthetic shot release. Reviewed selected rendered frames. Automated distances use annotated palms and cannot establish perfect pixel clearance for every angle or hardware input.
+
 ## 2026-12-17 · Comic court and stepback
 
 The vertical solo scene uses five illustrated atlases with 80 whole poses, a flat rotating ball drawing and an inked rim. Per-frame palm offsets drive the visible ball during possession. The physics ball takes over at release. RS down now steps back on flick or hold while dribbling. RS left or right crosses over and up hesitates. Keyboard equivalents are V, Q and C.
