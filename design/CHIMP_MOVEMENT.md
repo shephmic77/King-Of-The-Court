@@ -1,3 +1,9 @@
+## Side-view cel practice · December 16
+
+The default scene uses assets/characters/guard_cels.svg. Each cell is one complete vector pose with a common sole line. The game displays the entire drawing in one call. No runtime limb assembly. There are eight standing dribble drawings, eight stride drawings and eight additional action drawings. Several poses share outlines and details. These are code-authored vector drawings, not scanned traditional art. The 772 preview samples include repeated drawings, ball travel and jumps.
+
+Compare [the atlas](../development/screenshots/cels.png) and [the motion reel](../development/screenshots/chimp.html) with [the supplied sheet](../development/screenshots/animation_target.png). Run tests/gameplay/cels.gd to check the alpha contours and shoe baseline, flat.gd for assisted finishes, flat_reel.gd to export the viewer and silhouette.gd for disconnected shapes. Review foot slip, reversed lettering on left movement and hand contact manually. Wrap, post and finishes still reuse poses.
+
 ## 2026-12-16 · Native 2D chimp
 
 Play opens guard.tscn. Keep the focus on #20 only. The previous court remains separate. The chimp uses layered original drawings and 60 Hz pose sampling. Animate a low, long-armed animal with a left-hand bias, hesitation, split gather and delayed scoop. Use the 2004–08 Ginóbili basketball style as a movement cue. Always compare the silhouette, shorts, elbows, planted soles and ball release against development/screenshots/animation_target.png. Inspect flat.png, flat_Shot.png, flat_Dunk.png and the scrubbable chimp.html.

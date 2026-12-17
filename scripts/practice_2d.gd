@@ -71,23 +71,15 @@ func label(x,y,s,n,col=MILK):
 	draw_string(ThemeDB.fallback_font,Vector2(x,y),s,HORIZONTAL_ALIGNMENT_LEFT,-1,n,col)
 
 func _draw():
-	draw_texture_rect(SKY,Rect2(-290,0,1840,605),false)
-	draw_rect(Rect2(0,0,1280,605),Color("20142c42"))
-	var rng=RandomNumberGenerator.new()
-	rng.seed=23
-	for y in range(595,800,15):
-		draw_rect(Rect2(0,y,1280,15),Color("a0614d").lightened(rng.randf_range(.01,.12)))
-		draw_line(Vector2(0,y),Vector2(1280,y),Color("4a27354d"))
-		for j in 52:
-			var p=Vector2(rng.randf_range(0,1280),y+rng.randf_range(0,14))
-			draw_line(p,p+Vector2(rng.randf_range(8,128),0),Color("ffde9915"))
-	draw_rect(Rect2(736,596,428,112),Color("a33f30ab"))
-	for y in [596,708]:draw_line(Vector2(0,y),Vector2(1280,y),MILK,4.)
-	for x in [736,1164]:draw_line(Vector2(x,596),Vector2(x,708),MILK,4.)
-	draw_set_transform(Vector2(736,652),0,Vector2(1,.43))
-	draw_arc(Vector2.ZERO,130,PI*.5,PI*1.5,64,MILK,6,true)
-	draw_set_transform(Vector2.ZERO)
-	bar(Vector2(1210,642),Vector2(1210,230),24,Color("632e2b"))
+	draw_texture_rect(SKY,Rect2(-355,0,2010,670),false)
+	draw_rect(Rect2(0,0,1280,669),Color("21153050"))
+	draw_rect(Rect2(0,669,1280,72),Color("42272a"))
+	draw_rect(Rect2(0,669,1280,9),Color("d38a51"))
+	draw_line(Vector2(0,669),Vector2(1280,669),MILK,3.)
+	for x in range(0,1280,144):
+		draw_rect(Rect2(x,679,141,54),Color("673830"))
+		draw_rect(Rect2(x+4,683,133,4),Color("864734"))
+	bar(Vector2(1210,669),Vector2(1210,230),24,Color("632e2b"))
 	bar(Vector2(1210,230),Vector2(1092,139),21,Color("9b4233"))
 	bar(Vector2(1210,641),Vector2(1210,422),55,Color("96362b"))
 	bar(Vector2(1090,60),Vector2(1090,239),14,MILK)

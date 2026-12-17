@@ -11,8 +11,7 @@ func _initialize():
 		a.begin(m)
 		for i in 146:
 			a.advance(1./60.,0.,false,false)
-			for foot in a.shoes:
-				if foot.y>.001 or not foot.is_finite():quit(1);return
+			if a.cel<0 or a.cel>=24 or a.lift<0. or a.ball.y> -28.:quit(1);return
 			if DisplayServer.get_name()!="headless" and i==int(a.TIMES[m]*34):
 				await RenderingServer.frame_post_draw
 				root.get_texture().get_image().save_png("res://development/screenshots/flat_"+m+".png")
