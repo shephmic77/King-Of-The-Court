@@ -1,3 +1,18 @@
+## 3v3 chimp scrimmage
+
+Play.cmd opens a continuous half-court scrimmage. Gold marks your current player, blue marks your two teammates and red marks the three opponents. Pass to take control of a teammate. Aim with the left stick or WASD. Each basket counts one point. R or View resets the score. T or a right-stick click toggles solo practice.
+
+| Action | Xbox | Keyboard |
+| --- | --- | --- |
+| Pass or switch | A / RB | Tab / E |
+| Call screen | LB | L |
+| Pass and screen or box out | B | H |
+| Shoot or steal | X | Space |
+| Dunk or contest | Y | J |
+| Sprint | RT | Shift |
+
+This first playtest uses a scripted opposing drive, wing pass and shot. Guard the receiver and time the contest. Loose balls time out into a possession change. There is no game clock or win condition. Automated scrimmage_test covered roster, screen, directional pass, catch, scoring, defense, steal, and solo toggle. river_test, pace_drill and context_pad passed separately. Physical controller play remains unverified.
+
 ## 2026-12-17 · Chimp #20 on the vertical court
 
 Play.cmd opens scenes/prototype/river.tscn. The chimp uses whole illustrated frames on the waterfall court with a 40-degree camera. The thirteen ink_*.png atlases are generated adaptations of the approved comic reference in development/screenshots/approved_ink.png. No articulated limbs or 3D character mesh are loaded in this scene. The 265 source drawings share poses across actions and directions. Hand contact, pose transitions and foot sliding need further visual review. The side-view build below is historical.

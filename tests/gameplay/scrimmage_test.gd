@@ -1,0 +1,70 @@
+extends SceneTree
+var g
+var fail=0
+func check(ok,label):
+	if not ok:
+		fail+=1
+		print("FAILED ",label)
+func advance(n):
+	for i in n:g._physics_process(1./60.)
+func tap(action):
+	Input.action_press(action)
+	advance(1)
+	Input.action_release(action)
+	await process_frame
+	await process_frame
+func capture(label):
+	if DisplayServer.get_name()=="headless":return
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png("res://development/screenshots/three_"+label+".png")
+func _initialize():
+	await process_frame
+	change_scene_to_file("res://scenes/prototype/river.tscn")
+	await scene_changed
+	g=current_scene
+	g.set_physics_process(false)
+	physics_interpolation=false
+	var m=g.match_play
+	check(m.enabled and m.bots.size()==5,"starting roster")
+	if not m.enabled:
+		m.enabled=true
+		m.reset(g,false)
+	advance(45)
+	await capture("attack")
+	for body in m.bots:
+		check(body.visible and body.get_child(0).texture!=null,"visible chimp")
+	await tap("call_screen")
+	check(m.screen>=0,"call screen")
+	advance(30)
+	Input.action_press("right")
+	await tap("target_pass")
+	Input.action_release("right")
+	check(m.phase==m.Phase.PASS,"pass")
+	advance(10)
+	await capture("pass")
+	advance(55)
+	check(m.phase==m.Phase.ATTACK and g.player.position.x>1.,"catch")
+	g.player.position=Vector3(0,0,-3.25)
+	g.start_dunk()
+	advance(105)
+	check(m.score.x==1,"score")
+	advance(45)
+	check(m.phase==m.Phase.DEFEND,"change ends")
+	await capture("defense")
+	await tap("team_pass")
+	advance(35)
+	advance(270)
+	check(m.phase==m.Phase.ATTACK and m.score.y==1,"return possession")
+	m.reset(g,true)
+	g.player.position=m.bots[2].position+Vector3.FORWARD*1.29
+	g.ball.position.y=.6
+	await tap("shoot")
+	check(m.phase==m.Phase.CHECK and not m.next_red,"steal")
+	advance(46)
+	check(m.phase==m.Phase.ATTACK,"steal recovery")
+	await tap("team_mode")
+	check(not m.enabled and not m.bots[0].visible,"solo")
+	await tap("team_mode")
+	check(m.enabled and m.bots[0].visible,"return")
+	print("Scrimmage failures ",fail)
+	quit(1 if fail else 0)

@@ -4,6 +4,7 @@ const Tracks = preload('res://scripts/signature_motion.gd')
 @export var vertical_solo := false
 var illustrated_guard
 @export var advanced_pad := false
+var match_play
 var team
 var defense
 @export var use_blender_model := true
@@ -318,6 +319,11 @@ func _ready():
 	marker.size = Vector2(5,24)
 	marker.position.y = -5
 	reset()
+	if vertical_solo:
+		match_play=preload("res://scripts/scrimmage.gd").new()
+		match_play.enabled=get_tree().current_scene==self
+		match_play.setup(self)
+		display()
 
 var trigger_post := false
 var square_time := 0.
@@ -474,8 +480,18 @@ func reset():
 	display()
 
 func _physics_process(dt):
+	if match_play!=null and not paused and Input.is_action_just_pressed("team_mode"):
+		match_play.enabled=not match_play.enabled
+		reset()
+		match_play.reset(self,false)
+		display()
+		return
 	if Input.is_action_just_pressed("reset"):
 		reset()
+		if match_play!=null and match_play.enabled:
+			match_play.score=Vector2i.ZERO
+			match_play.reset(self,false)
+			display()
 		if team!=null and team.enabled:
 			defense.toggle(self)
 			team.reset(self)
@@ -534,11 +550,14 @@ func _physics_process(dt):
 		recent_hesi = maxf(0,recent_hesi-dt)
 		clock += dt
 		var dir = Vector3(axis.x,0,axis.y)
+		if match_play!=null and match_play.enabled and match_play.step(self,dir,dt):
+			display()
+			return
 		if team!=null and team.enabled:
 			if team.step(self,dir,dt) or defense.step(self,dir,dt):
 				display()
 				return
-		elif not advanced_pad and (Input.is_action_just_pressed("team_pass") or Input.is_action_just_pressed("target_pass") or Input.is_action_just_pressed("set_screen") or Input.is_action_just_pressed("call_screen")):
+		elif (match_play==null or not match_play.enabled) and not advanced_pad and (Input.is_action_just_pressed("team_pass") or Input.is_action_just_pressed("target_pass") or Input.is_action_just_pressed("set_screen") or Input.is_action_just_pressed("call_screen")):
 			feedback = "Click RS to practice with teammates"
 		if not advanced_pad and Input.is_action_just_pressed("jump_play") and not launched and dunk<0 and board_jump<0:
 			if state==State.DRIBBLE:
@@ -597,7 +616,9 @@ func _physics_process(dt):
 	display()
 
 func display():
-	if vertical_solo:illustrated_guard.align_ball(self)
+	if vertical_solo:
+		if match_play==null or not match_play.enabled or match_play.phase==match_play.Phase.ATTACK:
+			illustrated_guard.align_ball(self)
 	else:shadow.position = Vector3(ball.position.x,.04,ball.position.z)
 	var screen = art.camera.unproject_position(player.position)
 	meter.position = Vector2(clampf(screen.x+meter_side*117.,15.,1255.),clampf(screen.y,250.,730.))
@@ -632,6 +653,7 @@ func display():
 	hud.team_mode = team!=null and team.enabled
 	if vertical_solo:
 		info.text=info.text.replace("Click RS Team drill   ","").replace("Y Dunk / Board","Y Dunk").replace("Click RS Team drill","")
+	if match_play!=null:match_play.display(self)
 	hud.pad = controls.using_pad
 	hud.update_score(makes,attempts,text,clock)
 
@@ -1586,7 +1608,7 @@ func animate_player(dt):
 	framing.track(art.camera,camera_home,player.position,gait,ball.position,state>=State.FLIGHT,dt)
 
 func timing_window():
-	return window*shot_factor
+	return window*shot_factor*(1.-.42*match_play.contest if match_play!=null and match_play.enabled else 1.)
 
 func release_point():
 	if finish.kind!="":
