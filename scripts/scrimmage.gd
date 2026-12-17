@@ -123,6 +123,7 @@ func run_bot(i,goal,dt,speed,defend=false):
 	body.set_meta("speed",v)
 	var art=body.get_child(0)
 	art.position=Vector3.ZERO
+	art.rotation.z=0.
 	var speed_now=v.length()
 	var stride=fposmod(body.get_meta("stride")+old.distance_to(body.position)/clampf(1.4+.34*speed_now,1.5,3.),1.)
 	body.set_meta("stride",stride)
@@ -138,6 +139,9 @@ func run_bot(i,goal,dt,speed,defend=false):
 			body.set_meta("heading",sector)
 		if i!=carrier or phase!=Phase.DEFEND:
 			art.empty_run(sector,stride)
+			return
+		if sector in [3,5]:
+			art.diagonal_drive(sector,stride)
 			return
 		var first=[145,139,133,127,121,163,157,151][sector]
 		var passing=169+sector*2
@@ -370,6 +374,24 @@ func pass_step(g,dt):
 		g.animate_player(0.)
 		g.feedback="Catch"
 
+# jump counts down from 0.6. Allow a little more reach either side of
+# the apex against jumpers and scoops. Dunks retain the tighter timing.
+func can_block_release(shooter,guard):
+	if stagger[5]>0.:return false
+	var front=coverage(shooter,guard)
+	if finish_move=="Dunk":return front>.87 and jump>.215 and jump<.385
+	if jump<.185 or jump>.435:return false
+	if finish_move=="Layup":
+		# On close scoops the separation solver can put a good defender
+		# slightly across the baseline or to the side of the release.
+		return front>.53 or (guard.distance_to(FLOOR)<.92 and guard.distance_to(shooter)<1.75)
+	return front>.69
+
+func can_block_rise(offset):
+	var reach_xz=offset.slide(Vector3.UP).length()
+	if finish_move=="Dunk":return jump>.245 and jump<.355 and reach_xz<.69 and offset.y<3.23
+	return jump>.20 and jump<.405 and reach_xz<.90 and offset.y<3.34
+
 func defend(g,dir,dt):
 	if Input.is_action_just_pressed("team_pass") or Input.is_action_just_pressed("target_pass"):
 		exchange(g,choose(g,dir))
@@ -449,7 +471,7 @@ func defend(g,dir,dt):
 		elif timer>=shoots_at and not clear_needed:
 			value=2 if outside(handler.position) else 1
 			gap=handler.position-g.player.position
-			if coverage(handler.position,g.player.position)>.87 and jump>.215 and jump<.385 and stagger[5]<=0.:
+			if can_block_release(handler.position,g.player.position):
 				loose(g,true,Vector3(-lane*3.,1.7,3.),"Swat!",true)
 				return
 			var pressure=coverage(handler.position,g.player.position)*(.15 if stagger[5]>0. else (1. if low or jump>.08 else .65))
@@ -494,21 +516,23 @@ func defend(g,dir,dt):
 			timer=0.
 	elif phase==Phase.SHOT:
 		if timer<.48 and finish_move=="Jumper":
-			art.jump_pose(handler.position.x,false,1. if timer<.29 else 1.2)
+			art.jump_pose(handler.position.x,move_kind=="Stepback",1.+minf(.3,timer*.82))
 			art.position.y=.32*(1.-smoothstep(0.,.46,timer))
 		elif timer<.48:
-			art.sequence([115,116,117,118,119,108] if finish_move=="Dunk" else [114,115,117,118,119,108],timer/.48)
+			if finish_move=="Dunk":art.rim_pose(.52+timer)
+			else:art.layup_descent(handler.position.x>0.,timer/.42)
 			var lift=1.04 if finish_move=="Dunk" else (.64 if finish_move=="Layup" else .32)
 			art.position.y=lift*(1.-smoothstep(0.,.46,timer))
+			if finish_move=="Dunk":art.position+=rim_adjust*(1.-smoothstep(.09,.45,timer))
 		var u=minf(1.,timer/flight_time)
 		var arc=0. if finish_move=="Dunk" else (.78 if finish_move=="Layup" else 1.65)
 		g.ball.position=source.lerp(destination,u)+Vector3.UP*arc*sin(PI*u)
 		var to_ball=g.ball.position-g.player.position
-		if jump>.245 and jump<.355 and to_ball.slide(Vector3.UP).length()<.69 and to_ball.y<3.23 and stagger[5]<=0.:
-			if u<.44:
+		if stagger[5]<=0.:
+			if u<.44 and can_block_rise(to_ball):
 				loose(g,true,Vector3(2.,2.,3.),"Swat!",true)
 				return
-			if jump>.26 and jump<.34 and u>.8 and timer<=flight_time and to_ball.slide(Vector3.UP).length()<.76:
+			if jump>.26 and jump<.34 and u>.8 and timer<=flight_time and to_ball.y<3.23 and to_ball.slide(Vector3.UP).length()<.69:
 				loose(g,true,Vector3(-lane*3.,2.,3.),"Late swat!",true)
 				boost(5,.24)
 				return
@@ -988,13 +1012,15 @@ func red_target(g,i):
 		return FLOOR+Vector3(play_side*attack_lane,0,1.)
 	return p
 
+var rim_adjust=Vector3.ZERO
+
 func finish_pose(g,handler,art,u):
 	match finish_move:
 		"Dunk":
-			art.sequence([105,108,119,118,117,113,114,115],u)
+			art.rim_pose(.52*u)
 			art.position.y=1.04*smoothstep(.28,.97,u)
 		"Layup":
-			art.sequence([95,105,106,107,108,118,117,113],u)
+			art.scoop_pose(handler.position.x>0.,u/.55,(u-.55)/.45,false)
 			art.position.y=.64*smoothstep(.39,.97,u)
 		_:
 			art.jump_pose(handler.position.x,move_kind=="Stepback",u)
@@ -1003,6 +1029,7 @@ func finish_pose(g,handler,art,u):
 	if finish_move=="Dunk":
 		var rim=g.RIM+Vector3.UP*.26
 		var reach=(rim-grip)*smoothstep(.66,1.,u)
+		rim_adjust=reach
 		art.global_position+=reach
 		grip+=reach
 	g.ball.position=g.ball.position.lerp(grip,smoothstep(0.,.25,u))

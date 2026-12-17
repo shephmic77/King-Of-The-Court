@@ -18,7 +18,15 @@ const SHEETS=[
 	preload("res://assets/characters/ink_cut.png"),
 	preload("res://assets/characters/ink_team.png"),
 	preload("res://assets/characters/ink_run.png"),
-	preload("res://assets/characters/ink_shot.png")]
+	preload("res://assets/characters/ink_shot.png"),
+	preload("res://assets/characters/ink_seq_diagonal.png"),
+	preload("res://assets/characters/ink_seq_gather.png"),
+	preload("res://assets/characters/ink_seq_finish.png"),
+	preload("res://assets/characters/ink_seq_drive.png"),
+	preload("res://assets/characters/ink_seq_rise.png"),
+	preload("res://assets/characters/ink_seq_liftmore.png"),
+	preload("res://assets/characters/ink_seq_stridefront.png"),
+	preload("res://assets/characters/ink_seq_strideback.png")]
 const CELLS=[
 	Rect2(12,17,293,283),Rect2(362,34,241,267),Rect2(694,10,206,291),Rect2(1010,12,219,289),
 	Rect2(18,326,277,278),Rect2(369,348,230,261),Rect2(681,319,230,290),Rect2(1000,326,240,278),
@@ -239,14 +247,14 @@ const CELLS=[
 	Rect2(1293,283,234,222),
 	Rect2(2,526,250,218),
 	Rect2(259,526,253,216),
-	Rect2(512,526,253,218),
-	Rect2(768,529,252,213),
+	Rect2(503,526,265,218),
+	Rect2(764,529,259,213),
 	Rect2(1018,530,263,211),
 	Rect2(1283,530,250,213),
 	Rect2(3,776,255,233),
 	Rect2(265,777,247,231),
-	Rect2(510,775,254,232),
-	Rect2(770,776,251,231),
+	Rect2(499,775,271,232),
+	Rect2(760,776,261,231),
 	Rect2(1024,776,261,230),
 	Rect2(1290,779,242,228),
 	Rect2(61,9,157,245),
@@ -296,7 +304,263 @@ const CELLS=[
 	Rect2(573,801,142,212),
 	Rect2(832,775,130,233),
 	Rect2(1066,765,151,226),
-	Rect2(1298,815,213,199)]
+	Rect2(1298,815,213,199),
+	Rect2(41,18,157,231),
+	Rect2(242,26,154,222),
+	Rect2(435,23,160,225),
+	Rect2(629,19,157,218),
+	Rect2(812,17,162,234),
+	Rect2(1012,23,153,225),
+	Rect2(1199,26,153,217),
+	Rect2(1390,19,141,227),
+	Rect2(25,274,156,232),
+	Rect2(216,283,154,219),
+	Rect2(406,283,157,211),
+	Rect2(587,271,168,214),
+	Rect2(780,273,166,234),
+	Rect2(975,279,162,219),
+	Rect2(1174,282,154,215),
+	Rect2(1361,277,145,221),
+	Rect2(19,537,181,221),
+	Rect2(219,542,147,211),
+	Rect2(414,534,159,217),
+	Rect2(606,526,148,197),
+	Rect2(799,539,171,219),
+	Rect2(999,542,143,216),
+	Rect2(1177,539,162,219),
+	Rect2(1372,536,156,217),
+	Rect2(29,790,161,222),
+	Rect2(230,796,146,213),
+	Rect2(420,784,154,215),
+	Rect2(607,782,152,183),
+	Rect2(798,790,158,222),
+	Rect2(993,797,151,214),
+	Rect2(1181,792,165,200),
+	Rect2(1376,793,147,213),
+	Rect2(45,60,135,190),
+	Rect2(238,59,128,191),
+	Rect2(433,51,114,199),
+	Rect2(624,44,106,206),
+	Rect2(816,37,103,213),
+	Rect2(1005,24,104,226),
+	Rect2(1198,5,109,240),
+	Rect2(1379,34,114,216),
+	Rect2(35,316,135,190),
+	Rect2(231,311,122,195),
+	Rect2(424,305,119,201),
+	Rect2(616,298,115,208),
+	Rect2(810,290,112,216),
+	Rect2(1005,281,107,225),
+	Rect2(1196,260,116,241),
+	Rect2(1379,289,118,217),
+	Rect2(30,573,138,188),
+	Rect2(236,567,122,194),
+	Rect2(427,561,115,200),
+	Rect2(619,553,110,208),
+	Rect2(803,545,110,216),
+	Rect2(997,539,107,221),
+	Rect2(1181,519,113,237),
+	Rect2(1373,547,123,212),
+	Rect2(43,829,136,186),
+	Rect2(243,825,114,190),
+	Rect2(434,815,113,200),
+	Rect2(623,805,117,210),
+	Rect2(810,799,125,216),
+	Rect2(998,792,130,219),
+	Rect2(1189,771,127,231),
+	Rect2(1375,800,127,215),
+	Rect2(44,45,137,197),
+	Rect2(238,44,130,197),
+	Rect2(435,39,121,198),
+	Rect2(622,28,131,208),
+	Rect2(809,20,133,213),
+	Rect2(989,18,142,205),
+	Rect2(1174,7,151,214),
+	Rect2(1366,27,146,206),
+	Rect2(26,301,149,197),
+	Rect2(241,300,128,194),
+	Rect2(432,289,124,201),
+	Rect2(611,278,129,209),
+	Rect2(791,276,132,210),
+	Rect2(984,274,143,205),
+	Rect2(1176,264,145,211),
+	Rect2(1370,282,143,206),
+	Rect2(17,586,164,173),
+	Rect2(220,567,147,190),
+	Rect2(412,557,147,192),
+	Rect2(602,545,141,199),
+	Rect2(787,540,144,190),
+	Rect2(976,529,143,198),
+	Rect2(1167,513,141,218),
+	Rect2(1357,513,138,221),
+	Rect2(17,779,139,220),
+	Rect2(208,797,150,208),
+	Rect2(403,812,148,199),
+	Rect2(596,829,148,182),
+	Rect2(787,838,154,173),
+	Rect2(977,849,157,162),
+	Rect2(1174,826,146,186),
+	Rect2(1369,805,137,207),
+	Rect2(30,17,147,231),
+	Rect2(221,18,159,229),
+	Rect2(410,18,172,230),
+	Rect2(605,19,173,230),
+	Rect2(801,22,170,226),
+	Rect2(991,24,171,221),
+	Rect2(1184,26,170,222),
+	Rect2(1379,26,146,220),
+	Rect2(33,282,160,216),
+	Rect2(227,282,162,215),
+	Rect2(418,280,155,216),
+	Rect2(610,278,145,219),
+	Rect2(797,277,153,222),
+	Rect2(991,276,149,223),
+	Rect2(1181,275,153,223),
+	Rect2(1373,275,150,224),
+	Rect2(31,530,150,228),
+	Rect2(214,530,162,228),
+	Rect2(394,530,173,227),
+	Rect2(582,532,169,226),
+	Rect2(773,534,169,225),
+	Rect2(965,536,168,220),
+	Rect2(1162,535,160,224),
+	Rect2(1370,536,144,219),
+	Rect2(15,795,160,215),
+	Rect2(205,795,161,214),
+	Rect2(403,794,154,216),
+	Rect2(603,791,147,219),
+	Rect2(791,790,152,222),
+	Rect2(980,790,155,221),
+	Rect2(1172,789,150,223),
+	Rect2(1358,787,155,226),
+	Rect2(52,33,123,216),
+	Rect2(243,32,121,217),
+	Rect2(431,32,120,217),
+	Rect2(620,31,116,217),
+	Rect2(808,16,116,231),
+	Rect2(995,11,126,234),
+	Rect2(1180,34,124,213),
+	Rect2(1363,45,133,203),
+	Rect2(47,289,130,215),
+	Rect2(239,289,129,215),
+	Rect2(429,288,124,215),
+	Rect2(617,287,121,216),
+	Rect2(805,275,132,227),
+	Rect2(993,267,138,235),
+	Rect2(1175,292,129,211),
+	Rect2(1361,302,131,202),
+	Rect2(45,545,135,215),
+	Rect2(236,544,133,216),
+	Rect2(424,542,130,217),
+	Rect2(611,541,124,216),
+	Rect2(798,535,127,220),
+	Rect2(983,525,130,229),
+	Rect2(1177,551,127,208),
+	Rect2(1365,557,134,202),
+	Rect2(50,801,127,214),
+	Rect2(242,801,122,213),
+	Rect2(428,800,124,214),
+	Rect2(617,797,123,217),
+	Rect2(801,779,130,235),
+	Rect2(992,776,128,238),
+	Rect2(1177,805,128,209),
+	Rect2(1359,815,141,200),
+	Rect2(34,44,146,202),
+	Rect2(231,44,144,201),
+	Rect2(423,43,147,202),
+	Rect2(610,42,148,201),
+	Rect2(805,34,142,199),
+	Rect2(997,28,141,196),
+	Rect2(1193,6,134,202),
+	Rect2(1386,1,122,202),
+	Rect2(27,301,151,199),
+	Rect2(221,301,144,199),
+	Rect2(407,301,149,197),
+	Rect2(597,298,150,187),
+	Rect2(790,291,150,189),
+	Rect2(980,286,148,194),
+	Rect2(1175,269,139,196),
+	Rect2(1370,256,131,198),
+	Rect2(25,565,143,193),
+	Rect2(218,562,140,196),
+	Rect2(410,559,138,197),
+	Rect2(600,555,138,201),
+	Rect2(789,548,141,203),
+	Rect2(982,543,135,195),
+	Rect2(1175,528,128,205),
+	Rect2(1368,514,120,211),
+	Rect2(25,771,119,212),
+	Rect2(214,783,125,203),
+	Rect2(404,802,133,198),
+	Rect2(595,810,143,191),
+	Rect2(785,820,152,188),
+	Rect2(973,828,155,181),
+	Rect2(1167,835,153,174),
+	Rect2(1357,847,164,163),
+	Rect2(34,17,150,233),
+	Rect2(228,18,148,229),
+	Rect2(424,18,146,228),
+	Rect2(614,18,151,226),
+	Rect2(800,18,159,228),
+	Rect2(986,20,162,227),
+	Rect2(1167,23,170,226),
+	Rect2(1360,27,168,222),
+	Rect2(22,277,153,228),
+	Rect2(213,279,154,224),
+	Rect2(400,279,161,209),
+	Rect2(589,279,173,209),
+	Rect2(776,278,185,212),
+	Rect2(969,280,185,216),
+	Rect2(1168,280,169,223),
+	Rect2(1349,279,178,224),
+	Rect2(13,534,161,223),
+	Rect2(210,532,145,224),
+	Rect2(399,532,149,223),
+	Rect2(588,532,150,220),
+	Rect2(774,532,161,219),
+	Rect2(974,534,164,220),
+	Rect2(1170,535,164,222),
+	Rect2(1356,535,175,222),
+	Rect2(16,791,161,223),
+	Rect2(211,791,155,222),
+	Rect2(401,791,165,221),
+	Rect2(586,790,167,210),
+	Rect2(773,790,178,203),
+	Rect2(970,790,164,222),
+	Rect2(1161,790,171,225),
+	Rect2(1359,790,171,225),
+	Rect2(43,17,149,232),
+	Rect2(241,18,146,230),
+	Rect2(435,20,144,228),
+	Rect2(626,21,141,226),
+	Rect2(814,20,154,227),
+	Rect2(1011,21,149,224),
+	Rect2(1200,24,147,204),
+	Rect2(1391,27,142,212),
+	Rect2(46,279,149,212),
+	Rect2(240,278,144,217),
+	Rect2(431,279,141,219),
+	Rect2(623,279,140,213),
+	Rect2(813,279,143,214),
+	Rect2(999,279,147,219),
+	Rect2(1184,280,151,219),
+	Rect2(1360,281,158,218),
+	Rect2(26,531,147,227),
+	Rect2(216,532,148,226),
+	Rect2(405,531,148,221),
+	Rect2(592,533,146,216),
+	Rect2(782,533,150,216),
+	Rect2(976,534,150,220),
+	Rect2(1169,535,147,215),
+	Rect2(1355,537,152,217),
+	Rect2(20,794,138,213),
+	Rect2(210,794,140,213),
+	Rect2(405,794,140,209),
+	Rect2(595,794,139,202),
+	Rect2(786,794,151,209),
+	Rect2(978,794,156,213),
+	Rect2(1167,797,158,212),
+	Rect2(1356,799,142,207)]
 const VIEWS=[3,3,2,1,0,1,2,3]
 var sector=-1
 var step=0.
@@ -327,6 +591,7 @@ func show_cel(sheet,row,column,mirror):
 	var rect=CELLS[cel]
 	texture=SHEETS[sheet]
 	region_rect=rect
+	preload("res://scripts/cel_isolation.gd").apply(self,cel)
 	flip_h=false
 	offset=Vector2(-rect.size.x*.5,-2)
 	# Keep the player's size stable across sheets with different crops.
@@ -339,6 +604,7 @@ func show_cel(sheet,row,column,mirror):
 
 const HEIGHTS=[1.93,1.8,1.56,1.88,1.93,1.93,1.8,1.56,1.88,1.93,1.9,1.82,1.62,1.86,1.74,1.89,1.74,1.88,1.83,1.96,2.01,2.13,2.34,2.35,1.99,1.92,1.81,1.88,1.82,1.94,2.01,2.19,2.26,2.33,2.37,2.31,2.27,2.05,1.85,1.79,1.8]
 func atlas_index(id):
+	if id>=337:return 16+int((id-337)/32.)
 	if id>=313:return 15
 	if id>=289:return 14
 	if id>=265:return 13
@@ -357,8 +623,11 @@ func pose_frame(id):
 	texture=SHEETS[atlas_index(id)]
 	var rect=CELLS[id]
 	region_rect=rect
+	preload("res://scripts/cel_isolation.gd").apply(self,cel)
 	offset=Vector2(-rect.size.x*.5,-2)
-	if id>=313:
+	if id>=337:
+		pixel_size=draw_height(id)/(rect.size.y-4.)
+	elif id>=313:
 		pixel_size=[1.74,1.8,1.91,2.12,2.24,1.76][(id-313)%6]/(rect.size.y-4.)
 	elif id>=289:
 		pixel_size=1.87/(rect.size.y-4.)
@@ -436,17 +705,72 @@ func handle_pose(g):
 var shot_x=0.
 var fade=false
 
+# Pose height includes the raised arm. The underlying torso stays at jersey scale.
+func draw_height(id):
+	var col=(id-337)%8
+	if id>=529 or id<369:return 1.87
+	if id<401:return [1.68,1.69,1.76,1.81,1.88,1.98,2.19,1.97][col]
+	if id<417:return [1.69,1.72,1.75,1.8,1.81,1.83,1.88,1.79][col]
+	if id<425:return [1.53,1.61,1.72,1.78,1.81,1.84,1.92,1.99][col]
+	if id<433:return [1.99,1.88,1.8,1.68,1.55,1.43,1.61,1.78][col]
+	if id<465:return 1.84
+	if id<497:return [1.86,1.89,1.91,1.94,2.01,2.09,1.93,1.78][col]
+	if id<513:return [1.74,1.73,1.72,1.73,1.74,1.75,1.79,1.84][col]
+	if id<521:return [1.64,1.7,1.77,1.78,1.81,1.82,1.84,1.92][col]
+	return [1.94,1.85,1.77,1.67,1.61,1.51,1.45,1.42][col]
+
 func empty_run(direction,stride):
-	var base=[307,295,295,295,289,301,301,301][posmod(direction,8)]
-	sequence([base,base+1,base+2,base+3,base+4,base+5],stride)
+	var d=posmod(direction,8)
+	var start=[361,529,529,561,337,577,545,545][d]
+	if d==4 or d==0:
+		var old=289 if d==4 else 307
+		sequence([start,start+1,old+1,start+2,start+3,old+2,start+4,old+3,start+5,start+6,old+4,start+7,old+5],stride)
+		return
+	var order=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+	if d in [3,5]:
+		var extra=337 if d==3 else 345
+		order=[0,extra-start,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,extra+3-start]
+	elif d in [6,7]:
+		order=[0,1,2,3,355-start,4,5,6,7,8,9,10,11,12,13,14,15,353-start]
+	else:order=[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,296-start,295-start]
+	pose_frame(start+order[clampi(int(stride*order.size()),0,order.size()-1)])
 
 func jump_pose(x,lean,u):
-	var start=313 if absf(x)<1.65 else (319 if x<0. else 325)
-	if lean and start==313:start=331
-	var key=[.15,.39,.68,.92,1.1].bsearch(u)
-	pose_frame(start+key)
-	if lean and start!=331:
-		rotation.z=signf(x)*-.14*smoothstep(.22,.93,u)*(1.-smoothstep(1.,1.2,u))
+	var row=0 if absf(x)<1.65 else (1 if x<0. else 2)
+	if lean and row==0:row=3
+	var a=369+8*row
+	var b=465+8*row
+	if u<=1.:
+		sequence([a,a+1,a+2,b,a+3,b+1,b+2,a+4,b+3,a+5,b+4,b+5,a+6],u)
+	else:sequence([a+6,b+5,b+4,a+7,b+6,b+7],(u-1.)/.3)
+	if lean and row!=3:
+		rotation.z=signf(x)*-.14*smoothstep(.22,.93,u)*(1.-smoothstep(1.,1.3,u))
+
+func rim_pose(t):
+	if t<.52:
+		sequence([417,513,418,514,419,515,420,516,421,517,422,518,519,423,520,424],t/.52)
+	elif t<.625:pose_frame(424)
+	else:sequence([425,521,522,426,523,427,524,428,525,429,526,527,528,430,431,432],(t-.625)/.38)
+
+func scoop_pose(left,plant,rise,euro):
+	var a=409 if left else 401
+	var b=505 if left else 497
+	if plant<1.:
+		var steps=[a,b,b+1,a+1,b+2,a+2,b+3,a+3]
+		if euro:
+			var split=385 if left else 377
+			steps=[a,b,b+1,split,split+1,split+2,split+3,split+2,a+1,b+2,a+2,b+3,a+3]
+		sequence(steps,plant)
+	else:sequence([a+3,b+3,a+4,b+4,b+5,a+5,b+6,b+7,a+6],rise)
+
+func layup_descent(left,u):
+	var a=409 if left else 401
+	var b=505 if left else 497
+	sequence([a+6,b+7,b+6,a+7,b+5,b+4,b+3,b+2,b+1,b],u)
+
+func diagonal_drive(direction,u):
+	var base=433 if direction==3 else 449
+	pose_frame(base+clampi(int(fposmod(u+.5,1.)*16.),0,15))
 
 func sync(g,dt):
 	rotation.z=0.
@@ -495,35 +819,20 @@ func sync(g,dt):
 	gathering=collecting
 	if g.state<=g.State.GATHER:following_layup=g.state==g.State.GATHER and g.finish.kind!=""
 	if g.dunk>=0.:
-		if t<0.:sequence([105,106,107],g.dunk/maxf(.01,g.approach_time))
-		elif t<.16:sequence([105,108,119],t/.16)
-		elif t<.34:sequence([118,117,113],(t-.16)/.18)
-		elif t<.52:sequence([114,115],(t-.34)/.18)
-		elif t<.65:pose_frame(116)
-		else:sequence([115,117,118,119,120],(t-.65)/.34)
+		if t<0.:sequence([369,370,417,513],g.dunk/maxf(.01,g.approach_time))
+		else:rim_pose(t)
 	elif g.state==g.State.GATHER and g.finish.kind!="":
 		var f=g.finish
-		var u=f.clock/f.plant
 		finish_side=f.hand
-		if u<1.:
-			if f.hand<0.:sequence([98,99,98,99,109],u)
-			elif f.kind=="Eurostep":sequence([105,96,97,107,106,108],u)
-			elif f.kind=="Split Euro":sequence([106,107,95,96,97,108],u)
-			else:sequence([95,105,106,107,108],u)
-		else:
-			var up=(f.clock-f.plant)/maxf(.1,g.ideal-f.plant)
-			if f.hand<0.:sequence([109,110,111,112,102],up)
-			elif f.kind=="Scoop":sequence([105,118,117,113],up)
-			else:sequence([118,117,113,114],up)
+		scoop_pose(f.hand<0.,f.clock/f.plant,(f.clock-f.plant)/maxf(.1,g.ideal-f.plant),f.kind.contains("Euro"))
 	elif g.launched and following_layup and g.state>=g.State.FLIGHT:
-		if finish_side<0.:sequence([102,103,104],g.age/.27)
-		else:sequence([114,115,116,117,118],g.age/.32)
+		layup_descent(finish_side<0.,g.age/.37)
 	elif g.state==g.State.GATHER:
 		jump_pose(shot_x,fade,minf(1.,g.charge/maxf(.1,g.ideal)))
-	elif g.launched and p.y>.04:jump_pose(shot_x,fade,1.)
-	elif not following_layup and g.landing_time>.04:jump_pose(shot_x,fade,1.2)
+	elif g.launched and p.y>.04:jump_pose(shot_x,fade,1.+minf(.3,g.age*.94))
+	elif not following_layup and g.landing_time>.04:jump_pose(shot_x,fade,1.3)
 	elif following_layup and g.landing_time>.04:
-		sequence([119,120,108],1.-g.landing_time/.23)
+		sequence([428,429,430,431,432],1.-g.landing_time/.23)
 	elif g.fake>0.:show_cel(4,angle,[1,2,2,1,0][clampi(int((.24-g.fake)*21.),0,4)],false)
 	elif g.trick in ["cross","double","scissor","inout","stepback","hesitate","stutter"]:
 		handle_pose(g)
@@ -544,6 +853,9 @@ func sync(g,dt):
 		if g.hand>0.:sequence([87,86,88,80,84,88,86,87],cycle)
 		else:sequence([82,81,83,85,89,83,81,82],cycle)
 	elif moving and g.state==g.State.DRIBBLE and not g.posting:
+		if sector in [3,5]:
+			diagonal_drive(sector,fposmod(g.bounce/PI+.5,1.))
+			return
 		var first=[145,139,133,127,121,163,157,151][sector]
 		var phase=fposmod(g.bounce/PI+.5,2.)
 		# Contact, lift and passing stride for each half of a running cycle.
@@ -846,7 +1158,263 @@ const PALMS=[
 	Vector2(30,190),
 	Vector2(28,214),
 	Vector2(54.5,205),
-	Vector2(-82.5,67)]
+	Vector2(-82.5,67),
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2(51.5,43),
+	Vector2(49,68),
+	Vector2(42,105),
+	Vector2(21,142),
+	Vector2(33.5,179),
+	Vector2(28,200),
+	Vector2(27.5,223),
+	Vector2(36,198),
+	Vector2(48.5,50),
+	Vector2(43,67),
+	Vector2(43.5,116),
+	Vector2(39.5,152),
+	Vector2(27,190),
+	Vector2(17.5,208),
+	Vector2(34,224),
+	Vector2(33,197),
+	Vector2(-53,48),
+	Vector2(-46,62),
+	Vector2(-36.5,109),
+	Vector2(-40,146),
+	Vector2(-24,185),
+	Vector2(-21.5,202),
+	Vector2(-36.5,221),
+	Vector2(-39.5,190),
+	Vector2(51,40),
+	Vector2(51,66),
+	Vector2(38.5,100),
+	Vector2(21.5,137),
+	Vector2(14.5,169),
+	Vector2(14,193),
+	Vector2(26.5,217),
+	Vector2(22.5,180),
+	Vector2(48.5,66),
+	Vector2(50,112),
+	Vector2(42.5,125),
+	Vector2(47.5,143),
+	Vector2(51.5,159),
+	Vector2(54,172),
+	Vector2(58.5,199),
+	Vector2(58,171),
+	Vector2(-56.5,65),
+	Vector2(-50,108),
+	Vector2(-44,128),
+	Vector2(-48.5,139),
+	Vector2(-50,157),
+	Vector2(-54.5,170),
+	Vector2(-53.5,188),
+	Vector2(-58.5,172),
+	Vector2(68,71),
+	Vector2(57.5,81),
+	Vector2(54.5,96),
+	Vector2(48.5,137),
+	Vector2(55,161),
+	Vector2(50.5,177),
+	Vector2(49.5,199),
+	Vector2(52,202),
+	Vector2(51.5,200),
+	Vector2(58,174),
+	Vector2(53,142),
+	Vector2(55,110),
+	Vector2(58,76),
+	Vector2(59.5,59),
+	Vector2(56,78),
+	Vector2(53.5,91),
+	Vector2(60.5,113),
+	Vector2(63.5,108),
+	Vector2(66,109),
+	Vector2(63.5,111),
+	Vector2(60,97),
+	Vector2(58.5,81),
+	Vector2(61,77),
+	Vector2(56,70),
+	Vector2(58,80),
+	Vector2(58,95),
+	Vector2(53.5,107),
+	Vector2(56.5,110),
+	Vector2(57.5,116),
+	Vector2(58.5,123),
+	Vector2(56.5,122),
+	Vector2(60,125),
+	Vector2(-58,115),
+	Vector2(-60,106),
+	Vector2(-62.5,101),
+	Vector2(-62.5,104),
+	Vector2(-62.5,91),
+	Vector2(-59,76),
+	Vector2(-62,76),
+	Vector2(-55,71),
+	Vector2(-58,84),
+	Vector2(-57.5,93),
+	Vector2(-58,101),
+	Vector2(-60.5,106),
+	Vector2(-59,113),
+	Vector2(-60.5,116),
+	Vector2(-61,119),
+	Vector2(-56.5,122),
+	Vector2(39.5,139),
+	Vector2(38.5,154),
+	Vector2(33,180),
+	Vector2(27,184),
+	Vector2(39,214),
+	Vector2(41,220),
+	Vector2(42,192),
+	Vector2(41.5,113),
+	Vector2(49,143),
+	Vector2(43.5,159),
+	Vector2(36,180),
+	Vector2(40.5,193),
+	Vector2(43,213),
+	Vector2(43,219),
+	Vector2(44.5,194),
+	Vector2(48.5,105),
+	Vector2(-52.5,144),
+	Vector2(-49.5,157),
+	Vector2(-35,178),
+	Vector2(-36,189),
+	Vector2(-42.5,206),
+	Vector2(-44,216),
+	Vector2(-43.5,187),
+	Vector2(-45,94),
+	Vector2(43.5,135),
+	Vector2(40,156),
+	Vector2(36,174),
+	Vector2(32.5,190),
+	Vector2(32,219),
+	Vector2(41,226),
+	Vector2(41,182),
+	Vector2(32.5,101),
+	Vector2(58,81),
+	Vector2(55,93),
+	Vector2(55.5,125),
+	Vector2(56,153),
+	Vector2(55,159),
+	Vector2(52.5,168),
+	Vector2(49,183),
+	Vector2(43,186),
+	Vector2(-58.5,77),
+	Vector2(-57,96),
+	Vector2(-57.5,121),
+	Vector2(-58,139),
+	Vector2(-57,151),
+	Vector2(-55,169),
+	Vector2(-50.5,178),
+	Vector2(-46.5,178),
+	Vector2(53.5,70),
+	Vector2(52,122),
+	Vector2(53,139),
+	Vector2(52,155),
+	Vector2(54.5,165),
+	Vector2(52.5,172),
+	Vector2(47,180),
+	Vector2(46,193),
+	Vector2(39.5,195),
+	Vector2(40.5,179),
+	Vector2(47.5,173),
+	Vector2(52.5,143),
+	Vector2(53,122),
+	Vector2(61.5,93),
+	Vector2(55.5,70),
+	Vector2(69,63),
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO,
+	Vector2.ZERO]
 var leather:MeshInstance3D
 var release_offset=Vector3.ZERO
 var contact=Vector3.ZERO
@@ -860,7 +1428,8 @@ func align_ball(g):
 	var t=g.dunk-g.approach_time
 	global_position=p+Vector3.UP*hop+plant_shift
 	# Hold a planted whole drawing until the next stride, without delaying controls.
-	if cel>=217 and cel<265 and g.state==g.State.DRIBBLE and run_dt>0. and (cel-217)%6 in [1,2,3,4]:
+	var planted=(cel>=217 and cel<265 and (cel-217)%6 in [1,2,3,4]) or (cel>=433 and cel<465)
+	if planted and g.state==g.State.DRIBBLE and run_dt>0.:
 		if foot_cel!=cel:foot_plant=p
 		foot_cel=cel
 		global_position=p+(foot_plant-p).limit_length(.13)
@@ -874,7 +1443,7 @@ func align_ball(g):
 	var target=original
 	var elapsed=g.dunk if g.dunk>=0. else g.charge
 	var pickup=p+pickup_origin
-	if gathering and elapsed<.12 and pickup_origin.x*(contact.x-p.x)<-.06:
+	if cel<337 and gathering and elapsed<.12 and pickup_origin.x*(contact.x-p.x)<-.06:
 		# Bring a wrong-side catch through two hands before the final plant.
 		if elapsed<.05:pose_frame(98 if pickup_origin.x>0. else 95)
 		else:show_cel(4,0,2,false)
@@ -894,9 +1463,9 @@ func align_ball(g):
 	elif g.state==g.State.DRIBBLE:
 		var strength=smoothstep(.33,.85,original.y)
 		if cel in [82,87]:strength=0.
-		if cel>=121 and cel<217:
+		if (cel>=121 and cel<217) or (cel>=433 and cel<465):
 			strength=smoothstep(.27,.77,original.y)
-			if cel>=185:strength=0.
+			if cel>=185 and cel<217:strength=0.
 		if cel==64 and g.hand<0.:contact=global_position+(cam.x*104.+cam.y*170.)*pixel_size*scale.x
 		if g.trick=="cross":
 			strength*=1.-smoothstep(.2,.42,g.phase)*(1.-smoothstep(.58,.80,g.phase))
@@ -908,7 +1477,7 @@ func align_ball(g):
 		var bounce=original
 		bounce.z=maxf(bounce.z,p.z+.34)
 		bounce.x=lerpf(bounce.x,contact.x,.87 if g.trick=="" else .14)
-		if cel>=121 and cel<217:
+		if (cel>=121 and cel<217) or (cel>=433 and cel<465):
 			var lane=1. if sector in [1,2,3,4] else -1.
 			bounce.x=p.x+lane*(1.04 if sector in [2,6] else .85)
 			bounce.z=p.z+.49
@@ -916,7 +1485,7 @@ func align_ball(g):
 	elif g.age<.105:
 		target+=release_offset*(1.-smoothstep(0.,.105,g.age))
 	# Keep a turn from teleporting the dribble between the two silhouettes.
-	if cel>=121 and cel<217 and running_last and run_dt>0.:
+	if ((cel>=121 and cel<217) or (cel>=433 and cel<465)) and running_last and run_dt>0.:
 		var gap=target.x-p.x-last_run_ball.x
 		if absf(gap)>.65 and transfer_time<=0.:transfer_time=.12
 		if transfer_time>0.:
@@ -925,7 +1494,7 @@ func align_ball(g):
 			target=target.lerp(low,sin(PI*u))
 			transfer_time=maxf(0.,transfer_time-run_dt)
 		target.x=p.x+move_toward(last_run_ball.x,target.x-p.x,run_dt*14.)
-	running_last=cel>=121 and cel<217 and run_dt>0.
+	running_last=((cel>=121 and cel<217) or (cel>=433 and cel<465)) and run_dt>0.
 	if not running_last:transfer_time=0.
 	last_run_ball=target-p
 	# Filter in the moving player's coordinate system. A change of pose can

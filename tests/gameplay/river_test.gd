@@ -9,7 +9,7 @@ func _initialize():
 			if event is InputEventJoypadMotion or event is InputEventJoypadButton:InputMap.action_erase_event(action,event)
 		Input.action_release(action)
 	var fail=0
-	for id in 337:
+	for id in g.illustrated_guard.CELLS.size():
 		var atlas=g.illustrated_guard.SHEETS[g.illustrated_guard.atlas_index(id)]
 		if not Rect2(Vector2.ZERO,atlas.get_size()).encloses(g.illustrated_guard.CELLS[id]):fail+=1
 	var render=DisplayServer.get_name()!="headless"
@@ -179,7 +179,7 @@ func _initialize():
 				await RenderingServer.frame_post_draw
 				var pt=g.art.camera.unproject_position(g.player.position+Vector3.UP*1.15)
 				root.get_texture().get_image().get_region(Rect2i(int(pt.x)-180,int(pt.y)-190,360,360)).save_png("res://development/screenshots/beat_"+move+("" if (j==11 or grabs==1) else str(j))+".png")
-			if not g.ball.position.is_finite() or g.illustrated_guard.cel not in range(337):fail+=1
+			if not g.ball.position.is_finite() or g.illustrated_guard.cel not in range(g.illustrated_guard.CELLS.size()):fail+=1
 	var links=0
 	for hand in [-1.,1.]:
 		for move in ["stepback","Eurostep","Scoop","Dunk"]:

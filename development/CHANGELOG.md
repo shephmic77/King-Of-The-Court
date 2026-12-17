@@ -1,3 +1,9 @@
+## 2026-12-17 · In-between drawings and blocking
+
+Eight new ink_seq sheets add 256 generated full-body drawings based on our ink_run chimp. The crop audit found 20 crops with stray fragments. Per-frame transparent masks preserve neighboring drawings. All 593 passed after isolation. Diagonal strides, drives, gathers, releases and landings follow travel and action phase. Jumpers and layups now have wider block windows.
+
+Open development/screenshots/motion_review.html locally to compare five rendered sequences at normal or reduced speed. Regenerate with tests/gameplay/motion_review.gd. The off-ball sample increased from 7 to 21 distinct poses. Godot 4.7.2 passed motion_review, shot_angles, offense, scrimmage_test, half_rules, river_test, block_window, crop_audit, context_pad, pace_drill, input and check. Some proportions still vary. Simplified angles and shared drawings remain. Human controller playtesting and a like-for-like gameplay comparison are outstanding.
+
 ## 2026-12-17 · Off-ball movement and shooting
 
 Court pace is 0.79 with another 0.89 multiplier during player shot gathers. Real possession clocks are unchanged. Teammates cut, plant screens and roll. Red evaluates room, pass risk and distance on each catch. Help defenders recover toward the lane. Contact weight stays independent of sprite scale.
