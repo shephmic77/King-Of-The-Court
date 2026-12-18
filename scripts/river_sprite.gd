@@ -26,7 +26,9 @@ const SHEETS=[
 	preload("res://assets/characters/ink_seq_rise.png"),
 	preload("res://assets/characters/ink_seq_liftmore.png"),
 	preload("res://assets/characters/ink_seq_stridefront.png"),
-	preload("res://assets/characters/ink_seq_strideback.png")]
+	preload("res://assets/characters/ink_seq_strideback.png"),
+	preload("res://assets/characters/ink_collect.png"),
+	preload("res://assets/characters/ink_pivot.png")]
 const CELLS=[
 	Rect2(12,17,293,283),Rect2(362,34,241,267),Rect2(694,10,206,291),Rect2(1010,12,219,289),
 	Rect2(18,326,277,278),Rect2(369,348,230,261),Rect2(681,319,230,290),Rect2(1000,326,240,278),
@@ -560,7 +562,23 @@ const CELLS=[
 	Rect2(786,794,151,209),
 	Rect2(978,794,156,213),
 	Rect2(1167,797,158,212),
-	Rect2(1356,799,142,207)]
+	Rect2(1356,799,142,207),
+	Rect2(56,8,162,244),Rect2(315,10,182,242),Rect2(570,10,176,242),
+	Rect2(835,10,155,242),Rect2(1087,12,154,240),Rect2(1344,8,160,244),
+	Rect2(54,264,159,242),Rect2(291,265,178,241),Rect2(552,266,175,240),
+	Rect2(822,265,151,241),Rect2(1084,265,149,241),Rect2(1332,264,156,242),
+	Rect2(25,521,180,241),Rect2(286,522,173,240),Rect2(555,521,160,241),
+	Rect2(819,521,155,240),Rect2(1086,521,148,240),Rect2(1351,517,142,244),
+	Rect2(44,776,181,240),Rect2(297,777,173,229),Rect2(557,776,159,234),
+	Rect2(814,776,155,238),Rect2(1070,774,147,240),Rect2(1336,773,131,241),
+	Rect2(52,12,177,237),Rect2(303,12,185,237),Rect2(558,13,188,237),
+	Rect2(804,15,198,235),Rect2(1064,19,185,232),Rect2(1303,22,213,228),
+	Rect2(38,267,192,237),Rect2(296,269,191,235),Rect2(547,270,194,234),
+	Rect2(797,271,198,233),Rect2(1054,276,189,229),Rect2(1302,275,207,229),
+	Rect2(34,524,195,231),Rect2(288,524,203,231),Rect2(533,526,212,229),
+	Rect2(785,526,216,229),Rect2(1044,530,211,225),Rect2(1293,529,224,226),
+	Rect2(29,778,202,233),Rect2(271,778,213,233),Rect2(528,781,215,230),
+	Rect2(781,781,220,230),Rect2(1038,781,211,230),Rect2(1293,781,225,230)]
 const VIEWS=[3,3,2,1,0,1,2,3]
 var sector=-1
 var step=0.
@@ -604,6 +622,8 @@ func show_cel(sheet,row,column,mirror):
 
 const HEIGHTS=[1.93,1.8,1.56,1.88,1.93,1.93,1.8,1.56,1.88,1.93,1.9,1.82,1.62,1.86,1.74,1.89,1.74,1.88,1.83,1.96,2.01,2.13,2.34,2.35,1.99,1.92,1.81,1.88,1.82,1.94,2.01,2.19,2.26,2.33,2.37,2.31,2.27,2.05,1.85,1.79,1.8]
 func atlas_index(id):
+	if id>=617:return 25
+	if id>=593:return 24
 	if id>=337:return 16+int((id-337)/32.)
 	if id>=313:return 15
 	if id>=289:return 14
@@ -715,9 +735,27 @@ func handle_pose(g):
 
 var shot_x=0.
 var fade=false
+var gather_from_run=false
+var turn_from=0
+var turn_to=0
+
+# A quarter-turn occupies six drawings. Adjacent eighth-turns use half
+# the strip in either direction, with the planted knee at the midpoint.
+func pivot_pose(a,b,u):
+	var rear=a in [3,4,5] or b in [3,4,5]
+	var left=a in [5,6,7] or b in [5,6,7]
+	var base=(617 if rear else 629)+(6 if left else 0)
+	var center=4 if rear else 0
+	var start=mini(2,absi(posmod(a-center+4,8)-4))
+	var end=mini(2,absi(posmod(b-center+4,8)-4))
+	var index=roundi(2.5*lerpf(start,end,clampf(u,0.,1.)))
+	pose_frame(base+index)
 
 # Pose height includes the raised arm. The underlying torso stays at jersey scale.
 func draw_height(id):
+	if id>=617:return [1.86,1.84,1.80,1.77,1.74,1.73][(id-617)%6]
+	if id>=605:return [1.78,1.79,1.78,1.79,1.81,1.84][(id-605)%6]
+	if id>=593:return [1.84,1.82,1.79,1.76,1.74,1.76][(id-593)%6]
 	var col=(id-337)%8
 	if id>=529 or id<369:return 1.87
 	if id<401:return [1.68,1.69,1.76,1.81,1.88,1.98,2.19,1.97][col]
@@ -812,6 +850,9 @@ func sync(g,dt):
 	var h=g.ball.position.y-p.y
 	var moving=delta>.001 and dt>0.
 	if sector==0 or sector==4:mirror=g.hand<0.
+	var collecting=g.dunk>=0. or g.state==g.State.GATHER
+	if collecting and not gathering:
+		gather_from_run=run_time>.045 or prior_move!=""
 	if dt<=0. or delta>1. or g.state!=g.State.DRIBBLE or g.dunk>=0.:
 		turn_age=1.
 		run_time=0.
@@ -822,7 +863,9 @@ func sync(g,dt):
 		if prior_move!="" and g.trick=="":
 			exiting_move=true
 			turn_age=0.
-		elif prior_sector!=sector and run_time>.19 and turn_age>.105:
+		elif prior_sector!=sector and run_time>.19 and g.trick=="":
+			turn_from=prior_sector
+			turn_to=sector
 			exiting_move=false
 			turn_age=0.
 		if g.trick!="" and prior_move!=g.trick:
@@ -833,11 +876,15 @@ func sync(g,dt):
 	var angle=[3,3,1,1,0,2,2,3][sector]
 	var t=g.dunk-g.approach_time
 	hop=0.
-	var collecting=g.dunk>=0. or g.state==g.State.GATHER
 	if collecting and not gathering:
 		pickup_origin=leather.position-p
 		shot_x=p.x
 		fade=g.style.contains("Fade")
+		# The two diagonal release banks keep their outside hand. Carry
+		# that same wrist through a moving pickup across the center lane.
+		if gather_from_run and absf(pickup_origin.x)>.18 and not fade:
+			if pickup_origin.x<0.:shot_x=maxf(1.65,shot_x)
+			elif shot_x>=1.65:shot_x=-shot_x
 	gathering=collecting
 	if g.state<=g.State.GATHER:following_layup=g.state==g.State.GATHER and g.finish.kind!=""
 	if g.dunk>=0.:
@@ -845,12 +892,32 @@ func sync(g,dt):
 		else:rim_pose(t)
 	elif g.state==g.State.GATHER and g.finish.kind!="":
 		var f=g.finish
-		finish_side=f.hand
-		scoop_pose(f.hand<0.,f.clock/f.plant,(f.clock-f.plant)/maxf(.1,g.ideal-f.plant),f.kind.contains("Euro"))
+		finish_side=signf(pickup_origin.x) if gather_from_run and absf(pickup_origin.x)>.18 else f.hand
+		var plant=f.clock/f.plant
+		var low=599 if finish_side<0. else 593
+		var high=low+12
+		var euro=f.kind.contains("Euro")
+		if gather_from_run and plant<.28:
+			sequence([low,low+1,low+2,low+3,low+4],plant/.28)
+		elif gather_from_run and plant<1. and not euro:
+			var carry=505 if finish_side<0. else 497
+			sequence([low+4,carry,carry+1,carry+2,low+3,low+4,low+5],(plant-.28)/.72)
+		elif gather_from_run and not euro:
+			var lift=505 if finish_side<0. else 497
+			sequence([high,high+1,high+2,high+3,high+4,high+5,lift+5,lift+6,lift+7],(f.clock-f.plant)/maxf(.1,g.ideal-f.plant))
+		elif gather_from_run and plant<1.:
+			var split=385 if finish_side<0. else 377
+			sequence([split,split+1,split+2,split+3,high,high+1,high+2,high+3,high+4,high+5],(plant-.28)/.72)
+		else:
+			scoop_pose(finish_side<0.,plant,(f.clock-f.plant)/maxf(.1,g.ideal-f.plant),euro)
 	elif g.launched and following_layup and g.state>=g.State.FLIGHT:
 		layup_descent(finish_side<0.,g.age/.37)
 	elif g.state==g.State.GATHER:
-		jump_pose(shot_x,fade,minf(1.,g.charge/maxf(.1,g.ideal)))
+		var progress=minf(1.,g.charge/maxf(.1,g.ideal))
+		if gather_from_run and progress<.21:
+			var pickup=599 if pickup_origin.x<0. else 593
+			sequence([pickup,pickup+1,pickup+2,pickup+3,pickup+4],progress/.21)
+		else:jump_pose(shot_x,fade,progress)
 	elif g.launched and p.y>.04:jump_pose(shot_x,fade,1.+minf(.3,g.age*.94))
 	elif not following_layup and g.landing_time>.04:jump_pose(shot_x,fade,1.3)
 	elif following_layup and g.landing_time>0.:
@@ -866,10 +933,8 @@ func sync(g,dt):
 		else:
 			var row_start=259 if right else 253
 			pose_frame(row_start+(5 if turn_age<.05 else 0))
-	elif not exiting_move and turn_age<.14 and moving and g.state==g.State.DRIBBLE and not g.posting:
-		var order=[1,2,3,4,5] if sector in [0,3,4,5] else [1,3,4,5,0]
-		if sector in [2,6]:order=[2,3,4,3,2]
-		cut_pose(order[mini(4,int(turn_age/.028))])
+	elif not exiting_move and turn_age<.096 and moving and g.state==g.State.DRIBBLE and not g.posting:
+		pivot_pose(turn_from,turn_to,turn_age/.085)
 	elif g.landing_time>.09:show_cel(4,angle,3,false)
 	elif sector==4 and g.state==g.State.DRIBBLE and not moving and not g.posting:
 		var cycle=fposmod(g.bounce/PI+.5,1.)
@@ -1437,7 +1502,23 @@ const PALMS=[
 	Vector2.ZERO,
 	Vector2.ZERO,
 	Vector2.ZERO,
-	Vector2.ZERO]
+	Vector2.ZERO,
+	Vector2(57,137),Vector2(62,125),Vector2(59,82),
+	Vector2(54.5,102),Vector2(42,114),Vector2(54,170),
+	Vector2(-58.5,138),Vector2(-63,123),Vector2(-60.5,78),
+	Vector2(-54.5,101),Vector2(-41.5,113),Vector2(-54,170),
+	Vector2(69,161),Vector2(64.5,164),Vector2(61,165),
+	Vector2(57.5,168),Vector2(52,175),Vector2(43,181),
+	Vector2(-71.5,150),Vector2(-63.5,152),Vector2(-58.5,159),
+	Vector2(-51.5,162),Vector2(-45.5,172),Vector2(-37.5,174),
+	Vector2(66.5,74),Vector2(65.5,66),Vector2(66,62),
+	Vector2(71,59),Vector2(64.5,60),Vector2(79.5,65),
+	Vector2(-72,68),Vector2(-70.5,67),Vector2(-70,61),
+	Vector2(-70,61),Vector2(-63.5,59),Vector2(-76.5,65),
+	Vector2(73.5,80),Vector2(70.5,82),Vector2(77,76),
+	Vector2(76,75),Vector2(74.5,73),Vector2(86,74),
+	Vector2(-77,77),Vector2(-75.5,79),Vector2(-79.5,75),
+	Vector2(-77,75),Vector2(-74.5,73),Vector2(-82.5,74)]
 var leather:MeshInstance3D
 var release_offset=Vector3.ZERO
 var contact=Vector3.ZERO
@@ -1561,12 +1642,18 @@ func align_ball(g):
 		# Brake into the next wrist target rather than reversing direction
 		# instantly at every new drawing. Do not filter the shot release.
 		var next=visible_velocity.lerp(error*.42,1.-pow(.50,rate))
+		if cel>=617 and turn_age<.096:
+			# A pivot swaps the wrist target before the ball has changed
+			# direction. Keep its incoming speed through the braking step.
+			next=visible_velocity.move_toward(next,.085*rate)
 		var speed=.225 if g.trick!="" or turn_age<.19 else .21
 		var change=next.limit_length(speed)*rate
 		if change.dot(error)>error.length_squared():change=error
 		target=raw.lerp(p+last_visible+change,influence)
 		target=p+last_visible+(target-p-last_visible).limit_length(.30*rate)
 		visible_velocity=change/maxf(rate,.001)
+	elif handling and free_dribble:
+		visible_velocity=((target-p-last_visible)/maxf(.001,run_dt*60.)).limit_length(.22)
 	else:visible_velocity=Vector3.ZERO
 	free_dribble=handling
 

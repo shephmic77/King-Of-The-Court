@@ -1,3 +1,9 @@
+## Pivot and pickup drawings
+
+Two transparent sheets generated from the original ink_run chimp add 48 whole-body drawings with individual palm coordinates. The active guard turns through partial arcs and keeps the incoming wrist for moving gathers. The 300-tick pace drill now shows 68 poses, with ball velocity change RMS 0.0660. Peak lateral movement in river_test was 0.2204. The six paths in pickup.gd check both sides and cap the projected gather step at 0.35 units.
+
+The 18-script suite passed. After final pivot damping, reran the rendered pace drill, river_test, pickup, scrimmage_test, check and input. Compared synchronized Godot recordings at normal and reduced speed. Quick reversals can still skip angles. No hardware controller test. The paired replay is Run-It-Back-compare.html in the RIB workspace.
+
 ## Contact, braking and landing pass
 
 The chimp brakes across the old lane before changing direction. Diagonal swing frames keep moving between drawings. Short planted intervals, a lower scoop, a wider Eurostep and a wrist-led dunk now use the existing artwork. Blocks track the displayed ball during release.
