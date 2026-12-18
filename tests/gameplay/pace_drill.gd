@@ -15,6 +15,8 @@ func _initialize():
 	var live="--live" in OS.get_cmdline_user_args()
 	var render=DisplayServer.get_name()!="headless" and not live
 	var reel=Image.create(1920,2880,false,Image.FORMAT_RGB8) if render else null
+	var frames=[]
+	var strip=Image.create(15*228,352,false,Image.FORMAT_RGB8) if render else null
 	var fail=0
 	for loop in (5 if live else 1):
 		g.reset()
@@ -49,15 +51,27 @@ func _initialize():
 			last_ball=b
 			last_vel=v
 			if live:await physics_frame
-			elif render and tick%2==0:
+			elif render:
 				await RenderingServer.frame_post_draw
 				var pt=g.art.camera.unproject_position(g.player.position+Vector3.UP*.97)
-				var tile=root.get_texture().get_image().get_region(Rect2i(int(pt.x)-130,int(pt.y)-130,260,260))
+				var viewport=root.get_texture().get_image()
+				viewport.convert(Image.FORMAT_RGB8)
+				var rect=Rect2i(int(pt.x)-114,int(pt.y)-176,228,352)
+				strip.blit_rect(viewport,rect,Vector2i((tick%15)*228,0))
+				if tick%15==14:frames.append(Marshalls.raw_to_base64(strip.save_jpg_to_buffer(.92)))
+				if tick%2:continue
+				var tile=viewport.get_region(Rect2i(int(pt.x)-130,int(pt.y)-130,260,260))
 				tile.convert(Image.FORMAT_RGB8)
 				tile.resize(192,192)
 				reel.blit_rect(tile,Rect2i(0,0,192,192),Vector2i(192*((tick/2)%10),192*(tick/20)))
 		for key in keys:Input.action_release(key)
 		print("Poses ",seen.size(),"  ball jumps ",jumps,"  peak ",worst,"  RMS velocity change ",sqrt(jitter/296.))
-		if jumps>0 or seen.size()<60:fail+=1
-	if render:reel.save_png("res://development/screenshots/cuts.png")
+		if jumps>0 or seen.size()<60 or sqrt(jitter/296.)>.085:fail+=1
+	if render:
+		reel.save_png("res://development/screenshots/cuts.png")
+		var html=preload("res://tests/gameplay/motion_review.gd").HTML
+		html=html.replace("135","300").replace("134","299").replace("Actions start at frame 31","Direction changes every 25 frames")
+		html=html.replace("main,footer","main{max-width:320px;margin:auto}main,footer")
+		var file=FileAccess.open("res://development/screenshots/pace.html",FileAccess.WRITE)
+		file.store_string(html.replace("@data",JSON.stringify([frames])).replace("@labels",'["Crossovers · hesitations · stepback"]'))
 	quit(1 if fail else 0)

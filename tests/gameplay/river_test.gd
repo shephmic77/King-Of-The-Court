@@ -19,6 +19,8 @@ func _initialize():
 		root.get_texture().get_image().save_png("res://development/screenshots/vertical.png")
 	var plants=0
 	var max_drift=0.
+	var swings=0
+	var max_swing_error=0.
 	var hand_samples=0
 	var max_gap=0.
 	for i in 8:
@@ -30,18 +32,26 @@ func _initialize():
 		var reel=Image.create(12*144,144,false,Image.FORMAT_RGB8)
 		var last_id=-1
 		var last_root=Vector3.ZERO
+		var last_player=Vector3.ZERO
 		for j in 35:
 			g._physics_process(1./(60.*g.COURT_SPEED))
 			var actor=g.illustrated_guard
 			if j>=12 and actor.sector==i:
-				if actor.cel>=185 and actor.cel%2==0 and last_id==actor.cel:
+				var diagonal=actor.cel>=433 and actor.cel<465
+				var plant_frame=(actor.cel-433)%16 in [1,12] if diagonal else actor.cel>=185 and actor.cel<217 and actor.cel%2==0
+				if plant_frame and last_id==actor.cel:
 					plants+=1
 					max_drift=maxf(max_drift,actor.global_position.distance_to(last_root))
+				elif diagonal and last_id==actor.cel:
+					swings+=1
+					var travel=g.player.position-last_player
+					max_swing_error=maxf(max_swing_error,(actor.global_position-last_root-travel).length())
 				if g.ball.position.y>=.86:
 					hand_samples+=1
 					max_gap=maxf(max_gap,actor.contact.distance_to(actor.leather.position))
 			last_id=actor.cel
 			last_root=actor.global_position
+			last_player=g.player.position
 			if render and j>=11 and j%2==1:
 				await RenderingServer.frame_post_draw
 				var pt=g.art.camera.unproject_position(g.player.position+Vector3.UP*.97)
@@ -61,6 +71,8 @@ func _initialize():
 			img.save_png("res://development/screenshots/river%d.png"%i)
 	if plants<8 or max_drift>.005 or hand_samples<48 or max_gap>.21:fail+=1
 	print("Planted ticks ",plants," max drift ",max_drift," high dribbles ",hand_samples," max gap ",max_gap)
+	print("Diagonal swing ticks ",swings," max travel error ",max_swing_error)
+	if swings<4 or max_swing_error>.005:fail+=1
 	# Continuous turn drill. Record the live viewport without pausing the simulation.
 	g.reset()
 	g.player.position=Vector3(1.,0.,2.)

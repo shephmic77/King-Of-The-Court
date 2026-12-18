@@ -676,6 +676,27 @@ func stick_finish_range():
 func distance():
 	return Vector2(player.position.x,player.position.z-RIM.z).length()
 
+# Brake across the plant while building speed into the new lane. Splitting
+# the axes avoids drifting down the old lane while the torso turns.
+func plant_velocity(target: Vector3, dt: float) -> Vector3:
+	var pace=velocity.length()
+	if target.length_squared()<.0001:
+		return velocity.move_toward(Vector3.ZERO,braking*(1.+.31*smoothstep(1.,sprint_speed,pace))*dt)
+	var axis=target.normalized()
+	var along=velocity.dot(axis)
+	var across=velocity-axis*along
+	var cut=smoothstep(.08,.95,1.-along/maxf(.01,pace))
+	var traction=braking*lerpf(.56,1.23,cut)
+	across=across.move_toward(Vector3.ZERO,traction*dt)
+	var push=acceleration*(1.+.24*(1.-smoothstep(.1,run_speed,absf(along))))
+	if along<0.:
+		# Carry any unused part of this tick into the push-off.
+		var stop_time=minf(dt,-along/(braking*1.37))
+		along=move_toward(along,0.,braking*1.37*stop_time)
+		dt-=stop_time
+	along=move_toward(along,target.length(),dt*(braking if along>target.length() else push))
+	return axis*along+across
+
 func move(direction: Vector3, sprint: bool, dt: float):
 	var facing = (Input.is_action_pressed("face_up") or (square_time>0 and not sprint)) and state==State.DRIBBLE
 	var speed = 3.8 if facing else (sprint_speed if sprint else run_speed)
@@ -687,7 +708,7 @@ func move(direction: Vector3, sprint: bool, dt: float):
 	var response = braking if direction.is_zero_approx() else acceleration+21.*reversing
 	# Preserve the first stride on a drive. Cut the old sideways momentum
 	# faster on a planted change of direction than on a gentle stick turn.
-	if direction.length_squared()>.45 and velocity.length_squared()>2.25:
+	if not vertical_solo and direction.length_squared()>.45 and velocity.length_squared()>2.25:
 		var axis = direction.normalized()
 		var slip = velocity.slide(axis)
 		velocity -= slip*(1.-exp(-dt*6.))*smoothstep(.26,.91,slip.length()/speed)
@@ -695,7 +716,10 @@ func move(direction: Vector3, sprint: bool, dt: float):
 		# Load the plant during the hold instead of running under the board.
 		speed *= smoothstep(.65,1.58,distance())
 		response = maxf(response,58.)
-	velocity = velocity.move_toward(direction*speed,response*dt)
+	if vertical_solo and not green_hold:
+		velocity=plant_velocity(direction*speed,dt)
+	else:
+		velocity = velocity.move_toward(direction*speed,response*dt)
 	if match_play!=null and match_play.enabled:
 		velocity=match_play.edge_push(player.position,velocity,dt)
 	player.position += velocity*dt

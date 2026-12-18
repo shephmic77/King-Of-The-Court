@@ -218,15 +218,18 @@ func attack(g,dir,dt):
 		points(g,false)
 		return true
 	if g.state>=g.State.FLIGHT and g.dunk<0.:
-		if block_time>.205 and block_time<.31 and block_id>=2 and g.age<.075 and coverage(g.player.position.slide(Vector3.UP),bots[block_id].position)>.91 and g.ball.position.y<2.96 and g.ball.position.slide(Vector3.UP).distance_to(bots[block_id].position)<1.14:
+		# During release the ink ball eases out of the palm for 105 ms.
+		# Test the rendered center and begin the deflection there too.
+		var visible_ball=g.illustrated_guard.leather.position
+		if block_time>.205 and block_time<.31 and block_id>=2 and g.age<.075 and coverage(g.player.position.slide(Vector3.UP),bots[block_id].position)>.91 and visible_ball.y<2.96 and visible_ball.slide(Vector3.UP).distance_to(bots[block_id].position)<1.14:
+			g.ball.position=visible_ball
 			loose(g,false,Vector3(2.,2.,3.),"Blocked!",true)
 			return true
-		if not rim_hit and g.motion.y<0. and g.ball.position.y>=3. and g.ball.position.y<3.22:
-			for i in range(2,5):
-				if bots[i].position.distance_to(g.ball.position.slide(Vector3.UP))<.65 and block_id==i and block_time>.235 and block_time<.315:
-					loose(g,false,Vector3(2.,2.,3.),"Late swat!",true)
-					boost(i,.24)
-					return true
+		if not rim_hit and g.motion.y<0. and visible_ball.y>=3. and visible_ball.y<3.22:
+			if block_id>=2 and bots[block_id].position.distance_to(visible_ball.slide(Vector3.UP))<.65 and block_time>.235 and block_time<.315:
+				g.ball.position=visible_ball
+				loose(g,false,Vector3(2.,2.,3.),"Late swat!",true)
+				return true
 		if g.age>.18 and g.motion.y<0. and g.ball.position.y<2.79:
 			if g.board_jump>=0.:
 				jump=clampf(.68-g.board_jump,0.,.6)

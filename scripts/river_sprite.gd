@@ -679,12 +679,18 @@ func handle_pose(g):
 		# Head up, hang, dip past the outside knee, then extend into the drive.
 		if rear:
 			sequence([222,218,217,217,218,219,220,221,222],u)
+		elif sector in [2,6]:
+			var side=CUT_ROW[sector]
+			var guard=259 if sector==2 else 253
+			sequence([guard+1,guard+2,side+2,side+2,guard+2,guard+3,side+3,side+4,guard+4,guard+5],u)
 		else:
 			var base=CUT_ROW[sector]
 			var order=[5,3,1,0,0,1,2,3,4,5] if sector==0 else [0,1,2,2,2,1,3,4,5,0]
 			pose_frame(base+order[int(minf(.999,u)*order.size())])
 	elif g.trick=="stepback":
-		if u<.14:cut_pose(1)
+		if rear and u>.75:
+			sequence([220,219,218,217,218],(u-.75)/.25)
+		elif u<.14:cut_pose(1)
 		elif u>.88:cut_pose(1 if u>.94 else 3)
 		else:sequence([90,91,92,94,93,94,92,94,90],(u-.14)/.74)
 		hop=.14*sin(PI*clampf((u-.34)/.32,0.,1.))
@@ -696,11 +702,16 @@ func handle_pose(g):
 		var start=229 if left else 223
 		var end=223 if left else 229
 		if rear:
-			sequence([start+1,start+2,start+3,start+4,94,92,end+3,end+2,end+1,end+5],u)
+			sequence([start,start+1,start+2,start+3,start+4,220,219,218,end,end+1,end+2,end+3,end+4,end+5],u)
 		else:
 			var source=253 if left else 259
 			var dest=259 if left else 253
-			sequence([source+1,source+2,source+3,source+4,238,239,dest+4,dest+3,dest+5,dest],u)
+			if sector in [2,6]:
+				var lead=241 if left else 247
+				var trail=247 if left else 241
+				sequence([source+4,source+3,lead+2,lead+3,lead+4,238,239,trail+4,trail+3,trail+2,235,trail+1,dest+5],u)
+			else:
+				sequence([source,source+1,source+2,source+3,source+4,237,238,239,240,dest+4,dest+3,dest+2,dest+1,dest+5],u)
 
 var shot_x=0.
 var fade=false
@@ -750,18 +761,29 @@ func rim_pose(t):
 	if t<.52:
 		sequence([417,513,418,514,419,515,420,516,421,517,422,518,519,423,520,424],t/.52)
 	elif t<.625:pose_frame(424)
-	else:sequence([425,521,522,426,523,427,524,428,525,429,526,527,528,430,431,432],(t-.625)/.38)
+	elif t<.86:sequence([425,521,522,426,523,427,524,428,525],(t-.625)/.235)
+	else:absorb_landing((t-.86)/.13)
+
+func absorb_landing(u):
+	# Feet stay on the floor as the knees load, then open into the ready stance.
+	sequence([525,429,526,527,528,430,431,432],u)
+	var height=lerpf(1.61,1.43,smoothstep(0.,.48,u))
+	height+=.35*smoothstep(.48,1.,u)
+	pixel_size=height/(region_rect.size.y-4.)
 
 func scoop_pose(left,plant,rise,euro):
 	var a=409 if left else 401
 	var b=505 if left else 497
-	if plant<1.:
-		var steps=[a,b,b+1,a+1,b+2,a+2,b+3,a+3]
-		if euro:
-			var split=385 if left else 377
-			steps=[a,b,b+1,split,split+1,split+2,split+3,split+2,a+1,b+2,a+2,b+3,a+3]
-		sequence(steps,plant)
-	else:sequence([a+3,b+3,a+4,b+4,b+5,a+5,b+6,b+7,a+6],rise)
+	if plant<1. and not euro:
+		# Keep the ball below the shoulder through the last running step.
+		sequence([a,b,b+1,b+2],plant)
+	elif plant<1.:
+		var split=385 if left else 377
+		sequence([a,b,b+1,split,split+1,split+2,split+3,split+2,a+1,b+2,a+2,b+3,a+3],plant)
+	elif euro:
+		sequence([a+3,b+3,a+4,b+4,b+5,a+5,b+6,b+7,a+6],rise)
+	else:
+		sequence([b+2,a+1,b+3,a+2,b+4,b+5,b+6,b+7],rise)
 
 func layup_descent(left,u):
 	var a=409 if left else 401
@@ -831,8 +853,8 @@ func sync(g,dt):
 		jump_pose(shot_x,fade,minf(1.,g.charge/maxf(.1,g.ideal)))
 	elif g.launched and p.y>.04:jump_pose(shot_x,fade,1.+minf(.3,g.age*.94))
 	elif not following_layup and g.landing_time>.04:jump_pose(shot_x,fade,1.3)
-	elif following_layup and g.landing_time>.04:
-		sequence([428,429,430,431,432],1.-g.landing_time/.23)
+	elif following_layup and g.landing_time>0.:
+		absorb_landing(1.-g.landing_time/.23)
 	elif g.fake>0.:show_cel(4,angle,[1,2,2,1,0][clampi(int((.24-g.fake)*21.),0,4)],false)
 	elif g.trick in ["cross","double","scissor","inout","stepback","hesitate","stutter"]:
 		handle_pose(g)
@@ -846,6 +868,7 @@ func sync(g,dt):
 			pose_frame(row_start+(5 if turn_age<.05 else 0))
 	elif not exiting_move and turn_age<.14 and moving and g.state==g.State.DRIBBLE and not g.posting:
 		var order=[1,2,3,4,5] if sector in [0,3,4,5] else [1,3,4,5,0]
+		if sector in [2,6]:order=[2,3,4,3,2]
 		cut_pose(order[mini(4,int(turn_age/.028))])
 	elif g.landing_time>.09:show_cel(4,angle,3,false)
 	elif sector==4 and g.state==g.State.DRIBBLE and not moving and not g.posting:
@@ -1428,17 +1451,28 @@ func align_ball(g):
 	var t=g.dunk-g.approach_time
 	global_position=p+Vector3.UP*hop+plant_shift
 	# Hold a planted whole drawing until the next stride, without delaying controls.
-	var planted=(cel>=217 and cel<265 and (cel-217)%6 in [1,2,3,4]) or (cel>=433 and cel<465)
+	# Swing frames must continue travelling between drawings. Freezing a
+	# passing leg and catching up on each cel change causes a repeated hitch.
+	var diagonal_plant=cel>=433 and cel<465 and (cel-433)%16 in [1,12]
+	var planted=(cel>=217 and cel<265 and (cel-217)%6 in [2,3]) or diagonal_plant
 	if planted and g.state==g.State.DRIBBLE and run_dt>0.:
 		if foot_cel!=cel:foot_plant=p
 		foot_cel=cel
 		global_position=p+(foot_plant-p).limit_length(.13)
 	else:foot_cel=-1
-	if g.dunk>=0. and t>.29 and t<.74:
-		# Move the entire airborne drawing onto the front lip, then let go.
+	var over_rim=Vector3.ZERO
+	if g.dunk>=0. and t>.15 and t<.74:
+		# Clear the outside of the hoop first. The wrist travels with the
+		# ball until the fingers hook the near lip and the ball rolls inward.
 		var lip=g.RIM+Vector3(-.13,0,.35)
-		var hold=smoothstep(.29,.516,t)*(1.-smoothstep(.61,.74,t))
-		global_position=p.lerp(lip-palm,hold)
+		var sweep=smoothstep(.408,.55,t)
+		var radius=.685*(1.-sweep)
+		var height=.312-19.*pow(minf(0.,t-.466),2.)-.117*smoothstep(.47,.54,t)
+		over_rim=g.RIM+Vector3(-.13,0,.35).normalized()*radius+Vector3.UP*height
+		var wrist=over_rim-Vector3.UP*.16
+		var grip=wrist.lerp(lip,smoothstep(.447,.51,t))
+		var hold=smoothstep(.15,.32,t)*(1.-smoothstep(.61,.74,t))
+		global_position=p.lerp(grip-palm,hold)
 	contact=global_position+palm
 	var target=original
 	var elapsed=g.dunk if g.dunk>=0. else g.charge
@@ -1453,7 +1487,7 @@ func align_ball(g):
 	if g.dunk>=0.:
 		if t<.54:
 			var carry=contact+cam.y*.12+cam.z*.12
-			target=pickup.lerp(carry,smoothstep(0.,.08,g.dunk)).lerp(original,smoothstep(.45,.54,t))
+			target=pickup.lerp(carry,smoothstep(0.,.08,g.dunk)).lerp(over_rim,smoothstep(.32,.37,t))
 	elif g.state==g.State.GATHER:
 		var grip=contact+cam.z*.14+cam.y*(.09 if g.charge>.42 else .015)
 		target=pickup.lerp(grip,smoothstep(.0,.08,g.charge))
@@ -1482,6 +1516,16 @@ func align_ball(g):
 			bounce.x=p.x+lane*(1.04 if sector in [2,6] else .85)
 			bounce.z=p.z+.49
 		target=bounce.lerp(contact-cam.y*.145+cam.z*.11,strength)
+		if cel>=433 and cel<465 and g.trick=="" and turn_age>=.235:
+			# Release from the fingertips, travel freely, then meet the
+			# returning hand. Keep depth on the visible side of the shoe.
+			var phase=fposmod(g.bounce/PI+.5,1.)
+			var flight=minf(phase,1.-phase)
+			var finger=contact-cam.y*.145+cam.z*.11
+			var arc=1.-pow(1.-minf(1.,flight/.37),2.)
+			var floor_point=Vector3(bounce.x,.20,bounce.z)
+			target=floor_point.lerp(finger,smoothstep(0.,.34,flight))
+			target.y=lerpf(.20,maxf(.20,finger.y),arc)
 	elif g.age<.105:
 		target+=release_offset*(1.-smoothstep(0.,.105,g.age))
 	# Keep a turn from teleporting the dribble between the two silhouettes.
@@ -1500,7 +1544,7 @@ func align_ball(g):
 	# Filter in the moving player's coordinate system. A change of pose can
 	# move the annotated wrist a metre without the ball travelling that far.
 	var handling=g.state==g.State.DRIBBLE and g.dunk<0. and not g.posting and run_dt>0.
-	if handling and free_dribble and cel>=121 and cel<217 and g.trick=="" and turn_age>=.235:
+	if handling and free_dribble and ((cel>=121 and cel<217) or (cel>=433 and cel<465)) and g.trick=="" and turn_age>=.235:
 		# Interpolate in wrist space across release and catch while preserving floor contact.
 		if original.y>.24:
 			var rate=clampf(60.*run_dt,0.,2.)
@@ -1514,8 +1558,10 @@ func align_ball(g):
 		var goal=target-p
 		var error=goal-last_visible
 		var rate=clampf(60.*run_dt,0.,2.)
-		var next=visible_velocity.lerp(error*.72,1.-pow(.24,rate))
-		var speed=.25 if g.trick!="" or turn_age<.19 else .21
+		# Brake into the next wrist target rather than reversing direction
+		# instantly at every new drawing. Do not filter the shot release.
+		var next=visible_velocity.lerp(error*.42,1.-pow(.50,rate))
+		var speed=.225 if g.trick!="" or turn_age<.19 else .21
 		var change=next.limit_length(speed)*rate
 		if change.dot(error)>error.length_squared():change=error
 		target=raw.lerp(p+last_visible+change,influence)

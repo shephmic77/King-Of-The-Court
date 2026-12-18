@@ -39,6 +39,7 @@ func plan(name_: String, pos: Vector3, hoop: Vector3, profile=0):
 	left = Vector3(forward.z,0,-forward.x)
 	side = 1. if pos.x>0 else -1.
 	plant = .33 if kind=="Wrong foot" else .42
+	if athlete==0 and kind=="Eurostep":plant=.45
 	if kind=="Stride stop":
 		plant = .46
 	elif kind=="Delayed scoop":
@@ -88,6 +89,11 @@ func authored_path(t):
 	progress = lerpf(progress,through,.66*long_gather)
 	var lateral = 0.
 	match kind:
+		"Scoop":
+			if athlete==0:
+				# Stay low through one continuous outside stride, then lift.
+				progress=.8*smoothstep(0.,.53,t)+.2*smoothstep(.3,.73,t)
+				lateral=.4*smoothstep(0.,.38,t)-.19*smoothstep(.38,.73,t)
 		"Cradle":
 			lateral = -.4*first+.97*second
 		"Stride stop":
@@ -99,7 +105,10 @@ func authored_path(t):
 			lateral = .98*first-1.66*second-.24*smoothstep(plant,.69,t)
 		"Eurostep":
 			lateral = -1.12*first+1.86*second+.31*clampf((t-plant)/.3,0,1)
-			if athlete==0:lateral-=.13*(first-second)
+			if athlete==0:
+				# Hold the outside plant before driving across the defender.
+				lateral=-1.48*first+2.43*second+.25*smoothstep(plant,.73,t)
+				progress=lerpf(progress,smoothstep(0.,.66,t),.28)
 		"Reverse":
 			var target = Vector3(-side*.98,0,-3.72)
 			if start.distance_to(target)>3.5:
@@ -119,7 +128,11 @@ func authored_path(t):
 		# Gather the second foot under the hips before going up.
 		progress = lerpf(progress,.93*smoothstep(.0,plant-.045,t)+.07*smoothstep(plant,.73,t),.6)
 		lateral *= .55
-	return start+forward*length*progress+left*lateral
+	var result=start+forward*length*progress+left*lateral
+	if athlete==0 and kind in ["Eurostep","Scoop"]:
+		# On baseline approaches leave room for the trailing shoe.
+		result.z=maxf(minf(start.z,-4.91),result.z)
+	return result
 
 func pose(t):
 	clock = t
@@ -139,6 +152,7 @@ func pose(t):
 
 	if athlete==0 and kind in ["Scoop","Eurostep","Split Euro"]:
 		reach = smoothstep(plant+.028,.65,t)
+		if kind=="Scoop":reach=smoothstep(.488,.65,t)
 		turn += (.091 if kind=="Split Euro" else -.091)*sin(PI*clampf(t/.31,0.,1.))
 	if athlete==1:
 		turn = turn*.8+.38*sin(PI*clampf(t/.66,0.,1.))
@@ -155,7 +169,11 @@ func pocket(t):
 		"Delayed scoop": carry = Vector3(.54,1.06,.52).lerp(Vector3(.76,.61,.39),smoothstep(.19,.43,t))
 		"Split Euro": carry = Vector3(.71,1.37,.52).lerp(Vector3(-.65,.72,.61),smoothstep(.15,.37,t))
 		"Eurostep": carry = Vector3(-.73,.79,.56).lerp(Vector3(.71,1.41,.5),smoothstep(.17,.38,t))
-		"Scoop": carry = Vector3(.81,.47,.53)
+		"Scoop":
+			carry = Vector3(.81,.47,.53)
+			if athlete==0:
+				carry=Vector3(.61,.81,.52).lerp(Vector3(.89,.39,.58),smoothstep(.02,.32,t))
+				carry+=Vector3(.05,.17,.04)*smoothstep(.34,.53,t)
 		"Reverse": carry = Vector3(-.42,.86,.6)
 		"Inside hand": carry.x = -.53*hand
 	if athlete==1:
