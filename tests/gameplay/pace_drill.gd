@@ -13,6 +13,7 @@ func _initialize():
 		Input.action_release(action)
 	var keys=["back","right","forward","left"]
 	var live="--live" in OS.get_cmdline_user_args()
+	var reverse="--reverse" in OS.get_cmdline_user_args()
 	var render=DisplayServer.get_name()!="headless" and not live
 	var reel=Image.create(1920,2880,false,Image.FORMAT_RGB8) if render else null
 	var frames=[]
@@ -30,13 +31,15 @@ func _initialize():
 		var worst=0.
 		for tick in 300:
 			var direction=[4,3,2,5,6,7,0,1,4,5,2,3][tick/25]
+			if reverse:direction=[2,6,2,4,0,4,3,7,3,5,1,5][tick/25]
 			if tick%25==0:
 				for key in keys:Input.action_release(key)
 				for j in 4:
 					if direction==2*j or direction==(2*j+1)%8 or direction==(2*j+7)%8:Input.action_press(keys[j])
-			if tick in [36,105,192,260]:g.begin("cross")
-			if tick in [70,225]:g.begin("hesitate")
-			if tick==143:g.begin("stepback")
+			if not reverse:
+				if tick in [36,105,192,260]:g.begin("cross")
+				if tick in [70,225]:g.begin("hesitate")
+				if tick==143:g.begin("stepback")
 			g._physics_process(1./60.)
 			var b=actor.leather.position-g.player.position
 			var v=b-last_ball
@@ -68,10 +71,11 @@ func _initialize():
 		print("Poses ",seen.size(),"  ball jumps ",jumps,"  peak ",worst,"  RMS velocity change ",sqrt(jitter/296.))
 		if jumps>0 or seen.size()<60 or sqrt(jitter/296.)>.085:fail+=1
 	if render:
-		reel.save_png("res://development/screenshots/cuts.png")
+		reel.save_png("res://development/screenshots/reverse.png" if reverse else "res://development/screenshots/cuts.png")
 		var html=preload("res://tests/gameplay/motion_review.gd").HTML
 		html=html.replace("135","300").replace("134","299").replace("Actions start at frame 31","Direction changes every 25 frames")
 		html=html.replace("main,footer","main{max-width:320px;margin:auto}main,footer")
-		var file=FileAccess.open("res://development/screenshots/pace.html",FileAccess.WRITE)
+		if reverse:html=html.replace("@labels",'["Full reversals and diagonal cuts"]')
+		var file=FileAccess.open("res://development/screenshots/reverse.html" if reverse else "res://development/screenshots/pace.html",FileAccess.WRITE)
 		file.store_string(html.replace("@data",JSON.stringify([frames])).replace("@labels",'["Crossovers · hesitations · stepback"]'))
 	quit(1 if fail else 0)

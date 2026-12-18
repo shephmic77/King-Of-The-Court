@@ -1672,6 +1672,15 @@ func release():
 	var across = direction.cross(Vector3.UP)
 	if across.is_zero_approx():
 		across = Vector3.RIGHT
+	if gathered and finish.kind!="" and match_play!=null and match_play.enabled:
+		# Automatic layups have perfect input timing. A defender who stays
+		# square through the gather can still force a wide release.
+		var pressure=minf(match_play.paint_pressure,match_play.contest)
+		var composure=.06*match_play.heat[5]+.08*(match_play.balance[5]-.8)
+		var forced=.34*smoothstep(.51+composure,1.+composure,pressure)
+		if forced>absf(miss):
+			miss=forced*finish.side
+			if forced>.17:feedback="Smothered"
 	var target = RIM+across*miss
 	var duration = .85 if close else .92+distance()*.052
 	if finish.kind!="":

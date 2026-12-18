@@ -20,8 +20,18 @@ var screen=-1
 var screen_time=0.
 var screen_goal=Vector3.ZERO
 var score=Vector2i.ZERO
+var box_score=[Vector2i.ZERO,Vector2i.ZERO,Vector2i.ZERO,Vector2i.ZERO]
+var catch_age=10.
+var assisted=false
 var made=0
 var contest=0.
+var paint_pressure=0.
+var lane_reads=[0.,0.,0.]
+var shot_logged=false
+var return_cut=-1
+var return_time=0.
+var help_id=-1
+var help_time=0.
 var jump=0.
 var reach=0.
 var next_red=false
@@ -62,6 +72,8 @@ func setup(g):
 	reset(g,false)
 
 func reset(g,red):
+	catch_age=10.
+	assisted=false
 	phase=Phase.DEFEND if red else Phase.ATTACK
 	timer=0.
 	clock=0.
@@ -213,6 +225,15 @@ func check_ball(g,red,message):
 
 func attack(g,dir,dt):
 	var free=g.state==g.State.DRIBBLE and not g.launched and g.dunk<0.
+	if free:catch_age+=dt
+	if g.state==g.State.GATHER or g.dunk>=0.:assisted=catch_age<1.65
+	var kick=g.state==g.State.GATHER and g.finish.kind!="" and not g.launched and g.charge<g.finish.plant
+	if free:
+		paint_pressure=0.
+		shot_logged=false
+	if not shot_logged and (g.dunk>=0. or (g.state==g.State.GATHER and g.charge>.24 and g.finish.kind!="")):
+		remember_drive(g.player.position.x)
+		shot_logged=true
 	if g.makes>made:
 		made=g.makes
 		points(g,false)
@@ -243,8 +264,14 @@ func attack(g,dir,dt):
 		screen_time=3.6
 		screen_goal=bounded(bots[2].position+Vector3(-1.22 if screen==0 else 1.22,0,.12))
 		g.feedback="Screen coming"
-	var pass_now=free and (Input.is_action_just_pressed("team_pass") or Input.is_action_just_pressed("target_pass") or Input.is_action_just_pressed("set_screen"))
+	var pass_now=(free or kick) and (Input.is_action_just_pressed("team_pass") or Input.is_action_just_pressed("target_pass") or (free and Input.is_action_just_pressed("set_screen")))
 	if pass_now:
+		if kick:
+			g.state=g.State.DRIBBLE
+			g.finish.kind=""
+			g.automatic=false
+			g.charge=0.
+			paint_pressure=0.
 		receiver=choose(g,dir)
 		screen=-1
 		screen_time=1.6 if Input.is_action_just_pressed("set_screen") else 0.
@@ -253,7 +280,7 @@ func attack(g,dir,dt):
 		duration=.24+source.distance_to(bots[receiver].position)/19.
 		phase=Phase.PASS
 		timer=0.
-		g.feedback="Pass"
+		g.feedback="Kick out" if kick else "Pass"
 		g.velocity=Vector3.ZERO
 		g.trick=""
 		g.queued=""
@@ -279,12 +306,24 @@ func attack(g,dir,dt):
 	screen_time-=dt
 	if screen_time<=0.:screen=-1
 	support(g,dt,free)
-	var helper=1 if bots[3].position.distance_to(g.player.position)<bots[4].position.distance_to(g.player.position) else 2
+	var read=lane_reads[lane_index(g.player.position.x)]
+	var drives_in=g.velocity.dot(g.player.position.direction_to(FLOOR))>1.1 or kick
+	help_time=maxf(0.,help_time-dt)
+	if help_time<=0.:
+		help_id=-1
+		var beaten=coverage(g.player.position.slide(Vector3.UP),bots[2].position)<.25
+		if (free or kick) and g.distance()<4.6+read and (beaten or drives_in and read>.32) and pick_delay<.42:
+			var spot=g.player.position.lerp(FLOOR,.42)
+			help_id=3 if bots[3].position.distance_to(spot)<bots[4].position.distance_to(spot) else 4
+			help_time=.54
+			if read>.32:g.feedback="Help coming"
 	for i in 3:
 		var mark=g.player.position if i==0 else bots[i-1].position
 		var goal=mark+(FLOOR-mark).normalized()*1.43
 		if i==0:
 			goal+=g.velocity*.14
+			if drives_in and g.distance()<6.:
+				goal+=g.player.position.direction_to(FLOOR)*.48*read
 			if screen>=0 and pick_ready and bots[screen].position.distance_to(bots[2].position)<1.48:
 				pick_delay=.82
 				start_roll(screen)
@@ -293,9 +332,8 @@ func attack(g,dir,dt):
 		if i==0 and g.state>=g.State.FLIGHT:goal=FLOOR+Vector3(.9,0,1.)
 		if i!=0:
 			goal+=bots[i-1].get_meta("speed")*.14
-			var beaten=coverage(g.player.position.slide(Vector3.UP),bots[2].position)<.25
-			if i==helper and beaten and g.distance()<4.65 and pick_delay<.42:
-				goal=g.player.position.lerp(FLOOR,.35)
+			if i+2==help_id and help_time>0.:
+				goal=g.player.position.lerp(FLOOR,.42).slide(Vector3.UP)
 			elif mark.distance_to(FLOOR)>4.:
 				goal=goal.lerp(mark.lerp(g.player.position,.27),.42)
 		run_bot(2+i,goal,dt,5.28 if i==0 else 4.65,true)
@@ -317,6 +355,8 @@ func attack(g,dir,dt):
 			if pressure>.68 and block_time<=0. and g.charge>g.ideal-.225 and g.charge<g.ideal-.16 and pick_delay<=0.:
 				block_id=i
 				block_time=.54
+		if g.finish.kind!="":
+			paint_pressure=move_toward(paint_pressure,contest,dt*(2.15 if contest>paint_pressure else 5.))
 	else:contest=0.
 	return false
 
@@ -364,6 +404,25 @@ func pass_step(g,dt):
 	g.framing.track(g.art.camera,g.camera_home,g.player.position.lerp(target.position,u),Vector3.ZERO,g.ball.position,true,dt)
 	if u>=1.:
 		exchange(g,receiver)
+		catch_age=0.
+		# The nearest defender at the catch closes out. The original
+		# defender tracks the passer's cut instead of crossing the court.
+		var d=receiver+3
+		if bots[d].position.distance_to(g.player.position)<bots[2].position.distance_to(g.player.position):
+			var old=bots[2]
+			bots[2]=bots[d]
+			bots[d]=old
+			for stats in [heat,energy,balance,stagger,mass]:
+				var saved=stats[2]
+				stats[2]=stats[d]
+				stats[d]=saved
+		help_time=0.
+		help_id=-1
+		steal_windup=0.
+		block_time=0.
+		pick_delay=0.
+		return_cut=receiver
+		return_time=1.48 if screen_time<=0. and bots[receiver].position.distance_to(FLOOR)>3. else 0.
 		phase=Phase.ATTACK
 		g.player.rotation.y=atan2(-g.player.position.x,FLOOR.z-g.player.position.z)
 		g.recovery_start=g.player.to_local(end)
@@ -438,7 +497,9 @@ func defend(g,dir,dt):
 			finish_move="Jumper"
 			if drive and distance<3.75:
 				var lane_pressure=maxf(coverage(handler.position,g.player.position),maxf(coverage(handler.position,bots[0].position),coverage(handler.position,bots[1].position)))
-				finish_move="Dunk" if distance<2.68 and energy[carrier]>.32 and (lane_pressure<.63 or mass[carrier]>1.1 and lane_pressure<.88) else "Layup"
+				var downhill=handler.get_meta("speed").dot(handler.position.direction_to(FLOOR))
+				var has_lift=mass[carrier]>1.1 or downhill>1.65
+				finish_move="Dunk" if has_lift and distance<2.68 and energy[carrier]>.32 and (lane_pressure<.63 or mass[carrier]>1.1 and lane_pressure<.88) else "Layup"
 			g.feedback=finish_move
 		var cycle=fposmod(clock*2.1,1.)
 		if timer<.48 and move_kind=="Cross":cycle=fposmod(.5+timer/.48,1.)
@@ -459,9 +520,12 @@ func defend(g,dir,dt):
 		if load>0.:
 			finish_pose(g,handler,art,load)
 		var option=-1
-		if not clear_needed and passes<3 and timer>.47 and timer<shoots_at-windup and remaining>3.1 and distance>3.:
-			if (passes==0 and timer>.72) or (not drive and openness(g,carrier)<2.75) or (timer>.81 and openness(g,carrier)<1.77 and distance>4.55):
+		if not clear_needed and passes<3 and timer>.47 and timer<shoots_at-windup and remaining>3.1 and distance>2.:
+			var crowded=openness(g,carrier)<1.85
+			var collapse=crowded and distance<4.55 and drive and coverage(handler.position,g.player.position)>.4
+			if collapse or (distance>3. and passes==0 and timer>.72) or (not drive and openness(g,carrier)<2.75) or (timer>.81 and crowded and distance>4.55):
 				option=outlet(g)
+				if collapse and option>=0 and openness(g,option)<2.65:option=-1
 				if option>=0 and passes>0 and openness(g,option)<openness(g,carrier)+.4 and bots[option].position.distance_to(FLOOR)>3.:option=-1
 		if option>=0:
 			swung=true
@@ -493,6 +557,7 @@ func defend(g,dir,dt):
 			if finish_move=="Layup":quality+=.28
 			if finish_move=="Dunk":quality+=.57
 			shot_good=quality>.54
+			assisted=passes>0 and timer-windup<1.65
 			flight_time=.17 if finish_move=="Dunk" else (.54 if finish_move=="Layup" else .88)
 			destination=g.RIM if shot_good else g.RIM+Vector3(.39 if quality>.05 else .92,0,0)
 			phase=Phase.SHOT
@@ -584,6 +649,7 @@ func step(g,dir,dt):
 
 func display(g):
 	g.hud.match_score=score if enabled else Vector2i(-1,-1)
+	g.hud.final_stats=box_score if enabled and phase==Phase.FINAL else []
 	g.art.paint.set_shader_parameter("clear_arc",enabled and clear_needed)
 	if not enabled:return
 	g.hud.form=heat[5]
@@ -630,6 +696,8 @@ func outside(p):
 	return p.slide(Vector3.UP).distance_to(FLOOR)>ARC+.042
 
 func points(g,red):
+	if value==2:record_stat(0,red)
+	if assisted:record_stat(1,red)
 	boost(carrier if red else 5,.34)
 	if red:score.y+=value
 	else:score.x+=value
@@ -640,6 +708,9 @@ func points(g,red):
 		g.feedback=team+" wins!   R / View to restart"
 
 func possession(g,red,id,message):
+	if phase==Phase.BOARD and rim_hit:record_stat(2,red)
+	catch_age=10.
+	assisted=false
 	var changed=red!=red_shot
 	steal_windup=0.
 	swipe_cooldown=1.25
@@ -680,6 +751,7 @@ func possession(g,red,id,message):
 	g.player.reset_physics_interpolation()
 
 func loose(g,red,v,message,blocked=false):
+	if blocked:record_stat(3,not red)
 	keep_clock=blocked or not rim_hit
 	boost(carrier if red else 5,-.22)
 	phase=Phase.BOARD
@@ -786,10 +858,15 @@ var steal_wait=0.
 
 func fresh_game():
 	score=Vector2i.ZERO
+	box_score.fill(Vector2i.ZERO)
+	lane_reads.fill(0.)
 	heat.fill(0.)
 	energy.fill(1.)
 	balance.fill(1.)
 	stagger.fill(0.)
+
+func record_stat(row,red):
+	box_score[row]+=Vector2i(0,1) if red else Vector2i(1,0)
 
 func boost(i,delta):
 	heat[i]=clampf(heat[i]+delta,-1.,1.)
@@ -909,7 +986,21 @@ var action_clock=0.
 var next_pick=1.67
 var cut_side=0
 
+func lane_index(x):
+	return 0 if x< -1.35 else (2 if x>1.35 else 1)
+
+func remember_drive(x):
+	for i in 3:lane_reads[i]*=.54
+	var index=lane_index(x)
+	lane_reads[index]=minf(1.,lane_reads[index]+.5)
+
 func new_play():
+	paint_pressure=0.
+	shot_logged=false
+	return_time=0.
+	return_cut=-1
+	help_id=-1
+	help_time=0.
 	passes=0
 	action_clock=0.
 	next_pick=1.67
@@ -924,8 +1015,9 @@ func new_play():
 
 func support(g,dt,free):
 	action_clock+=dt
+	return_time=maxf(0.,return_time-dt)
 	roll_left=maxf(0.,roll_left-dt)
-	if screen<0 and roll_left<=0. and free and action_clock>=next_pick and g.distance()>4.4:
+	if screen<0 and return_time<=0. and roll_left<=0. and free and action_clock>=next_pick and g.distance()>4.4:
 		screen=choose(g,Vector3.ZERO)
 		screen_goal=bounded(bots[2].position+Vector3(-1.22 if screen==0 else 1.22,0,.12))
 		screen_time=2.45
@@ -945,7 +1037,9 @@ func support(g,dt,free):
 				bots[i].set_meta("speed",Vector3.ZERO)
 		elif i==roll and roll_left>0.:
 			goal=FLOOR+Vector3(side*1.22,0,1.27)
-		elif roll_left<=0. and screen<0 and i==cutter and fposmod(action_clock,3.3)<1.55 and g.distance()>3.45:
+		elif i==return_cut and return_time>0. and g.distance()>3.:
+			goal=FLOOR+Vector3(-signf(g.player.position.x+.001)*1.14,0,1.06)
+		elif return_time<=0. and roll_left<=0. and screen<0 and i==cutter and fposmod(action_clock,3.3)<1.55 and g.distance()>3.45:
 			goal=FLOOR+Vector3(side*1.1,0,1.53)
 		elif absf(g.player.position.x-goal.x)<2.45:
 			goal=Vector3(side*1.35,0,4.25)
@@ -969,6 +1063,10 @@ func read_floor(g):
 	move_kind="Cross" if room<2.55 else "Hesitation"
 	if passes>=2 and room<2.25 and distance>5.8 and remaining>4.:move_kind="Stepback"
 	if move_kind=="Stepback":drive=false
+	# Take the open two immediately if the defense camps under the rim.
+	if room>3.25 and outside(p) and distance<9.15 and score.y<10:
+		drive=false
+		move_kind=""
 	if distance<2.8:move_kind=""
 	windup=.62 if drive else .59
 	var travel=clampf((distance-1.55)/4.35,.13,1.88) if drive else .53
@@ -987,7 +1085,9 @@ func outlet(g):
 			var foot=defender.position.slide(Vector3.UP)
 			var nearest=Geometry3D.get_closest_point_to_segment(foot,p,to)
 			risk=maxf(risk,1.-smoothstep(.3,1.35,nearest.distance_to(foot)))
-		var rating=openness(g,i)-risk*2.3+(.95 if to.distance_to(FLOOR)<3. else 0.)
+		var space=openness(g,i)
+		var scoring_threat=1.35 if to.distance_to(FLOOR)<3. else (1.65 if outside(to) and space>2.9 else 0.)
+		var rating=space-risk*2.3+scoring_threat
 		if rating>best:
 			best=rating
 			choice=i

@@ -28,7 +28,10 @@ const SHEETS=[
 	preload("res://assets/characters/ink_seq_stridefront.png"),
 	preload("res://assets/characters/ink_seq_strideback.png"),
 	preload("res://assets/characters/ink_collect.png"),
-	preload("res://assets/characters/ink_pivot.png")]
+	preload("res://assets/characters/ink_pivot.png"),
+	preload("res://assets/characters/ink_arcback.png"),
+	preload("res://assets/characters/ink_arcfront.png"),
+	preload("res://assets/characters/ink_load.png")]
 const CELLS=[
 	Rect2(12,17,293,283),Rect2(362,34,241,267),Rect2(694,10,206,291),Rect2(1010,12,219,289),
 	Rect2(18,326,277,278),Rect2(369,348,230,261),Rect2(681,319,230,290),Rect2(1000,326,240,278),
@@ -578,7 +581,31 @@ const CELLS=[
 	Rect2(34,524,195,231),Rect2(288,524,203,231),Rect2(533,526,212,229),
 	Rect2(785,526,216,229),Rect2(1044,530,211,225),Rect2(1293,529,224,226),
 	Rect2(29,778,202,233),Rect2(271,778,213,233),Rect2(528,781,215,230),
-	Rect2(781,781,220,230),Rect2(1038,781,211,230),Rect2(1293,781,225,230)]
+	Rect2(781,781,220,230),Rect2(1038,781,211,230),Rect2(1293,781,225,230),
+	Rect2(28,26,211,217),Rect2(283,25,212,219),Rect2(538,26,212,219),
+	Rect2(791,28,214,220),Rect2(1047,30,209,218),Rect2(1301,30,210,217),
+	Rect2(25,285,216,218),Rect2(281,285,213,219),Rect2(536,287,214,216),
+	Rect2(787,287,213,216),Rect2(1043,292,206,211),Rect2(1300,293,204,210),
+	Rect2(21,539,216,213),Rect2(276,540,218,215),Rect2(534,540,217,215),
+	Rect2(787,542,219,213),Rect2(1040,543,217,212),Rect2(1296,543,215,211),
+	Rect2(20,799,216,213),Rect2(271,799,219,215),Rect2(526,801,224,213),
+	Rect2(783,803,222,212),Rect2(1042,805,220,210),Rect2(1300,804,218,211),
+	Rect2(24,24,225,217),Rect2(277,24,229,216),Rect2(532,25,229,215),
+	Rect2(787,28,228,213),Rect2(1044,28,224,213),Rect2(1304,29,218,212),
+	Rect2(24,284,221,214),Rect2(282,284,215,214),Rect2(539,285,209,214),
+	Rect2(797,286,202,213),Rect2(1051,288,202,211),Rect2(1307,290,199,208),
+	Rect2(15,538,226,214),Rect2(269,538,232,213),Rect2(523,540,236,212),
+	Rect2(775,540,238,212),Rect2(1034,541,234,212),Rect2(1291,542,225,211),
+	Rect2(15,797,231,214),Rect2(271,797,225,214),Rect2(527,800,211,210),
+	Rect2(786,801,206,210),Rect2(1043,802,204,208),Rect2(1304,802,201,208),
+	Rect2(27,23,213,221),Rect2(290,27,216,217),Rect2(541,35,235,209),
+	Rect2(796,52,236,194),Rect2(1052,48,215,195),Rect2(1299,41,223,203),
+	Rect2(27,280,213,219),Rect2(271,286,220,213),Rect2(516,295,231,205),
+	Rect2(768,306,243,195),Rect2(1040,299,221,200),Rect2(1295,295,220,204),
+	Rect2(22,531,222,222),Rect2(279,536,228,218),Rect2(530,546,239,209),
+	Rect2(787,558,242,197),Rect2(1047,553,223,202),Rect2(1291,540,229,214),
+	Rect2(22,789,221,220),Rect2(268,795,230,215),Rect2(515,804,236,206),
+	Rect2(765,811,241,200),Rect2(1029,805,227,206),Rect2(1288,795,234,215)]
 const VIEWS=[3,3,2,1,0,1,2,3]
 var sector=-1
 var step=0.
@@ -622,6 +649,7 @@ func show_cel(sheet,row,column,mirror):
 
 const HEIGHTS=[1.93,1.8,1.56,1.88,1.93,1.93,1.8,1.56,1.88,1.93,1.9,1.82,1.62,1.86,1.74,1.89,1.74,1.88,1.83,1.96,2.01,2.13,2.34,2.35,1.99,1.92,1.81,1.88,1.82,1.94,2.01,2.19,2.26,2.33,2.37,2.31,2.27,2.05,1.85,1.79,1.8]
 func atlas_index(id):
+	if id>=641:return 26+int((id-641)/24.)
 	if id>=617:return 25
 	if id>=593:return 24
 	if id>=337:return 16+int((id-337)/32.)
@@ -678,7 +706,6 @@ var gathering=false
 const CUT_ROW=[235,259,247,223,217,229,241,253]
 var foot_cel=-1
 var foot_plant=Vector3.ZERO
-var prior_sector=-1
 var run_time=0.
 var exiting_move=false
 var prior_move=""
@@ -736,23 +763,51 @@ func handle_pose(g):
 var shot_x=0.
 var fade=false
 var gather_from_run=false
-var turn_from=0
-var turn_to=0
+var drawn_yaw=0.
+var pivoting=false
+var settle=0.
 
-# A quarter-turn occupies six drawings. Adjacent eighth-turns use half
-# the strip in either direction, with the planted knee at the midpoint.
-func pivot_pose(a,b,u):
-	var rear=a in [3,4,5] or b in [3,4,5]
-	var left=a in [5,6,7] or b in [5,6,7]
-	var base=(617 if rear else 629)+(6 if left else 0)
-	var center=4 if rear else 0
-	var start=mini(2,absi(posmod(a-center+4,8)-4))
-	var end=mini(2,absi(posmod(b-center+4,8)-4))
-	var index=roundi(2.5*lerpf(start,end,clampf(u,0.,1.)))
-	pose_frame(base+index)
+# Keep tracing the same arc when crossing octants or momentarily stopping
+# over the braking foot. Gameplay steering has no animation lockout.
+func update_turn(yaw,dt,ready_to_cut):
+	var gap=angle_difference(drawn_yaw,yaw)
+	if not pivoting and ready_to_cut and absf(gap)>.095:
+		pivoting=true
+		exiting_move=false
+		turn_age=0.
+		settle=0.
+	if not pivoting:
+		drawn_yaw=yaw
+		return
+	drawn_yaw=wrapf(drawn_yaw+clampf(gap,-12.*dt,12.*dt),-PI,PI)
+	if absf(gap)<.066:
+		settle+=dt
+		if settle>.048:
+			pivoting=false
+			turn_age=minf(turn_age,.14)
+	else:settle=0.
+
+func pivot_pose():
+	var rear=absf(drawn_yaw)>PI*.5
+	var left=drawn_yaw<0.
+	var angle=PI-absf(drawn_yaw) if rear else absf(drawn_yaw)
+	var col=clampi(roundi(angle*22./PI),0,11)
+	if settle>.016:
+		var base=(617 if rear else 629)+(6 if left else 0)
+		pose_frame(base+roundi(angle*10./PI))
+	elif col<4 and turn_age>.025:
+		var base=(689 if rear else 701)+(6 if left else 0)
+		pose_frame(base+col)
+	elif rear:
+		# The rear sheet changes facing midway through its second row.
+		var arc=[653,654,648,655,649,656,650,657,658,651,652,664] if left else [641,642,643,644,645,646,647,647,621,621,622,622]
+		pose_frame(arc[col])
+	else:pose_frame((677 if left else 665)+col)
 
 # Pose height includes the raised arm. The underlying torso stays at jersey scale.
 func draw_height(id):
+	if id>=689:return [1.72,1.67,1.60,1.51,1.56,1.65][(id-689)%6]
+	if id>=641:return 1.68-.07*((id-641)%12)/11.
 	if id>=617:return [1.86,1.84,1.80,1.77,1.74,1.73][(id-617)%6]
 	if id>=605:return [1.78,1.79,1.78,1.79,1.81,1.84][(id-605)%6]
 	if id>=593:return [1.84,1.82,1.79,1.76,1.74,1.76][(id-593)%6]
@@ -854,6 +909,8 @@ func sync(g,dt):
 	if collecting and not gathering:
 		gather_from_run=run_time>.045 or prior_move!=""
 	if dt<=0. or delta>1. or g.state!=g.State.DRIBBLE or g.dunk>=0.:
+		pivoting=false
+		drawn_yaw=yaw
 		turn_age=1.
 		run_time=0.
 		prior_move=""
@@ -863,15 +920,13 @@ func sync(g,dt):
 		if prior_move!="" and g.trick=="":
 			exiting_move=true
 			turn_age=0.
-		elif prior_sector!=sector and run_time>.19 and g.trick=="":
-			turn_from=prior_sector
-			turn_to=sector
-			exiting_move=false
-			turn_age=0.
+		if g.trick!="" or g.posting:
+			pivoting=false
+			drawn_yaw=yaw
+		else:update_turn(yaw,dt,run_time>.19 and turn_age>.09)
 		if g.trick!="" and prior_move!=g.trick:
 			move_side=last_visible.x if absf(last_visible.x)>.18 else g.ball.position.x-p.x
 		prior_move=g.trick
-	prior_sector=sector
 
 	var angle=[3,3,1,1,0,2,2,3][sector]
 	var t=g.dunk-g.approach_time
@@ -933,8 +988,8 @@ func sync(g,dt):
 		else:
 			var row_start=259 if right else 253
 			pose_frame(row_start+(5 if turn_age<.05 else 0))
-	elif not exiting_move and turn_age<.096 and moving and g.state==g.State.DRIBBLE and not g.posting:
-		pivot_pose(turn_from,turn_to,turn_age/.085)
+	elif pivoting:
+		pivot_pose()
 	elif g.landing_time>.09:show_cel(4,angle,3,false)
 	elif sector==4 and g.state==g.State.DRIBBLE and not moving and not g.posting:
 		var cycle=fposmod(g.bounce/PI+.5,1.)
@@ -1518,7 +1573,31 @@ const PALMS=[
 	Vector2(73.5,80),Vector2(70.5,82),Vector2(77,76),
 	Vector2(76,75),Vector2(74.5,73),Vector2(86,74),
 	Vector2(-77,77),Vector2(-75.5,79),Vector2(-79.5,75),
-	Vector2(-77,75),Vector2(-74.5,73),Vector2(-82.5,74)]
+	Vector2(-77,75),Vector2(-74.5,73),Vector2(-82.5,74),
+	Vector2(82.5,50),Vector2(82,53),Vector2(80,52),
+	Vector2(78,52),Vector2(73.5,52),Vector2(76,51),
+	Vector2(81,54),Vector2(-82.5,66),Vector2(-78,58),
+	Vector2(-74.5,53),Vector2(-70,49),Vector2(-68,51),
+	Vector2(-84,51),Vector2(-82,54),Vector2(-79.5,55),
+	Vector2(-80.5,53),Vector2(-74.5,51),Vector2(-73.5,51),
+	Vector2(-74,55),Vector2(-76.5,57),Vector2(-85,58),
+	Vector2(-78,60),Vector2(-84,58),Vector2(-71,57),
+	Vector2(82.5,57),Vector2(86.5,55),Vector2(83.5,52),
+	Vector2(86,52),Vector2(82,49),Vector2(77,50),
+	Vector2(79.5,50),Vector2(74.5,49),Vector2(72.5,47),
+	Vector2(70,46),Vector2(71,44),Vector2(67.5,40),
+	Vector2(-85,53),Vector2(-86,51),Vector2(-92,51),
+	Vector2(-89,50),Vector2(-89,49),Vector2(-82.5,47),
+	Vector2(-82.5,56),Vector2(-79.5,55),Vector2(-72.5,53),
+	Vector2(-69,51),Vector2(-70,48),Vector2(-64.5,47),
+	Vector2(82.5,59),Vector2(83,44),Vector2(90.5,33),
+	Vector2(94,21),Vector2(84.5,30),Vector2(89.5,43),
+	Vector2(-84.5,60),Vector2(-84,46),Vector2(-87.5,36),
+	Vector2(-94.5,24),Vector2(-85.5,35),Vector2(-88,40),
+	Vector2(84,71),Vector2(87,57),Vector2(91.5,43),
+	Vector2(94,31),Vector2(87.5,41),Vector2(90.5,57),
+	Vector2(-84.5,66),Vector2(-89,59),Vector2(-93,47),
+	Vector2(-91.5,35),Vector2(-86.5,44),Vector2(-90,57)]
 var leather:MeshInstance3D
 var release_offset=Vector3.ZERO
 var contact=Vector3.ZERO
@@ -1633,8 +1712,8 @@ func align_ball(g):
 			target=p+last_visible+(goal-last_visible).limit_length(.36*rate)
 			if original.y>=.85:
 				target=contact+(target-contact).limit_length(.20)
-	if handling and free_dribble and (g.trick!="" or turn_age<.235):
-		var influence=1. if g.trick!="" else 1.-smoothstep(.14,.235,turn_age)
+	if handling and free_dribble and (g.trick!="" or pivoting or turn_age<.235):
+		var influence=1. if g.trick!="" or pivoting else 1.-smoothstep(.14,.235,turn_age)
 		var raw=target
 		var goal=target-p
 		var error=goal-last_visible
@@ -1642,7 +1721,7 @@ func align_ball(g):
 		# Brake into the next wrist target rather than reversing direction
 		# instantly at every new drawing. Do not filter the shot release.
 		var next=visible_velocity.lerp(error*.42,1.-pow(.50,rate))
-		if cel>=617 and turn_age<.096:
+		if pivoting:
 			# A pivot swaps the wrist target before the ball has changed
 			# direction. Keep its incoming speed through the braking step.
 			next=visible_velocity.move_toward(next,.085*rate)

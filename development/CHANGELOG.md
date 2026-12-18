@@ -1,3 +1,9 @@
+## Reversals and half-court challenge
+
+Three generated transparent sprite sheets based on ink_pivot contain 72 drawings. Selected poses carry the chimp through reversals independently of input. Run tests/gameplay/pace_drill.gd -- --reverse at 60 FPS. RMS ball velocity change dropped from 0.10494 to 0.07344 over 300 ticks. This measures ball movement only. Compare both captures in Reversals.html in the RIB workspace.
+
+Repeated drives draw earlier help. Press A or RB before takeoff to pass out of a layup. A perimeter passer cuts for a return pass. Sustained square defense affects finishes. Opponents exploit open twos and need momentum or size to dunk. Game-point prompts and postgame stats reset on rematch. The rendered challenge.gd test stages the final score. All 19 headless tests and the reversal drill passed. Physical controller feel and human difficulty remain untested. Some poses still change abruptly.
+
 ## Pivot and pickup drawings
 
 Two transparent sheets generated from the original ink_run chimp add 48 whole-body drawings with individual palm coordinates. The active guard turns through partial arcs and keeps the incoming wrist for moving gathers. The 300-tick pace drill now shows 68 poses, with ball velocity change RMS 0.0660. Peak lateral movement in river_test was 0.2204. The six paths in pickup.gd check both sides and cap the projected gather step at 0.35 units.
