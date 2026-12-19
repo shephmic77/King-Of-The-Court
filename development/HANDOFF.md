@@ -1,3 +1,9 @@
+## Half-court plays and second chances
+
+Red alternates high screens with wing entries. The ball handler weighs size, energy, balance and lane risk. Screen defenders show and recover. Rebounders look for an outlet and can pull back after repeated misses. Passes now show a release and a catch before the next bounce.
+
+Run tests/gameplay/full_games.gd headless for three scripted matches. The drive-heavy test player lost 1–11, 7–11 and 1–11 with 9, 24 and 12 opposing passes. These tests use scripted movement and automatic scoops. They do not measure human difficulty. Render at 960x600 and fixed 60 FPS for a ten-second plays.html replay under development/screenshots. Some crowding remains on contact. Offense, scrimmage_test, half_rules and challenge passed.
+
 ## Reversals and half-court challenge
 
 Three generated transparent sprite sheets based on ink_pivot contain 72 drawings. Selected poses carry the chimp through reversals independently of input. Run tests/gameplay/pace_drill.gd -- --reverse at 60 FPS. RMS ball velocity change dropped from 0.10494 to 0.07344 over 300 ticks. This measures ball movement only. Compare both captures in Reversals.html in the RIB workspace.

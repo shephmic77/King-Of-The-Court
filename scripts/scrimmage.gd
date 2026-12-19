@@ -75,6 +75,8 @@ func reset(g,red):
 	catch_age=10.
 	assisted=false
 	phase=Phase.DEFEND if red else Phase.ATTACK
+	repeat_boards=0
+	if red:play_number+=1
 	timer=0.
 	clock=0.
 	remaining=LIMIT
@@ -109,6 +111,7 @@ func reset(g,red):
 		body.set_meta("speed",Vector3.ZERO)
 		if red and i!=2:body.position.z+=-1.55 if i<2 else 1.55
 		body.get_child(0).show_cel(0,0 if (i<2)!=red else 3,1,false)
+		if body.has_meta("visual_angle"):body.remove_meta("visual_angle")
 		body.reset_physics_interpolation()
 	g.illustrated_guard.scale=Vector3.ONE
 	if not enabled:return
@@ -144,7 +147,14 @@ func run_bot(i,goal,dt,speed,defend=false):
 	if defend and speed_now<3.8:
 		shuffle(art,stride,i<2)
 	elif running:
-		var angle=atan2(v.x,v.z)
+		var desired=atan2(v.x,v.z)
+		var angle=rotate_toward(body.get_meta("visual_angle",desired),desired,dt*12.)
+		body.set_meta("visual_angle",angle)
+		if i==carrier and phase==Phase.DEFEND and absf(angle_difference(angle,desired))>.35:
+			art.drawn_yaw=angle
+			art.turn_age=.06
+			art.pivot_pose()
+			return
 		var sector=body.get_meta("heading",-1)
 		if sector<0 or absf(angle_difference(sector*PI/4.,angle))>.51:
 			sector=posmod(roundi(angle*4./PI),8)
@@ -173,7 +183,7 @@ func space_players(g):
 				var force_a=mass[i]*(.32 if stagger[i]>0. else 1.)
 				if j==5 and stagger[i]>0.:force_a*=.15
 				var force_b=mass[j]*(.32 if stagger[j]>0. else 1.)
-				if i==screen and pick_ready:force_a*=2.
+				if (i==screen and pick_ready) or (i==picker and pick_set>=0. and timer-pick_set<.61):force_a*=2.
 				if j==5 and (g.posting or Input.is_action_pressed("set_screen")):force_b*=1.65
 				var penetration=(1.27-delta.length())*delta.normalized()
 				var share=force_b/(force_a+force_b)
@@ -302,6 +312,7 @@ func attack(g,dir,dt):
 				possession(g,true,2,"Stripped")
 				return true
 	block_time=maxf(0.,block_time-dt)
+	seal_left=maxf(0.,seal_left-dt)
 	pick_delay=maxf(0.,pick_delay-dt)
 	screen_time-=dt
 	if screen_time<=0.:screen=-1
@@ -325,6 +336,8 @@ func attack(g,dir,dt):
 			if drives_in and g.distance()<6.:
 				goal+=g.player.position.direction_to(FLOOR)*.48*read
 			if screen>=0 and pick_ready and bots[screen].position.distance_to(bots[2].position)<1.48:
+				seal=screen+3
+				seal_left=.88
 				pick_delay=.82
 				start_roll(screen)
 				g.feedback="Pick and roll"
@@ -332,7 +345,9 @@ func attack(g,dir,dt):
 		if i==0 and g.state>=g.State.FLIGHT:goal=FLOOR+Vector3(.9,0,1.)
 		if i!=0:
 			goal+=bots[i-1].get_meta("speed")*.14
-			if i+2==help_id and help_time>0.:
+			if i+2==seal and seal_left>0. and free:
+				goal=g.player.position.lerp(FLOOR,.21)+g.velocity*.13
+			elif i+2==help_id and help_time>0.:
 				goal=g.player.position.lerp(FLOOR,.42).slide(Vector3.UP)
 			elif mark.distance_to(FLOOR)>4.:
 				goal=goal.lerp(mark.lerp(g.player.position,.27),.42)
@@ -352,7 +367,9 @@ func attack(g,dir,dt):
 		for i in range(2,5):
 			var pressure=coverage(g.player.position.slide(Vector3.UP),bots[i].position)*(.15 if stagger[i]>0. else 1.)
 			contest=maxf(contest,pressure)
-			if pressure>.68 and block_time<=0. and g.charge>g.ideal-.225 and g.charge<g.ideal-.16 and pick_delay<=0.:
+			var set_feet=bots[i].get_meta("speed").length()<2.6 and balance[i]>.7 and stagger[i]<=0.
+			var read_time=.215 if set_feet and mass[i]>=1. else .126
+			if pressure>.74 and block_time<=0. and g.charge>g.ideal-read_time and g.charge<g.ideal-read_time+.055 and pick_delay<=0.:
 				block_id=i
 				block_time=.54
 		if g.finish.kind!="":
@@ -404,6 +421,8 @@ func pass_step(g,dt):
 	g.framing.track(g.art.camera,g.camera_home,g.player.position.lerp(target.position,u),Vector3.ZERO,g.ball.position,true,dt)
 	if u>=1.:
 		exchange(g,receiver)
+		value=2 if outside(g.player.position) else 1
+		seal_left=0.
 		catch_age=0.
 		# The nearest defender at the catch closes out. The original
 		# defender tracks the passer's cut instead of crossing the court.
@@ -461,9 +480,7 @@ func defend(g,dir,dt):
 	var low=Input.is_action_pressed("hold_post")
 	g.move(dir*(.5 if box else (.78 if low else 1.)),Input.is_action_pressed("sprint") and not low,dt)
 	g.player.position=bounded(g.player.position)
-	if swung and carrier!=2 and timer<1.1 and bots[2].get_meta("speed").length()<1. and g.player.position.distance_to(bots[2].position)<1.32:
-		g.player.position=bounded(bots[2].position+g.player.position.direction_to(bots[2].position)*-1.32)
-		g.feedback="Screen / Switch"
+	if delay_left>0. and trail==5:g.velocity*=.82
 	var handler=bots[carrier]
 	var gap=handler.position-g.player.position
 	reach=maxf(0.,reach-dt)
@@ -484,6 +501,7 @@ func defend(g,dir,dt):
 		if remaining<8.:lane=-1. if g.player.position.x>0. else 1.
 	elif phase==Phase.DEFEND and timer<=dt+.0001:
 		read_floor(g)
+	pick_step(g,dt)
 	for i in range(2,5):
 		run_bot(i,red_target(g,i),dt,5.15 if i==carrier else 4.46)
 	guard_red(g,dt)
@@ -517,6 +535,8 @@ func defend(g,dir,dt):
 		if timer<.48 and move_kind=="Cross":side=lerpf(-.76,.76,timer/.48)
 		elif palm.x>0.:side=.76
 		g.ball.position=(handler.position+Vector3(side,.2,.4)).lerp(top,bounce)
+		if passes>0 and timer<.14 and load<=0.:
+			g.ball.position=catch_origin.lerp(g.ball.position,smoothstep(0.,.14,timer))
 		if load>0.:
 			finish_pose(g,handler,art,load)
 		var option=-1
@@ -527,7 +547,26 @@ func defend(g,dir,dt):
 				option=outlet(g)
 				if collapse and option>=0 and openness(g,option)<2.65:option=-1
 				if option>=0 and passes>0 and openness(g,option)<openness(g,carrier)+.4 and bots[option].position.distance_to(FLOOR)>3.:option=-1
+		# Alternate the high pick with a wing entry against the smaller defender.
+		if passes==0 and not clear_needed and play_number%3==1 and timer>.33 and timer<.46 and distance>5. and remaining>6.:
+			option=outlet(g)
+		if second_chance and not clear_needed and timer>.17 and remaining>2.4:
+			option=outlet(g)
+			if option<0 and safety!=carrier and safety>=2 and openness(g,safety)>2.:option=safety
+			if option<0 and repeat_boards>=2 and remaining>3.8:
+				move_kind="Stepback"
+				drive=false
+				shoots_at=minf(remaining*g.COURT_SPEED-.06,2.55)
+			second_chance=false
+		if picker>=0:
+			# Give the pick time to develop, then read the rolling big or skip to the corner.
+			if pick_set<0. or timer-pick_set<.62:option=-1
+			elif timer<shoots_at-windup and remaining>2. and distance>2.4:
+				var open=outlet(g)
+				if open>=0 and openness(g,open)>1.72 and (open==picker or outside(bots[open].position) or openness(g,carrier)<1.6):option=open
 		if option>=0:
+			second_chance=false
+			picker=-1
 			swung=true
 			passes+=1
 			source=g.ball.position
@@ -557,16 +596,20 @@ func defend(g,dir,dt):
 			if finish_move=="Layup":quality+=.28
 			if finish_move=="Dunk":quality+=.57
 			shot_good=quality>.54
-			assisted=passes>0 and timer-windup<1.65
+			assisted=passes>0 and timer-windup<2.35
 			flight_time=.17 if finish_move=="Dunk" else (.54 if finish_move=="Layup" else .88)
 			destination=g.RIM if shot_good else g.RIM+Vector3(.39 if quality>.05 else .92,0,0)
 			phase=Phase.SHOT
 			timer=0.
 			g.feedback=("Contested " if pressure>.34 else "Open ")+finish_move
 	elif phase==Phase.SWING:
-		var u=minf(1.,timer/.38)
+		var send=minf(1.,timer/.18)
+		var u=clampf((timer-.12)/.36,0.,1.)
 		var catcher=bots[receiver].get_child(0)
-		catcher.sequence([271,272,273,274,275,276],u)
+		if timer<.24:
+			art.sequence([265,266,267,268,269,270] if bots[receiver].position.x>handler.position.x else [105,108,118,117,118,119],send)
+		if u<=0.:source=source.lerp(hand(g,handler,art),1.-exp(-28.*dt))
+		if u>.36:catcher.sequence([271,272,273,274,275,276],smoothstep(.36,1.,u))
 		g.ball.position=source.lerp(hand(g,bots[receiver],catcher),u)+Vector3.UP*.52*sin(PI*u)
 		if u>.15 and u<.91 and g.ball.position.slide(Vector3.UP).distance_to(g.player.position)<.57 and (reach>.7 or jump>.24 and jump<.36) and g.ball.position.y<2.3:
 			red_shot=true
@@ -579,6 +622,7 @@ func defend(g,dir,dt):
 					possession(g,false,i,"Lane steal")
 					return
 		if u>=1.:
+			catch_origin=g.ball.position
 			carrier=receiver
 			phase=Phase.DEFEND
 			timer=0.
@@ -710,6 +754,7 @@ func points(g,red):
 func possession(g,red,id,message):
 	if phase==Phase.BOARD and rim_hit:record_stat(2,red)
 	catch_age=10.
+	value=1
 	assisted=false
 	var changed=red!=red_shot
 	steal_windup=0.
@@ -736,6 +781,9 @@ func possession(g,red,id,message):
 	keep_clock=false
 	timer=0.
 	new_play()
+	if red and changed:play_number+=1
+	second_chance=red and not changed and phase==Phase.DEFEND
+	repeat_boards=repeat_boards+1 if second_chance else 0
 	swung=false
 	jump=0.
 	reach=0.
@@ -754,6 +802,10 @@ func loose(g,red,v,message,blocked=false):
 	if blocked:record_stat(3,not red)
 	keep_clock=blocked or not rim_hit
 	boost(carrier if red else 5,-.22)
+	safety=-1
+	if red:
+		for i in range(2,5):
+			if i!=carrier and (safety<0 or bots[i].position.distance_to(FLOOR)>bots[safety].position.distance_to(FLOOR)):safety=i
 	phase=Phase.BOARD
 	red_shot=red
 	loose_velocity=v
@@ -794,6 +846,8 @@ func board(g,dir,dt):
 	for i in 5:
 		var goal=aim
 		if i in [1,4]:goal+=Vector3(1.1 if i==4 else -1.1,0,.38)
+		if i==safety and bots[i].position.distance_to(aim)>2.6:
+			goal=Vector3(signf(bots[i].position.x+.01)*6.95,0,.83)
 		if box and i>=2 and (bots[i].position-g.player.position).dot(aim-g.player.position)<0. and bots[i].position.distance_to(g.player.position)<1.8:
 			goal=bots[i].position
 		run_bot(i,goal,dt,4.9)
@@ -857,6 +911,7 @@ var last_trick=""
 var steal_wait=0.
 
 func fresh_game():
+	play_number=-1
 	score=Vector2i.ZERO
 	box_score.fill(Vector2i.ZERO)
 	lane_reads.fill(0.)
@@ -932,6 +987,10 @@ func guard_red(g,dt):
 		var goal=spot+spot.direction_to(FLOOR)*1.39
 		if mark==target:goal+=handler.get_meta("speed")*.19
 		else:goal=goal.lerp(spot.lerp(handler.position,.22),.35)
+		if mark==picker and pick_set>=0. and timer-pick_set<.95 and pick_contact:
+			# Show at the exit, then recover to the rolling screener.
+			goal=handler.position.lerp(FLOOR,.25)+handler.get_meta("speed")*.14
+		if i==trail and delay_left>0.:goal=bots[i].position
 		run_bot(i,goal,dt,5.28 if mark==target else 4.65,true)
 		contest_jump[i]=maxf(0.,contest_jump[i]-dt)
 		if phase!=Phase.DEFEND or clear_needed:continue
@@ -994,7 +1053,66 @@ func remember_drive(x):
 	var index=lane_index(x)
 	lane_reads[index]=minf(1.,lane_reads[index]+.5)
 
+# The screener owns a fixed spot, so the defender can duck under or switch.
+var play_number=-1
+var catch_origin=Vector3.ZERO
+var repeat_boards=0
+var second_chance=false
+var safety=-1
+var picker=-1
+var pick_spot=Vector3.ZERO
+var pick_set=-1.
+var pick_contact=false
+var pop_out=false
+var trail=-1
+var delay_left=0.
+var seal=-1
+var seal_left=0.
+
+func closest_guard(g,p):
+	var best=5
+	var gap=p.distance_to(g.player.position)
+	for i in 2:
+		var d=p.distance_to(bots[i].position)
+		if d<gap:
+			best=i
+			gap=d
+	return best
+
+func advantage(g,i):
+	var guard=closest_guard(g,bots[i].position)
+	var power=mass[i]-mass[guard]
+	var tired=energy[i]-energy[guard]
+	return power+(maxf(0.,-power)*1.8 if bots[i].position.distance_to(FLOOR)>4. else 0.)+.18*tired+(.55 if stagger[guard]>0. else 0.)
+
+func pick_step(g,dt):
+	delay_left=maxf(0.,delay_left-dt)
+	if picker<0 or phase!=Phase.DEFEND:return
+	var big=bots[picker]
+	if pick_set<0. and big.position.distance_to(pick_spot)<.48:
+		pick_set=timer
+		big.set_meta("speed",Vector3.ZERO)
+		g.feedback="High screen"
+	if pick_set<0. and timer>1.48:
+		picker=-1
+		return
+	if pick_set<0. or timer-pick_set>.65:return
+	var guard=g.player if trail==5 else bots[trail]
+	if not pick_contact and guard.position.distance_to(big.position)<1.5 and big.get_meta("speed").length()<1.:
+		pick_contact=true
+		delay_left=.3
+		g.feedback="Screen / Switch"
+	if timer-pick_set>.36:
+		pop_out=openness(g,carrier)>2.4 and bots[carrier].position.distance_to(FLOOR)>5.
+
 func new_play():
+	second_chance=false
+	picker=-1
+	pick_set=-1.
+	pick_contact=false
+	pop_out=false
+	delay_left=0.
+	seal_left=0.
 	paint_pressure=0.
 	shot_logged=false
 	return_time=0.
@@ -1058,19 +1176,40 @@ func read_floor(g):
 	play_side=1. if p.x>=0. else -1.
 	if absf(p.x)<.6:play_side=1. if g.player.position.x<=p.x else -1.
 	var room=openness(g,carrier)
+	picker=-1
+	trail=closest_guard(g,p)
+	if passes==0 and remaining>7. and distance>6. and room<3.2 and play_number%3!=1:
+		picker=3 if carrier==2 else 2
+		for i in range(2,5):
+			if i!=carrier and (mass[i]-mass[picker])*(1. if play_number%3==0 else -1.)>0.:picker=i
+		play_side=signf(bots[picker].position.x+.01)
+		pick_spot=bounded(p+p.direction_to(FLOOR)*1.78+Vector3.RIGHT*play_side*1.13)
+		pick_set=-1.
+		pop_out=false
+		pick_contact=false
 	finish_move="Jumper"
 	drive=distance<5.7 or room<2.65 or passes==0 or (passes==1 and distance<9.1 and mass[carrier]>=1.)
 	move_kind="Cross" if room<2.55 else "Hesitation"
 	if passes>=2 and room<2.25 and distance>5.8 and remaining>4.:move_kind="Stepback"
 	if move_kind=="Stepback":drive=false
 	# Take the open two immediately if the defense camps under the rim.
-	if room>3.25 and outside(p) and distance<9.15 and score.y<10:
+	if room>3.25 and outside(p) and distance<9.15:
 		drive=false
 		move_kind=""
+	if second_chance and repeat_boards>=2 and remaining>3.8:
+		drive=false
+		move_kind="Stepback"
+	elif second_chance and remaining>2.4 and room<2.2:
+		drive=false
+		move_kind="Hesitation"
+	elif second_chance:second_chance=false
+	if advantage(g,carrier)>.15 and distance<6.8:
+		drive=true
+		move_kind="Cross"
 	if distance<2.8:move_kind=""
 	windup=.62 if drive else .59
 	var travel=clampf((distance-1.55)/4.35,.13,1.88) if drive else .53
-	shoots_at=minf(maxf(.12,remaining*g.COURT_SPEED-.06),travel+windup+(.32 if move_kind!="" else 0.))
+	shoots_at=minf(maxf(.12,remaining*g.COURT_SPEED-.06),travel+windup+(1.45 if picker>=0 else (.32 if move_kind!="" else 0.)))
 
 func outlet(g):
 	var p=bots[carrier].position
@@ -1087,7 +1226,9 @@ func outlet(g):
 			risk=maxf(risk,1.-smoothstep(.3,1.35,nearest.distance_to(foot)))
 		var space=openness(g,i)
 		var scoring_threat=1.35 if to.distance_to(FLOOR)<3. else (1.65 if outside(to) and space>2.9 else 0.)
-		var rating=space-risk*2.3+scoring_threat
+		var rating=minf(space,4.)-risk*3.4+scoring_threat+advantage(g,i)*3.
+		if i==picker and not pop_out and space>1.48:rating+=1.7
+		if risk>.93 and remaining>2.:continue
 		if rating>best:
 			best=rating
 			choice=i
@@ -1096,7 +1237,22 @@ func outlet(g):
 func red_target(g,i):
 	var p=bots[i].position
 	if phase!=Phase.DEFEND:return p
+	if second_chance and not clear_needed:
+		if i==carrier:return p
+		return Vector3((1. if i==safety else -1.)*6.94,0,.85)
+	if picker>=0 and not clear_needed:
+		var elapsed=timer-pick_set
+		if i==picker:
+			if pick_set<0. or elapsed<.61:return pick_spot
+			if pop_out:return Vector3(play_side*6.7,0,1.)
+			return FLOOR+Vector3(-play_side*1.85,0,.96)
+		if i!=carrier:return Vector3(-play_side*6.86,0,.86)
+		if pick_set<0.:return pick_spot+Vector3(-play_side*1.28,0,1.88)
+		if elapsed<.68:return pick_spot+Vector3(play_side*2.14,0,.86)
+		if elapsed<1.21:return pick_spot+Vector3(play_side*2.34,0,-1.52)
 	if i!=carrier:
+		if passes==0 and play_number%3==1 and timer<.55:
+			return Vector3(5.2,0,-1.6) if i==4 else Vector3(-6.85,0,1.)
 		var cutter=2+posmod(carrier-2+1,3)
 		if i==cutter and timer>.36 and bots[carrier].position.distance_to(FLOOR)>4.:
 			return FLOOR+Vector3(-play_side*1.32,0,1.4)
@@ -1108,6 +1264,7 @@ func red_target(g,i):
 		return p
 	if move_kind=="Cross" and timer<.45:
 		return p+Vector3(play_side*(-1. if timer<.14 else 1.)*1.34,0,-.52)
+	if repeat_boards>=2 and passes==0 and move_kind=="Stepback" and timer<1.74:return Vector3(lane*5.6,0,3.3)
 	if move_kind=="Stepback" and timer<.48:return p+FLOOR.direction_to(p)*1.85
 	if move_kind=="Hesitation" and timer<.23:return p
 	if drive:
