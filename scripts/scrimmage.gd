@@ -247,6 +247,9 @@ func exchange(g,i):
 		stats[i]=stats[5]
 		stats[5]=old_stat
 	var mate=bots[i]
+	var from_rig=g.illustrated_guard.get_node_or_null("InkBones")
+	var to_rig=mate.get_child(0).get_node_or_null("InkBones")
+	if from_rig and to_rig:from_rig.exchange_state(to_rig)
 	mate.get_child(0).scale=Vector3.ONE
 	g.illustrated_guard.scale=Vector3.ONE
 	var old=g.player.position
@@ -578,13 +581,12 @@ func defend(g,dir,dt):
 			elif move_kind=="Stepback":art.sequence([105,106,107,108,87,86],u)
 			else:art.sequence([87,86,88,88,86,87],u)
 		elif handler.get_meta("speed").length()<.72:art.sequence([87,86,88,80,84,88,86,87],cycle)
-		var palm=art.PALMS[art.cel]*art.pixel_size*art.scale.x
-		var cam=g.art.camera.global_basis
-		var top=handler.position+cam.x*palm.x+cam.y*(palm.y-.14)+cam.z*.13
-		var side=-.76
-		if timer<.48 and move_kind=="Cross":side=lerpf(-.76,.76,timer/.48)
-		elif palm.x>0.:side=.76
-		g.ball.position=(handler.position+Vector3(side,.2,.4)).lerp(top,bounce)
+		var side=.76*play_side
+		if move_kind=="Cross":
+			side*=2.*smoothstep(.08,.41,timer)-1.
+		var height=.76 if drive else .86
+		if move_kind=="Hesitation":height+=.17*sin(PI*clampf(timer/.44,0.,1.))
+		g.ball.position=handler.position+Vector3(side,.2+height*bounce,.36)
 		if passes>0 and timer<.14 and load<=0.:
 			g.ball.position=catch_origin.lerp(g.ball.position,smoothstep(0.,.14,timer))
 		if load>0.:

@@ -1,3 +1,11 @@
+## Continuous comic rig and flexible jersey
+
+InkBones is a 15-bone camera-facing Skeleton3D on all six players. The existing kit and turn artwork is used with a subdivided shirt controlled at the waist, ribs and shoulders. Court anchors hold each support foot and the handling arm follows the live ball. The legacy sprite is hidden. Some pass, finish and rim targets still use its markers. The head and jersey retain directional art changes. Feet and hands can overlap on tight cuts.
+
+The river_test now samples the actual support targets and checks the shoulder axis and projected collar height. Final tests found 90 locked samples with zero anchor drift and 72 high bounces with a maximum palm gap of 0.175. Cuts and reversal ball velocity variation measured 0.0440 and 0.0305. See BodyMotion.html in RIB for the previous build, first rigid rig and current flexible rig.
+
+Before the last torso-only length correction, three full scripted games finished 3–11, 6–11 and 5–11. Crowded ticks rose to 10.4% from 7.8% across different possession sequences. Manual rendering logged a waterfall MultiMesh interpolation warning. The final visual revision passed the rendered scrimmage and both 300-tick cuts and reversal drills. No physical controller testing.
+
 ## Spacing and continuous movement
 
 Both teams project the driving lane and assign a primary rebounder. Blue minimizes defensive travel with a switch penalty. Bot steering eases changes of intent, defenders have distinct speed thresholds for starting and stopping a shuffle, and control changes carry momentum. The camera follows the formation. Existing sprite artwork remains.

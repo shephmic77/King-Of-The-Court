@@ -484,6 +484,7 @@ const GATHER_SPEED:=.89
 
 func _physics_process(dt):
 	var input_dt=dt
+	ink_dt=dt*COURT_SPEED
 	if vertical_solo:dt*=COURT_SPEED
 	if match_play!=null and not paused and Input.is_action_just_pressed("team_mode"):
 		match_play.enabled=not match_play.enabled
@@ -620,6 +621,17 @@ func _physics_process(dt):
 					break
 	display()
 
+var ink_dt=0.
+func pose_rig(body,legacy,id):
+	var rig=legacy.get_node_or_null("InkBones")
+	if rig==null:
+		rig=preload("res://scripts/ink_skeleton.gd").new()
+		rig.name="InkBones"
+		rig.top_level=true
+		legacy.add_child(rig)
+		legacy.layers=0
+	rig.animate(self,body,legacy,id,ink_dt)
+
 func display():
 	if vertical_solo:
 		if match_play==null or not match_play.enabled or match_play.phase==match_play.Phase.ATTACK:
@@ -659,6 +671,12 @@ func display():
 	if vertical_solo:
 		info.text=info.text.replace("Click RS Team drill   ","").replace("Y Dunk / Board","Y Dunk").replace("Click RS Team drill","")
 	if match_play!=null:match_play.display(self)
+	if vertical_solo and illustrated_guard!=null and is_inside_tree():
+		pose_rig(player,illustrated_guard,5)
+		if match_play!=null and match_play.enabled:
+			for i in match_play.bots.size():
+				var bot=match_play.bots[i]
+				pose_rig(bot,bot.get_child(0),i)
 	hud.pad = controls.using_pad
 	hud.update_score(makes,attempts,text,clock)
 

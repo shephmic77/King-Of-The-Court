@@ -1603,10 +1603,44 @@ var release_offset=Vector3.ZERO
 var contact=Vector3.ZERO
 
 var was_gather=false
+# The free dribble is driven by the live bounce clock and the physical ball.
+# A damped hand transfer avoids reversing the ball with the facing sector.
+var pocket_v=Vector3.ZERO
 func align_ball(g):
 	var cam=g.art.camera.global_basis
 	var p=g.player.position
 	var original=g.ball.position
+	if g.state==g.State.DRIBBLE and g.dunk<0. and not g.posting and g.fake<=0. and g.recovery_time<=0. and has_node("InkBones"):
+		var offset=original-p
+		var dt=clampf(run_dt,0.,.04)
+		if g.trick=="":
+			offset.y=maxf(.20,original.y)
+		offset.z=clampf(offset.z,.31,.72)
+		offset.x=clampf(offset.x,-.94,.94)
+		if not free_dribble or dt==0.:
+			pocket_v=Vector3.ZERO
+		else:
+			var gain=32. if g.trick!="" else 22.
+			var diff=last_visible-offset
+			var tangent=pocket_v+gain*diff
+			var decay=exp(-gain*dt)
+			var next=offset+(diff+tangent*dt)*decay
+			pocket_v=(pocket_v-gain*tangent*dt)*decay
+			if g.trick=="":next.y=offset.y
+			offset=last_visible+(next-last_visible).limit_length(dt*15.)
+		var center=p+offset
+		center.x=clampf(center.x,-9.39,9.39)
+		center.z=clampf(center.z,-5.43,7.89)
+		center.y=maxf(.20,center.y)
+		last_visible=center-p
+		free_dribble=true
+		was_gather=false
+		release_offset=Vector3.ZERO
+		leather.position=center
+		leather.basis=cam.scaled(Vector3.ONE*.40)
+		leather.material_override.set_shader_parameter("spin",atan2(g.ball.basis.y.z,g.ball.basis.y.y))
+		g.shadow.position=Vector3(center.x,.04,center.z)
+		return
 	var palm=(cam.x*PALMS[cel].x+cam.y*PALMS[cel].y)*pixel_size*scale.x
 	var t=g.dunk-g.approach_time
 	global_position=p+Vector3.UP*hop+plant_shift
@@ -1649,11 +1683,11 @@ func align_ball(g):
 			var carry=contact+cam.y*.12+cam.z*.12
 			target=pickup.lerp(carry,smoothstep(0.,.08,g.dunk)).lerp(over_rim,smoothstep(.32,.37,t))
 	elif g.state==g.State.GATHER:
-		var grip=contact+cam.z*.14+cam.y*(.09 if g.charge>.42 else .015)
-		target=pickup.lerp(grip,smoothstep(.0,.08,g.charge))
-		if cel>=313 and run_dt>0.:
-			var eased=leather.position.lerp(target,1.-exp(-43.*run_dt))
-			target=contact+(eased-contact).limit_length(.19)
+		# Follow the continuous shot pocket, including each side of the Euro.
+		target=pickup.lerp(original,smoothstep(.0,.105,g.charge))
+		# Keep the held ball on the camera side of the jersey.
+		var behind=(target-p).dot(cam.z)
+		target+=cam.z*maxf(.16-behind,0.)
 	elif g.state==g.State.DRIBBLE:
 		var strength=smoothstep(.33,.85,original.y)
 		if cel in [82,87]:strength=0.
@@ -1736,6 +1770,9 @@ func align_ball(g):
 	else:visible_velocity=Vector3.ZERO
 	free_dribble=handling
 
+	if g.state==g.State.GATHER and g.charge<.12 and run_dt>0.:
+		# Preserve the previous pocket during the first steps of the gather.
+		target=p+last_visible+(target-p-last_visible).limit_length(16.*run_dt)
 	if g.state==g.State.GATHER:release_offset=target-original
 	elif g.state==g.State.DRIBBLE:release_offset=Vector3.ZERO
 	target.y=maxf(.20,target.y)

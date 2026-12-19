@@ -22,6 +22,9 @@ func _initialize():
 	var swings=0
 	var max_swing_error=0.
 	var hand_samples=0
+	var lean_range=Vector2(INF,-INF)
+	var roll_range=Vector2(INF,-INF)
+	var height_range=Vector2(INF,-INF)
 	var max_gap=0.
 	for i in 8:
 		g.reset()
@@ -30,27 +33,36 @@ func _initialize():
 		for j in 4:
 			if i==2*j or i==(2*j+1)%8 or i==(2*j+7)%8:Input.action_press(keys[j])
 		var reel=Image.create(12*144,144,false,Image.FORMAT_RGB8)
-		var last_id=-1
+		var anchors=[Vector3.ZERO,Vector3.ZERO]
+		var locks=[false,false]
 		var last_root=Vector3.ZERO
 		var last_player=Vector3.ZERO
 		for j in 35:
 			g._physics_process(1./(60.*g.COURT_SPEED))
 			var actor=g.illustrated_guard
 			if j>=12 and actor.sector==i:
-				var diagonal=actor.cel>=433 and actor.cel<465
-				var plant_frame=(actor.cel-433)%16 in [1,12] if diagonal else actor.cel>=185 and actor.cel<217 and actor.cel%2==0
-				if plant_frame and last_id==actor.cel:
-					plants+=1
-					max_drift=maxf(max_drift,actor.global_position.distance_to(last_root))
-				elif diagonal and last_id==actor.cel:
+				var rig=actor.get_node("InkBones")
+				if rig.get_bone_count()!=15:fail+=1
+				var length_axis=rig.jersey.get_shader_parameter("collar")-rig.jersey.get_shader_parameter("hem")
+				var counter=rig.jersey.get_shader_parameter("shoulder_axis").angle()-rig.jersey.get_shader_parameter("belt_axis").angle()
+				lean_range=Vector2(minf(lean_range.x,length_axis.x),maxf(lean_range.y,length_axis.x))
+				roll_range=Vector2(minf(roll_range.x,counter),maxf(roll_range.y,counter))
+				height_range=Vector2(minf(height_range.x,length_axis.y),maxf(height_range.y,length_axis.y))
+				for side in 2:
+					var foot=rig.feet[side]
+					if rig.foot_lock[side] and locks[side]:
+						plants+=1
+						max_drift=maxf(max_drift,foot.distance_to(anchors[side]))
+					anchors[side]=foot
+					locks[side]=rig.foot_lock[side]
+				if i%2==1 and j>12:
 					swings+=1
 					var travel=g.player.position-last_player
-					max_swing_error=maxf(max_swing_error,(actor.global_position-last_root-travel).length())
+					max_swing_error=maxf(max_swing_error,(rig.global_position-last_root-travel).length())
 				if g.ball.position.y>=.86:
 					hand_samples+=1
 					max_gap=maxf(max_gap,actor.contact.distance_to(actor.leather.position))
-			last_id=actor.cel
-			last_root=actor.global_position
+			last_root=actor.get_node("InkBones").global_position
 			last_player=g.player.position
 			if render and j>=11 and j%2==1:
 				await RenderingServer.frame_post_draw
@@ -70,6 +82,8 @@ func _initialize():
 			img.resize(896,560)
 			img.save_png("res://development/screenshots/river%d.png"%i)
 	if plants<8 or max_drift>.005 or hand_samples<48 or max_gap>.21:fail+=1
+	print("Torso lean ",lean_range," shoulder versus belt ",roll_range," collar height ",height_range)
+	if lean_range.y-lean_range.x<.25 or roll_range.y-roll_range.x<.18 or height_range.y-height_range.x<.035:fail+=1
 	print("Planted ticks ",plants," max drift ",max_drift," high dribbles ",hand_samples," max gap ",max_gap)
 	print("Diagonal swing ticks ",swings," max travel error ",max_swing_error)
 	if swings<4 or max_swing_error>.005:fail+=1
