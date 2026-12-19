@@ -24,14 +24,20 @@ func track(camera,home,player,velocity,ball,loose,dt):
 		for mate in players.values():
 			left = minf(left,mate.position.x)
 			right = maxf(right,mate.position.x)
-			subjects.append(inv*(mate.position-home))
-		anchor.x = (left+right)*.5
+			var point=inv*(mate.position-home)
+			subjects.append(point)
+			bottom=minf(bottom,point.y-.48)
+		# Frame the formation so a pass does not pull the lens to the receiver.
+		anchor=Vector2((left+right)*.5,(top+bottom)*.5-.72)
 	center = center.lerp(anchor,weight)
 	var required = .155+.021*smoothstep(0.,8.,absf(player.x))
+	if not players.is_empty():required=.185
 	for p in subjects:
 		var margin = 1.32 if p==glass else 1.02
 		required = maxf(required,(absf(p.x-center.x)+margin)/(-p.z*1.48))
 		required = maxf(required,(absf(p.y-center.y)+(.54 if p==feet else .4))/(-p.z*.86))
+	if not players.is_empty() and dt>0. and required<span:
+		required=minf(span,required+.006)
 	span = lerpf(span,required,1. if dt==0 else 1.-exp(-dt*(9. if required>span else 3.4)))
 	span = maxf(span,required*.95)
 	camera.fov = rad_to_deg(2.*atan(span))

@@ -1,3 +1,11 @@
+## Spacing and continuous movement
+
+Both teams project the driving lane and assign a primary rebounder. Blue minimizes defensive travel with a switch penalty. Bot steering eases changes of intent, defenders have distinct speed thresholds for starting and stopping a shuffle, and control changes carry momentum. The camera follows the formation. Existing sprite artwork remains.
+
+Compare f3e57b0 against this build using the current tests/gameplay/full_games.gd on both. Three scripted games ended 6–11, 9–11, 3–11. In ATTACK and DEFEND ticks with at least three other bodies within 2.5 units of the handler, Blue fell from 3458/13954 to 1345/15305, Red from 1555/11212 to 1126/16309. Sharp off-ball velocity changes over .22 radians with both speeds above 1 fell from 379/114618 samples to 311/141761. Includes slot reassignments and phase boundaries, not a measure of sprite quality.
+
+Eleven headless scripts passed. Spacing.html in RIB contains ten seconds of 60 Hz Godot footage. The manual render test logged a waterfall MultiMesh interpolation warning. Some screen overlap remains. No controller balance or equal win-rate claim.
+
 ## Half-court plays and second chances
 
 Red alternates high screens with wing entries. The ball handler weighs size, energy, balance and lane risk. Screen defenders show and recover. Rebounders look for an outlet and can pull back after repeated misses. Passes now show a release and a catch before the next bounce.

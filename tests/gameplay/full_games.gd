@@ -22,6 +22,13 @@ func _initialize():
 		var counts={}
 		var last=-1
 		var shots=0
+		var live=[0,0]
+		var crowd=[0,0]
+		var stacked=[0,0]
+		var snaps=0
+		var samples=0
+		var last_v=[]
+		for body in m.bots:last_v.append(Vector3.ZERO)
 		for tick in 25200:
 			var p=g.player.position
 			var to=m.FLOOR-p
@@ -43,6 +50,25 @@ func _initialize():
 				if pair[1]>.01:Input.action_press(pair[0],pair[1])
 				else:Input.action_release(pair[0])
 			g._physics_process(1./60.)
+			if m.phase in [m.Phase.ATTACK,m.Phase.DEFEND]:
+				var red=int(m.phase==m.Phase.DEFEND)
+				var owner=g.player if red==0 else m.bots[m.carrier]
+				var close=0
+				var allies=0
+				live[red]+=1
+				for i in 6:
+					var body=g.player if i==5 else m.bots[i]
+					if body==owner:continue
+					if body.position.distance_to(owner.position)<2.5:
+						close+=1
+						if (i>=2 and i<5)==bool(red):allies+=1
+					if i==5:continue
+					var v_now=body.get_meta("speed")
+					if last_v[i].length()>1. and v_now.length()>1. and last_v[i].angle_to(v_now)>.22:snaps+=1
+					last_v[i]=v_now
+					samples+=1
+				if close>=3:crowd[red]+=1
+				if allies==2:stacked[red]+=1
 			if dish:
 				Input.action_release("team_pass")
 				await process_frame
@@ -55,13 +81,14 @@ func _initialize():
 					counts[m.finish_move]=counts.get(m.finish_move,0)+1
 					shots+=1
 				if last==m.Phase.SWING:counts["passes"]=counts.get("passes",0)+1
-			if render and tick%2==0 and tick<600:
+			if render and tick<600:
 				await process_frame
 				await RenderingServer.frame_post_draw
 				var image=root.get_texture().get_image()
 				image.resize(640,400)
 				frames.append(Marshalls.raw_to_base64(image.save_jpg_to_buffer(.84)))
 			if m.phase==m.Phase.FINAL:
+				print("live ",live," crowd ",crowd," stacked ",stacked," sharp ",snaps," samples ",samples)
 				print(game," score ",m.score," seconds ",tick/60.," ",counts," stats ",m.box_score)
 				break
 		if m.phase!=m.Phase.FINAL or shots==0:
@@ -69,5 +96,5 @@ func _initialize():
 			fail+=1
 	if render:
 		var file=FileAccess.open("res://development/screenshots/plays.html",FileAccess.WRITE)
-		file.store_string("""<!doctype html><title>Run It Back | Film</title><body style="background:#18171d;color:white;font:18px system-ui;text-align:center"><h2>RUN IT BACK &bull; 3 ON 3</h2><img id="court" style="width:min(960px,95vw);display:block;margin:auto"><button onclick="playing=!playing">Play / pause</button><input id="seek" type="range" min="0" max="299" value="0" style="width:48vw" oninput="playing=false;show(+this.value)"><output id="stamp"></output> <select id="speed"><option value="33">1x</option><option value="67">0.5x</option><option value="133">0.25x</option></select><script>const film=@data;let playing=true;function show(i){seek.value=i;stamp.innerText=(i/30).toFixed(2)+' s';court.src='data:image/jpeg;base64,'+film[i]}function advance(){if(playing)show((+seek.value+1)%film.length);setTimeout(advance,+speed.value)}show(0);advance()</script>""".replace("@data",JSON.stringify(frames)))
+		file.store_string("""<!doctype html><title>Run It Back | Film</title><body style="background:#18171d;color:white;font:18px system-ui;text-align:center"><h2>RUN IT BACK &bull; 3 ON 3</h2><img id="court" style="width:min(960px,95vw);display:block;margin:auto"><button onclick="playing=!playing">Play / pause</button><input id="seek" type="range" min="0" max="599" value="0" style="width:48vw" oninput="playing=false;show(+this.value)"><output id="stamp"></output> <select id="speed"><option value="1">1x</option><option value="0.5">0.5x</option><option value="0.25">0.25x</option></select><script>const film=@data;let playing=true;function show(i){seek.value=i;stamp.innerText=(i/60).toFixed(2)+' s';court.src='data:image/jpeg;base64,'+film[i]}let prev=0,carry=0;function advance(t){if(playing){carry+=Math.min(80,t-prev)*.06*Number(speed.value);if(carry>=1){show((+seek.value+Math.floor(carry))%film.length);carry%=1}}prev=t;requestAnimationFrame(advance)}show(0);requestAnimationFrame(advance)</script>""".replace("@data",JSON.stringify(frames)))
 	quit(fail)
