@@ -1,3 +1,19 @@
+# King of the Court
+
+**An original basketball roguelike with anthropomorphic animal athletes, built in Godot. The current prototype is a 3v3 half-court chimp scrimmage played to 11.**
+
+[Portfolio project card](https://michael-shepherd.vercel.app/?project=kotc)
+
+Status: early prototype, in development. Built with Godot 4.7, GDScript and Blender.
+
+## Contents
+
+- [3v3 chimp scrimmage](#3v3-chimp-scrimmage): current build and controls
+- [Arcade half court](#arcade-half-court--2026-12-17): rules and checks
+- [Chimp #20 on the vertical court](#2026-12-17--chimp-20-on-the-vertical-court)
+- [Run It Back: half-court practice](#run-it-back--half-court-practice): how to launch, plus the native 2D chimp build
+- [Archived court experiments](#archived-court-experiments): earlier controls, rigs and test scripts
+
 ## 3v3 chimp scrimmage
 
 Play.cmd opens a continuous half-court scrimmage. Gold marks your current player, blue marks your two teammates and red marks the three opponents. Pass to take control of a teammate. Aim with the left stick or WASD. R or View resets the score. T or a right-stick click toggles solo practice.
@@ -68,6 +84,7 @@ Run from the project root with the Godot console executable in place of godot.
     godot --path . --script tests/gameplay/capture.gd
 
 The second command replaces development/screenshots/practice.png. Check output for script errors even on a successful exit.
+
 Run the automated sprint, shot and reset sequence with the following command.
 
     godot --headless --path . --script tests/gameplay/input.gd
@@ -97,6 +114,7 @@ Tune stick_deadzone on Practice. scripts/controller.gd adds bindings at runtime.
 Hold LT/L2 or toggle P on keyboard while dribbling. Move toward the rim to back down and lean sideways to choose the turning shoulder. In this stance Q/A/Cross pivots, E/B/Circle drop-steps and C/LB/L1 shimmies. A pivot or drop step returns you to facing up. Hold Shoot during the move to queue a finish and release in green when the meter appears. Tap Finish during a drop step near the basket to finish at the rim.
 
 Shoot from the post for a jump hook inside 3.7 units or a turnaround farther away. Pull away while starting the shot to fade. Tap Shoot to fake, then hold Shoot again within 0.95 seconds in hook range to go up and under. Tune backdown_speed and hook_range on Practice. Run tests/gameplay/post.gd headlessly or with rendering to refresh the post screenshot.
+
 Practice exports camera_angle (25.5 degrees), deep_multiplier and moving_multiplier. Lower multipliers narrow the release window. Distance, speed and shot type are sampled at gather. Run tests/gameplay/difficulty.gd headlessly to compare identical release schedules.
 
 ## Character assets and review
@@ -155,4 +173,5 @@ The finish ranges are hidden. The ring stays gold. Start moving and hold RS down
 Radii are estimates from the court sketch. The chimp brakes into the plant and looks up toward the hoop. See development/screenshots/transitions.png for rendered sequences.
 
 ## Comparing the athletes
+
 Open [Motion study](development/screenshots/motion.html) locally. Select Run, Cross, Shot or Dunk, then pause and drag the slider to compare poses. Each panel uses the same camera offset and simulation time. Regenerate with Godot --path . --fixed-fps 60 --script tests/gameplay/motion_compare.gd.
